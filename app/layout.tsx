@@ -1,14 +1,17 @@
 import type { Metadata, Viewport } from "next";
-import { Gowun_Dodum } from "next/font/google";
+import { Jua } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
+import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
 import "./globals.css";
 import { PWARegister } from "./components/PWARegister";
 import { AccessibilityProvider } from "./components/AccessibilityProvider";
 import { Nav, Footer } from "../components/ui";
 
-const gowunDodum = Gowun_Dodum({
+// Display font for headings, scores, and buttons. Body text uses
+// Pretendard Variable (self-hosted via the pretendard package above).
+const jua = Jua({
   weight: "400",
-  variable: "--font-gowun-dodum",
+  variable: "--font-jua",
   subsets: ["latin"],
 });
 
@@ -78,7 +81,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   userScalable: false,
-  themeColor: "#2DD4BF",
+  // Matches --paper so the browser chrome blends with the nav bar
+  themeColor: "#FDF9F0",
 };
 
 export default function RootLayout({
@@ -87,8 +91,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="ko">
-      <body className={`${gowunDodum.variable} antialiased`}>
+    // Font variable must live on <html>: --font-display-stack is resolved
+    // at :root, so defining --font-jua any lower would leave it invalid.
+    <html lang="ko" className={jua.variable}>
+      <body className="antialiased">
         <Analytics />
         <PWARegister />
         <AccessibilityProvider>

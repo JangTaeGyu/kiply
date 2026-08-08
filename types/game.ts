@@ -49,7 +49,7 @@ export const GAME_MODES: Record<GameMode, GameModeConfig> = {
     label: '클래식',
     icon: '🎮',
     description: '라이프 3개로 플레이해요',
-    color: '#4ECDC4',
+    color: '#14B8A6',
   },
   timeAttack: {
     label: '타임어택',
@@ -61,13 +61,13 @@ export const GAME_MODES: Record<GameMode, GameModeConfig> = {
     label: '무한 모드',
     icon: '♾️',
     description: '끝없이 도전해요',
-    color: '#9B59B6',
+    color: '#A78BFA',
   },
   stage: {
     label: '스테이지',
     icon: '🏆',
     description: '10문제씩 클리어해요',
-    color: '#F39C12',
+    color: '#FFB637',
   },
 };
 
@@ -99,7 +99,7 @@ export const GAMES: GameConfig[] = [
     description: '글자를 모아 단어를 완성해요!',
     icon: '🔤',
     iconImage: '/images/games/word-hunt.svg',
-    color: '#34D399',
+    color: '#4ADE80',
     path: '/games/word-hunt',
   },
   {
@@ -109,7 +109,7 @@ export const GAMES: GameConfig[] = [
     description: '지시한 색깔을 빠르게 터치해요!',
     icon: '🎨',
     iconImage: '/images/games/color-touch.svg',
-    color: '#06B6D4',
+    color: '#38BDF8',
     path: '/games/color-touch',
   },
   {
@@ -119,7 +119,7 @@ export const GAMES: GameConfig[] = [
     description: '정답 두더지를 잡아요!',
     icon: '🐹',
     iconImage: '/images/games/mole-math.svg',
-    color: '#78716C',
+    color: '#FB923C',
     path: '/games/mole-math',
   },
   {
@@ -139,7 +139,7 @@ export const GAMES: GameConfig[] = [
     description: '같은 도형을 찾아봐요!',
     icon: '🔷',
     iconImage: '/images/games/shape-match.svg',
-    color: '#0EA5E9',
+    color: '#60A5FA',
     path: '/games/shape-match',
   },
 ];

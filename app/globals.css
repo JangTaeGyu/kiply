@@ -1,71 +1,91 @@
 @import "tailwindcss";
 
 :root {
-  /* 🌊 Fresh Mint Color Palette */
-  --background: #F0FDFA;
-  --background-alt: #ECFEFF;
-  --foreground: #134E4A;
+  /* 🏷️ Sticker-book Playground palette
+     Spec: tasks/002-design-refresh-proposal.md */
 
-  /* Primary Colors - Mint & Teal */
-  --primary: #2DD4BF;
+  /* Surfaces & ink */
+  --paper: #FDF9F0;
+  --paper-raised: #FFFFFF;
+  --ink: #1E3A38;
+  --ink-soft: #5A7370;
+  --ink-faint: #93A8A5;
+  --line: rgba(30, 58, 56, 0.15);
+
+  /* Brand & semantic */
+  --primary: #14B8A6;
   --primary-light: #99F6E4;
-  --primary-dark: #14B8A6;
+  --primary-deep: #0F766E;
 
-  --secondary: #06B6D4;
-  --secondary-light: #67E8F9;
-  --secondary-dark: #0891B2;
+  --secondary: #38BDF8;
+  --secondary-light: #BAE6FD;
+  --secondary-deep: #0284C7;
 
-  --accent: #FBBF24;
-  --accent-light: #FDE68A;
-  --accent-dark: #F59E0B;
+  --accent: #FFB637;
+  --accent-light: #FFE9A8;
+  --accent-deep: #E09A1A;
 
-  --success: #34D399;
-  --success-light: #A7F3D0;
-  --error: #F87171;
-  --error-light: #FECACA;
+  --success: #3ECF8E;
+  --success-light: #C8F4DF;
+  --success-deep: #1FA76B;
+  --error: #FF6B6B;
+  --error-light: #FFD3D3;
+  --error-deep: #E04F4F;
 
-  /* Fun Extra Colors */
-  --coral: #FB7185;
-  --lavender: #A78BFA;
-  --mint: #5EEAD4;
-  --peach: #FDBA74;
-  --sky: #7DD3FC;
-  --lime: #BEF264;
+  /* Per-game accents — color is each game's identity */
+  --game-math-pop: #2DD4BF;
+  --game-memory-match: #A78BFA;
+  --game-word-hunt: #4ADE80;
+  --game-color-touch: #38BDF8;
+  --game-mole-math: #FB923C;
+  --game-sequence: #FBBF24;
+  --game-shape-match: #60A5FA;
 
-  /* Gradients */
-  --gradient-candy: linear-gradient(135deg, #2DD4BF 0%, #06B6D4 50%, #0EA5E9 100%);
-  --gradient-sky: linear-gradient(180deg, #7DD3FC 0%, #E0F7FF 100%);
-  --gradient-sunset: linear-gradient(135deg, #2DD4BF 0%, #FBBF24 100%);
-  --gradient-ocean: linear-gradient(135deg, #06B6D4 0%, #A78BFA 100%);
-  --gradient-forest: linear-gradient(135deg, #34D399 0%, #5EEAD4 100%);
-  --gradient-rainbow: linear-gradient(90deg, #2DD4BF, #06B6D4, #34D399, #FBBF24, #A78BFA);
+  /* Radius scale — the only four values allowed.
+     Named -chip/-btn/-card/-pill (not -sm/-md/-lg) to avoid clobbering
+     Tailwind v4's own --radius-* theme variables. */
+  --radius-chip: 12px;
+  --radius-btn: 16px;
+  --radius-card: 24px;
+  --radius-pill: 999px;
 
-  /* Text Colors */
-  --text-primary: #134E4A;
-  --text-secondary: #4B7C7A;
-  --text-muted: #7CA8A6;
+  /* Hard shadows — sticker rule: no blur, offset only */
+  --shadow-sticker: 0 3px 0 var(--line);
+  --shadow-lifted: 0 6px 0 var(--line);
 
-  /* Shadows - Colorful & Soft */
-  --shadow-pink: 0 8px 24px rgba(45, 212, 191, 0.3);
-  --shadow-blue: 0 8px 24px rgba(6, 182, 212, 0.3);
-  --shadow-yellow: 0 8px 24px rgba(251, 191, 36, 0.3);
-  --shadow-soft: 0 4px 20px rgba(19, 78, 74, 0.1);
+  /* The one allowed gradient: hero background (and skip-link) */
+  --gradient-candy: linear-gradient(160deg, #2DD4BF 0%, #38BDF8 100%);
 
-  /* High contrast mode colors */
-  --hc-primary: #0D9488;
-  --hc-secondary: #0891B2;
-  --hc-accent: #D97706;
-  --hc-success: #059669;
-  --hc-error: #DC2626;
+  /* Font stacks */
+  --font-display-stack: var(--font-jua), 'Jua', sans-serif;
+  --font-body-stack: 'Pretendard Variable', Pretendard, -apple-system,
+    BlinkMacSystemFont, system-ui, 'Noto Sans KR', sans-serif;
 }
 
-/* High contrast mode */
+/* High contrast mode — text/border contrast is always carried by ink,
+   accents shift one step darker */
 .high-contrast {
-  --primary: var(--hc-primary);
-  --secondary: var(--hc-secondary);
-  --accent: var(--hc-accent);
-  --success: var(--hc-success);
-  --error: var(--hc-error);
+  --ink: #0B1F1E;
+  --ink-soft: #3D5450;
+  --ink-faint: #5A7370;
+  --line: rgba(11, 31, 30, 0.35);
+  --primary: #0D9488;
+  --primary-deep: #115E59;
+  --secondary: #0284C7;
+  --secondary-deep: #075985;
+  --accent: #D97706;
+  --accent-deep: #B45309;
+  --success: #059669;
+  --success-deep: #047857;
+  --error: #DC2626;
+  --error-deep: #B91C1C;
+  --game-math-pop: #0D9488;
+  --game-memory-match: #7C3AED;
+  --game-word-hunt: #16A34A;
+  --game-color-touch: #0284C7;
+  --game-mole-math: #EA580C;
+  --game-sequence: #D97706;
+  --game-shape-match: #2563EB;
 }
 
 /* Large text mode */
@@ -92,177 +112,61 @@
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-background-alt: var(--background-alt);
-  --color-foreground: var(--foreground);
+  --color-paper: var(--paper);
+  --color-paper-raised: var(--paper-raised);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-ink-faint: var(--ink-faint);
+  --color-line: var(--line);
   --color-primary: var(--primary);
   --color-primary-light: var(--primary-light);
-  --color-primary-dark: var(--primary-dark);
+  --color-primary-deep: var(--primary-deep);
   --color-secondary: var(--secondary);
   --color-secondary-light: var(--secondary-light);
+  --color-secondary-deep: var(--secondary-deep);
   --color-accent: var(--accent);
   --color-accent-light: var(--accent-light);
+  --color-accent-deep: var(--accent-deep);
   --color-success: var(--success);
   --color-success-light: var(--success-light);
+  --color-success-deep: var(--success-deep);
   --color-error: var(--error);
   --color-error-light: var(--error-light);
-  --color-coral: var(--coral);
-  --color-lavender: var(--lavender);
-  --color-mint: var(--mint);
-  --color-peach: var(--peach);
-  --color-sky: var(--sky);
-  --color-lime: var(--lime);
-  --color-text-secondary: var(--text-secondary);
-  --color-text-muted: var(--text-muted);
-  --font-sans: var(--font-gowun-dodum);
+  --color-error-deep: var(--error-deep);
+  --color-game-math-pop: var(--game-math-pop);
+  --color-game-memory-match: var(--game-memory-match);
+  --color-game-word-hunt: var(--game-word-hunt);
+  --color-game-color-touch: var(--game-color-touch);
+  --color-game-mole-math: var(--game-mole-math);
+  --color-game-sequence: var(--game-sequence);
+  --color-game-shape-match: var(--game-shape-match);
+  --font-sans: var(--font-body-stack);
+  --font-display: var(--font-display-stack);
 }
 
 /* ===== Base Styles ===== */
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: 'Gowun Dodum', sans-serif;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body-stack);
   min-height: 100dvh;
   overflow-x: hidden;
   position: relative;
 }
 
-/* Fun Background Pattern */
-body::before {
-  content: '';
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-image:
-    radial-gradient(circle at 20% 80%, rgba(45, 212, 191, 0.08) 0%, transparent 50%),
-    radial-gradient(circle at 80% 20%, rgba(6, 182, 212, 0.08) 0%, transparent 50%),
-    radial-gradient(circle at 40% 40%, rgba(251, 191, 36, 0.06) 0%, transparent 40%),
-    radial-gradient(circle at 90% 90%, rgba(52, 211, 153, 0.06) 0%, transparent 40%);
-  pointer-events: none;
-  z-index: -1;
+/* Display face carries titles, scores, and button labels.
+   Jua is single-weight — force 400 so it never gets faux-bolded. */
+h1,
+h2,
+h3,
+.font-display {
+  font-family: var(--font-display-stack);
+  font-weight: 400;
 }
 
 * {
   -webkit-tap-highlight-color: transparent;
   user-select: none;
-}
-
-/* ===== Fun Animations ===== */
-@keyframes bounce-in {
-  0% { transform: scale(0); opacity: 0; }
-  50% { transform: scale(1.15); }
-  70% { transform: scale(0.95); }
-  100% { transform: scale(1); opacity: 1; }
-}
-
-@keyframes pop {
-  0% { transform: scale(1); }
-  50% { transform: scale(1.2); }
-  100% { transform: scale(1); }
-}
-
-@keyframes shake {
-  0%, 100% { transform: translateX(0) rotate(0); }
-  25% { transform: translateX(-5px) rotate(-3deg); }
-  75% { transform: translateX(5px) rotate(3deg); }
-}
-
-@keyframes float {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-12px); }
-}
-
-@keyframes wiggle {
-  0%, 100% { transform: rotate(-3deg); }
-  50% { transform: rotate(3deg); }
-}
-
-@keyframes pulse-glow {
-  0%, 100% { box-shadow: 0 0 20px rgba(45, 212, 191, 0.4); }
-  50% { box-shadow: 0 0 40px rgba(45, 212, 191, 0.6); }
-}
-
-@keyframes sparkle {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.5; transform: scale(0.8); }
-}
-
-@keyframes rainbow-shift {
-  0% { filter: hue-rotate(0deg); }
-  100% { filter: hue-rotate(360deg); }
-}
-
-@keyframes slide-up {
-  0% { transform: translateY(30px); opacity: 0; }
-  100% { transform: translateY(0); opacity: 1; }
-}
-
-@keyframes confetti-fall {
-  0% { transform: translateY(-100%) rotate(0deg); opacity: 1; }
-  100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
-}
-
-@keyframes bounce-subtle {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-5px); }
-}
-
-@keyframes jelly {
-  0% { transform: scale(1, 1); }
-  25% { transform: scale(0.95, 1.05); }
-  50% { transform: scale(1.05, 0.95); }
-  75% { transform: scale(0.98, 1.02); }
-  100% { transform: scale(1, 1); }
-}
-
-.animate-bounce-in { animation: bounce-in 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55); }
-.animate-pop { animation: pop 0.3s ease-out; }
-.animate-shake { animation: shake 0.4s ease-out; }
-.animate-float { animation: float 3s ease-in-out infinite; }
-.animate-wiggle { animation: wiggle 0.5s ease-in-out infinite; }
-.animate-pulse-glow { animation: pulse-glow 2s ease-in-out infinite; }
-.animate-sparkle { animation: sparkle 1.5s ease-in-out infinite; }
-.animate-rainbow { animation: rainbow-shift 5s linear infinite; }
-.animate-slide-up { animation: slide-up 0.5s ease-out; }
-.animate-bounce-subtle { animation: bounce-subtle 2s ease-in-out infinite; }
-.animate-jelly { animation: jelly 0.5s ease-in-out; }
-
-/* Staggered animations */
-.stagger-1 { animation-delay: 0.1s; }
-.stagger-2 { animation-delay: 0.2s; }
-.stagger-3 { animation-delay: 0.3s; }
-.stagger-4 { animation-delay: 0.4s; }
-.stagger-5 { animation-delay: 0.5s; }
-
-/* ===== Decorative Elements ===== */
-.star-decoration::before {
-  content: '⭐';
-  position: absolute;
-  font-size: 1.5rem;
-  animation: sparkle 2s ease-in-out infinite;
-}
-
-.sparkle-decoration {
-  position: relative;
-}
-.sparkle-decoration::after {
-  content: '✨';
-  position: absolute;
-  top: -8px;
-  right: -8px;
-  font-size: 1rem;
-  animation: sparkle 1.5s ease-in-out infinite;
-}
-
-/* Floating decorations */
-.floating-stars {
-  position: absolute;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-  pointer-events: none;
 }
 
 /* ===== Touch & Interaction ===== */
@@ -276,24 +180,11 @@ body::before {
   min-height: 64px;
 }
 
-/* Fun hover effects */
-.hover-bounce:hover {
-  animation: bounce-subtle 0.5s ease-in-out;
-}
-
-.hover-wiggle:hover {
-  animation: wiggle 0.3s ease-in-out;
-}
-
-.hover-glow:hover {
-  box-shadow: var(--shadow-pink);
-}
-
 /* ===== Focus & Accessibility ===== */
 :focus-visible {
   outline: 4px solid var(--primary);
   outline-offset: 3px;
-  border-radius: 16px;
+  border-radius: var(--radius-btn);
 }
 
 button:focus-visible,
@@ -311,7 +202,7 @@ a:focus-visible,
   background: var(--gradient-candy);
   color: white;
   padding: 1rem 2rem;
-  border-radius: 0 0 20px 20px;
+  border-radius: 0 0 var(--radius-btn) var(--radius-btn);
   z-index: 100;
   transition: top 0.3s;
   font-weight: bold;
@@ -333,225 +224,90 @@ a:focus-visible,
   border: 0;
 }
 
-/* ===== Card Styles ===== */
-.card-candy {
-  background: white;
-  border-radius: 24px;
-  box-shadow: var(--shadow-soft);
-  border: 3px solid transparent;
-  transition: all 0.3s ease;
+/* ===== Sticker Surface =====
+   Card rule: 2px ink-tint border + hard offset shadow, no blur */
+.sticker {
+  background: var(--paper-raised);
+  border: 2px solid var(--line);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-sticker);
 }
 
-.card-candy:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 12px 32px rgba(45, 27, 78, 0.15);
+/* Game accent sticker — set --g to the game's accent color.
+   Background/edge are derived from --g so one class serves all games. */
+.game-sticker {
+  --g: var(--primary);
+  background: color-mix(in srgb, var(--g) 12%, white);
+  border: 2px solid var(--g);
+  border-radius: var(--radius-card);
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--g) 55%, var(--ink));
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
 }
 
-.card-candy-pink {
-  background: linear-gradient(135deg, white 0%, #FFF5F8 100%);
-  border-color: var(--primary-light);
+.game-sticker:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--g) 55%, var(--ink));
 }
 
-.card-candy-blue {
-  background: linear-gradient(135deg, white 0%, #F0FAFF 100%);
-  border-color: var(--secondary-light);
-}
-
-.card-candy-yellow {
-  background: linear-gradient(135deg, white 0%, #FFFBEB 100%);
-  border-color: var(--accent-light);
-}
-
-/* ===== Button Base Styles ===== */
-.btn-candy {
-  position: relative;
-  border-radius: 20px;
-  font-weight: bold;
-  transition: all 0.2s ease;
-  border: none;
+/* Selectable press tile (difficulty/mode selectors).
+   Selected = stays pressed down, tinted with --g. */
+.press-tile {
+  --g: var(--primary);
+  background: var(--paper-raised);
+  border: 2px solid var(--line);
+  border-radius: var(--radius-btn);
+  box-shadow: 0 4px 0 var(--line);
   cursor: pointer;
-  overflow: hidden;
+  transition: transform 0.08s ease, box-shadow 0.08s ease,
+    background-color 0.15s ease, border-color 0.15s ease;
 }
 
-.btn-candy::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: -100%;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
-  transition: left 0.5s ease;
+.press-tile:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--line);
 }
 
-.btn-candy:hover::before {
-  left: 100%;
+.press-tile-selected {
+  border-color: var(--g);
+  background: color-mix(in srgb, var(--g) 12%, white);
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--g) 55%, var(--ink));
 }
 
-.btn-candy:active {
-  transform: scale(0.95);
+/* Sticker chip — small stat/action pills (game header, quick actions) */
+.chip-sticker {
+  background: var(--paper-raised);
+  border: 2px solid var(--line);
+  border-radius: var(--radius-btn);
+  box-shadow: var(--shadow-sticker);
 }
 
-/* ===== Badge Styles ===== */
-.badge-fun {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 6px 14px;
-  border-radius: 100px;
-  font-size: 0.85rem;
-  font-weight: bold;
-}
-
-.badge-pink {
-  background: var(--primary-light);
-  color: var(--primary-dark);
-}
-
-.badge-blue {
-  background: var(--secondary-light);
-  color: var(--secondary-dark);
-}
-
-.badge-yellow {
-  background: var(--accent-light);
-  color: var(--accent-dark);
-}
-
-.badge-green {
-  background: var(--success-light);
-  color: #2E7D32;
-}
-
-/* ===== Icon Containers ===== */
-.icon-bubble {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 20px;
-  font-size: 2rem;
+/* ===== 3D Press Button (signature) =====
+   Bottom edge is drawn with a solid box-shadow; pressing sinks the
+   button and compresses the edge. Set --press-edge per variant. */
+.btn-press {
+  --press-edge: var(--line);
   position: relative;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-btn);
+  font-family: var(--font-display-stack);
+  font-weight: 400;
+  cursor: pointer;
+  box-shadow: 0 5px 0 var(--press-edge);
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
 }
 
-.icon-bubble::after {
-  content: '';
-  position: absolute;
-  top: -2px;
-  right: -2px;
-  bottom: -2px;
-  left: -2px;
-  border-radius: 22px;
-  background: inherit;
-  opacity: 0.3;
-  z-index: -1;
+.btn-press:active {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 var(--press-edge);
 }
 
-/* ===== Progress Bar ===== */
-.progress-candy {
-  height: 12px;
-  background: #E8E0F0;
-  border-radius: 100px;
-  overflow: hidden;
+.btn-press:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: 0 5px 0 var(--press-edge);
 }
 
-.progress-candy-fill {
-  height: 100%;
-  background: var(--gradient-candy);
-  border-radius: 100px;
-  transition: width 0.5s ease;
-}
-
-/* ===== Confetti Container ===== */
-.confetti-container {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  overflow: hidden;
-  z-index: 1000;
-}
-
-.confetti-piece {
-  position: absolute;
-  width: 12px;
-  height: 12px;
-  border-radius: 3px;
-  animation: confetti-fall 3s linear forwards;
-}
-
-/* ===== Game Specific ===== */
-.game-area {
-  background: linear-gradient(180deg, var(--background) 0%, var(--background-alt) 100%);
-  border-radius: 32px;
-  padding: 20px;
-  position: relative;
-  overflow: hidden;
-}
-
-.game-area::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-image:
-    radial-gradient(circle at 10% 90%, rgba(45, 212, 191, 0.1) 0%, transparent 30%),
-    radial-gradient(circle at 90% 10%, rgba(6, 182, 212, 0.1) 0%, transparent 30%);
-  pointer-events: none;
-}
-
-/* ===== Score Display ===== */
-.score-display {
-  background: var(--gradient-candy);
-  color: white;
-  padding: 8px 20px;
-  border-radius: 100px;
-  font-weight: bold;
-  font-size: 1.2rem;
-  box-shadow: var(--shadow-pink);
-}
-
-/* ===== Combo Animation ===== */
-.combo-text {
-  background: var(--gradient-rainbow);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-  font-weight: bold;
-  animation: rainbow-shift 2s linear infinite;
-}
-
-/* ===== Helper Classes ===== */
-.text-gradient-candy {
-  background: var(--gradient-candy);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
-
-.text-gradient-ocean {
-  background: var(--gradient-ocean);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
-
+/* Hero gradient — the single allowed gradient surface */
 .bg-gradient-candy { background: var(--gradient-candy); }
-.bg-gradient-sky { background: var(--gradient-sky); }
-.bg-gradient-sunset { background: var(--gradient-sunset); }
-.bg-gradient-ocean { background: var(--gradient-ocean); }
-.bg-gradient-forest { background: var(--gradient-forest); }
-
-.shadow-candy { box-shadow: var(--shadow-pink); }
-.shadow-ocean { box-shadow: var(--shadow-blue); }
-.shadow-sunny { box-shadow: var(--shadow-yellow); }
-.shadow-soft { box-shadow: var(--shadow-soft); }
-
-/* ===== Responsive ===== */
-@media (max-width: 380px) {
-  .text-responsive-sm { font-size: 0.9rem; }
-  .text-responsive-lg { font-size: 1.5rem; }
-}
