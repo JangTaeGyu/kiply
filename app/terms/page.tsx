@@ -13,7 +13,7 @@ export default function TermsPage() {
           className="text-center mb-10"
         >
           <h1 className="text-3xl text-ink mb-2">이용약관</h1>
-          <p className="text-ink-soft">최종 수정일: 2024년 1월 1일</p>
+          <p className="text-ink-soft">최종 수정일: 2026년 1월 19일</p>
         </motion.div>
 
         <motion.div
