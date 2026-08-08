@@ -2,11 +2,23 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useRouter } from 'next/navigation';
 import Image from 'next/image';
-import { GameHeader, Button } from '@/components/ui';
-import { useGameStore } from '@/stores/gameStore';
-import { useSound } from '@/hooks';
+import {
+  GameHeader,
+  Button,
+  ModeSelector,
+  ComboBadge,
+  PowerUpTray,
+  FloatingScores,
+} from '@/components/ui';
+import { GAME_MODES } from '@/types/game';
+import { describeMode } from '@/types/gameMode';
+import { PowerUpId } from '@/types/powerup';
+import { useAccessibilityStore } from '@/stores/accessibilityStore';
+import { useGameSession, usePowerUps, useGameEffects, useSound } from '@/hooks';
+
+const GAME_ID = 'memory-match';
+const GAME_NAME = '짝꿍 찾기';
 
 interface Card {
   id: number;
@@ -28,6 +40,9 @@ const GRID_CONFIGS: Record<GridSize, { cols: number; rows: number; pairs: number
   '4x4': { cols: 4, rows: 4, pairs: 8 },
   '5x4': { cols: 5, rows: 4, pairs: 10 },
 };
+
+/** Boards grow as the child clears stages or builds a streak. */
+const GRID_LADDER: GridSize[] = ['4x3', '4x4', '5x4'];
 
 const shuffleArray = <T,>(array: T[]): T[] => {
   const shuffled = [...array];
@@ -54,70 +69,140 @@ const generateCards = (gridSize: GridSize, theme: keyof typeof EMOJI_SETS): Card
 };
 
 export default function MemoryMatchGame() {
-  const router = useRouter();
-  const { setResult } = useGameStore();
+  const { settings: a11y } = useAccessibilityStore();
   const { playSound } = useSound();
-  const [gameState, setGameState] = useState<'ready' | 'playing' | 'ended'>('ready');
+  const effects = useGameEffects();
+
+  const [baseGridSize, setBaseGridSize] = useState<GridSize>('4x3');
   const [gridSize, setGridSize] = useState<GridSize>('4x3');
   const [theme, setTheme] = useState<keyof typeof EMOJI_SETS>('animals');
   const [cards, setCards] = useState<Card[]>([]);
-  const [score, setScore] = useState(0);
   const [moves, setMoves] = useState(0);
-  const [combo, setCombo] = useState(0);
-  const [maxCombo, setMaxCombo] = useState(0);
   const [matchedPairs, setMatchedPairs] = useState(0);
   const [isChecking, setIsChecking] = useState(false);
+  const [previewIds, setPreviewIds] = useState<number[]>([]);
   const [feedback, setFeedback] = useState<{ type: 'correct' | 'wrong'; key: number } | null>(null);
-  const startTimeRef = useRef<number>(0);
-  // Ids of the cards turned face up right now. A ref rather than state so a
-  // click handler always sees the live value; rendering is driven by `cards`.
-  const flippedCardsRef = useRef<number[]>([]);
 
+  // Ids of the cards face up right now. A ref rather than state so a click
+  // handler always sees the live value; rendering is driven by `cards`.
+  const flippedCardsRef = useRef<number[]>([]);
+  const previewTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const boardKeyRef = useRef(0);
+
+  const session = useGameSession({ gameId: GAME_ID, gameName: GAME_NAME });
   const { pairs } = GRID_CONFIGS[gridSize];
+
+  // `session` is a fresh object every render, so effects must depend on its
+  // primitive fields and reach the actions through this ref. Depending on the
+  // object itself made the board-cleared timeout restart on every clock tick,
+  // and it never fired.
+  const sessionRef = useRef(session);
+  sessionRef.current = session;
 
   const resetFlipped = useCallback(() => {
     flippedCardsRef.current = [];
   }, []);
 
-  const startGame = () => {
-    playSound('click');
-    setGameState('playing');
-    setCards(generateCards(gridSize, theme));
-    resetFlipped();
-    setScore(0);
-    setMoves(0);
-    setCombo(0);
-    setMaxCombo(0);
+  /** Build a fresh board and tell the session how long this stage is. */
+  const dealBoard = useCallback((size: GridSize) => {
+    boardKeyRef.current += 1;
+    setGridSize(size);
+    setCards(generateCards(size, theme));
     setMatchedPairs(0);
-    startTimeRef.current = Date.now();
-  };
+    setPreviewIds([]);
+    resetFlipped();
+    setIsChecking(false);
+    sessionRef.current.setStageTarget(GRID_CONFIGS[size].pairs);
+  }, [theme, resetFlipped]);
 
-  const endGame = useCallback(() => {
-    setGameState('ended');
-    const timeSpent = Math.floor((Date.now() - startTimeRef.current) / 1000);
+  /** Board size for the next deal: stage mode climbs the ladder, time attack
+   *  grows with the dynamic difficulty, classic stays where the child set it. */
+  const nextGridSize = useCallback((): GridSize => {
+    if (session.isStageMode) {
+      return GRID_LADDER[Math.min(session.stage - 1, GRID_LADDER.length - 1)];
+    }
+    if (session.mode === 'timeAttack') {
+      const base = GRID_LADDER.indexOf(baseGridSize);
+      const step = Math.max(0, session.dynamicLevel);
+      return GRID_LADDER[Math.min(base + step, GRID_LADDER.length - 1)];
+    }
+    return baseGridSize;
+  }, [session.isStageMode, session.stage, session.mode, session.dynamicLevel, baseGridSize]);
 
-    setResult({
-      gameName: '짝꿍 찾기',
-      score,
-      maxCombo,
-      correctCount: matchedPairs,
-      wrongCount: moves - matchedPairs,
-      timeSpent,
-    });
-
-    router.push('/result');
-  }, [score, maxCombo, matchedPairs, moves, setResult, router]);
+  // Deal the opening board once the session flips to playing
+  useEffect(() => {
+    if (session.state !== 'playing' || cards.length > 0) return;
+    dealBoard(session.isStageMode ? GRID_LADDER[0] : baseGridSize);
+  }, [session.state, session.isStageMode, cards.length, baseGridSize, dealBoard]);
 
   useEffect(() => {
-    if (gameState === 'playing' && matchedPairs === pairs) {
-      // Every pair found — this game is always a clear, never a game over
-      playSound('complete');
-      setTimeout(endGame, 1000);
-    }
-  }, [matchedPairs, pairs, gameState, endGame, playSound]);
+    if (session.state === 'ready') setCards([]);
+  }, [session.state]);
 
-  const handleCardClick = (cardId: number) => {
-    if (isChecking) return;
+  const revealFor = useCallback((ids: number[], ms: number) => {
+    setPreviewIds(ids);
+    if (previewTimerRef.current) clearTimeout(previewTimerRef.current);
+    previewTimerRef.current = setTimeout(() => setPreviewIds([]), ms);
+  }, []);
+
+  const powerUps = usePowerUps({
+    gameId: GAME_ID,
+    combo: session.combo,
+    onActivate: (id: PowerUpId) => {
+      const hidden = cards.filter((c) => !c.isMatched && !c.isFlipped);
+
+      if (id === 'peek') {
+        revealFor(hidden.map((c) => c.id), 2000);
+        return;
+      }
+
+      if (id === 'hint') {
+        // Show one genuine pair instead of the whole board
+        const partner = hidden.find(
+          (card, index) => hidden.findIndex((c) => c.emoji === card.emoji) !== index
+        );
+        if (!partner) return;
+        revealFor(hidden.filter((c) => c.emoji === partner.emoji).map((c) => c.id), 2500);
+      }
+    },
+  });
+
+  useEffect(() => () => {
+    if (previewTimerRef.current) clearTimeout(previewTimerRef.current);
+  }, []);
+
+  const startGame = () => {
+    powerUps.reset();
+    setMoves(0);
+    session.start();
+  };
+
+  // Board cleared: classic ends the run, the timed modes deal a new one.
+  const nextGridSizeRef = useRef(nextGridSize);
+  nextGridSizeRef.current = nextGridSize;
+
+  useEffect(() => {
+    if (session.state !== 'playing' || cards.length === 0) return;
+    if (matchedPairs < pairs) return;
+
+    effects.celebrate();
+    playSound('complete');
+
+    const timer = setTimeout(() => {
+      const current = sessionRef.current;
+      if (current.mode === 'classic') {
+        current.finish();
+      } else {
+        if (current.isStageMode) current.addTime(20);
+        dealBoard(nextGridSizeRef.current());
+      }
+    }, 1100);
+
+    return () => clearTimeout(timer);
+  }, [matchedPairs, pairs, session.state, cards.length, effects.celebrate, playSound, dealBoard]);
+
+  const handleCardClick = (cardId: number, element?: Element | null) => {
+    if (session.state !== 'playing' || isChecking) return;
 
     const card = cards.find((c) => c.id === cardId);
     if (!card || card.isFlipped || card.isMatched) return;
@@ -128,109 +213,99 @@ export default function MemoryMatchGame() {
     if (flippedCardsRef.current.includes(cardId)) return;
     if (flippedCardsRef.current.length >= 2) return;
 
-    setCards((prev) =>
-      prev.map((c) => (c.id === cardId ? { ...c, isFlipped: true } : c))
-    );
+    setCards((prev) => prev.map((c) => (c.id === cardId ? { ...c, isFlipped: true } : c)));
+    playSound('pop');
 
     const newFlipped = [...flippedCardsRef.current, cardId];
     flippedCardsRef.current = newFlipped;
-    playSound('pop');
+    if (newFlipped.length < 2) return;
 
-    if (newFlipped.length === 2) {
-      setIsChecking(true);
-      setMoves((prev) => prev + 1);
+    setIsChecking(true);
+    setMoves((prev) => prev + 1);
 
-      const [firstId, secondId] = newFlipped;
-      const firstCard = cards.find((c) => c.id === firstId);
-      const secondCard = cards.find((c) => c.id === secondId);
+    const [firstId, secondId] = newFlipped;
+    const firstCard = cards.find((c) => c.id === firstId);
+    const secondCard = cards.find((c) => c.id === secondId);
 
-      if (firstCard && secondCard && firstCard.emoji === secondCard.emoji) {
-        const newCombo = combo + 1;
-        setCombo(newCombo);
-        setMaxCombo((max) => Math.max(max, newCombo));
+    if (firstCard && secondCard && firstCard.emoji === secondCard.emoji) {
+      const earned = session.registerCorrect();
+      setMatchedPairs((prev) => prev + 1);
+      setFeedback({ type: 'correct', key: Date.now() });
+      setCards((prev) =>
+        prev.map((c) =>
+          c.id === firstId || c.id === secondId ? { ...c, isMatched: true } : c
+        )
+      );
 
-        const comboBonus = newCombo >= 3 ? 5 : 0;
-        setScore((prev) => prev + 10 + comboBonus);
-        setMatchedPairs((prev) => prev + 1);
-        setFeedback({ type: 'correct', key: Date.now() });
-        playSound('correct');
-        if (newCombo >= 3) {
-          playSound('combo', { comboLevel: newCombo });
-        }
+      if (element) {
+        const rect = element.getBoundingClientRect();
+        effects.burst(rect.left + rect.width / 2, rect.top + rect.height / 2, '#A78BFA');
+        effects.addFloatingScore(earned, rect.left + rect.width / 2 - 12, rect.top);
+      }
 
+      setTimeout(() => {
+        resetFlipped();
+        setIsChecking(false);
+        setFeedback(null);
+      }, 500);
+    } else {
+      session.registerWrong();
+      setFeedback({ type: 'wrong', key: Date.now() });
+
+      setTimeout(() => {
         setCards((prev) =>
           prev.map((c) =>
-            c.id === firstId || c.id === secondId ? { ...c, isMatched: true } : c
+            c.id === firstId || c.id === secondId ? { ...c, isFlipped: false } : c
           )
         );
-
-        setTimeout(() => {
-          resetFlipped();
-          setIsChecking(false);
-          setFeedback(null);
-        }, 500);
-      } else {
-        setCombo(0);
-        setFeedback({ type: 'wrong', key: Date.now() });
-        playSound('wrong');
-
-        setTimeout(() => {
-          setCards((prev) =>
-            prev.map((c) =>
-              c.id === firstId || c.id === secondId ? { ...c, isFlipped: false } : c
-            )
-          );
-          resetFlipped();
-          setIsChecking(false);
-          setFeedback(null);
-        }, 1000);
-      }
+        resetFlipped();
+        setIsChecking(false);
+        setFeedback(null);
+      }, 1000);
     }
   };
 
-  if (gameState === 'ready') {
+  if (session.state === 'ready') {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center p-6 gap-6">
-        <div className="sticker p-6 w-full max-w-xs flex flex-col items-center gap-3">
-          <motion.div
-            initial={{ scale: 0 }}
-            animate={{ scale: 1 }}
-          >
-            <Image
-              src="/images/games/memory-match.svg"
-              alt="짝꿍 찾기"
-              width={96}
-              height={96}
-            />
-          </motion.div>
-          <h1 className="text-2xl text-ink">짝꿍 찾기</h1>
-          <p className="text-ink-soft text-center">
-            같은 그림을 찾아서 짝을 맞춰봐요!
-          </p>
-        </div>
+      <div className="flex-1 flex flex-col items-center justify-center p-6 gap-4 overflow-auto">
+        <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }}>
+          <Image src="/images/games/memory-match.svg" alt={GAME_NAME} width={80} height={80} />
+        </motion.div>
+        <h1 className="text-2xl text-ink">{GAME_NAME}</h1>
+        <p className="text-ink-soft text-center text-sm">같은 그림을 찾아서 짝을 맞춰봐요!</p>
 
-        <div className="w-full max-w-xs space-y-4">
-          {/* Grid Size */}
-          <div className="space-y-2">
-            <label className="text-sm font-medium text-ink-soft">카드 수</label>
-            <div className="flex gap-2">
-              {(Object.keys(GRID_CONFIGS) as GridSize[]).map((size) => (
-                <button
-                  key={size}
-                  onClick={() => setGridSize(size)}
-                  style={{ '--g': 'var(--game-memory-match)' } as React.CSSProperties}
-                  className={`press-tile touch-target flex-1 py-2 px-3 text-sm font-medium
-                    ${gridSize === size ? 'press-tile-selected text-ink' : 'text-ink-soft'}`}
-                >
-                  {size.replace('x', '×')}
-                </button>
-              ))}
-            </div>
+        <div className="w-full max-w-xs sticker p-6 space-y-4">
+          <div>
+            <h3 className="text-sm text-ink-soft mb-2 px-1">게임 모드</h3>
+            <ModeSelector
+              selected={session.mode}
+              onSelect={session.setMode}
+              modes={session.supportedModes}
+            />
           </div>
 
-          {/* Theme */}
+          {/* Stage mode picks the board size itself as stages climb */}
+          {!session.isStageMode && (
+            <div className="space-y-2">
+              <h3 className="text-sm text-ink-soft px-1">카드 수</h3>
+              <div className="flex gap-2">
+                {(Object.keys(GRID_CONFIGS) as GridSize[]).map((size) => (
+                  <button
+                    key={size}
+                    onClick={() => setBaseGridSize(size)}
+                    style={{ '--g': 'var(--game-memory-match)' } as React.CSSProperties}
+                    className={`press-tile touch-target flex-1 py-2 px-3 text-sm font-medium
+                      ${baseGridSize === size ? 'press-tile-selected text-ink' : 'text-ink-soft'}`}
+                  >
+                    {size.replace('x', '×')}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
           <div className="space-y-2">
-            <label className="text-sm font-medium text-ink-soft">테마</label>
+            <h3 className="text-sm text-ink-soft px-1">테마</h3>
             <div className="flex gap-2">
               {[
                 { key: 'animals' as const, icon: '🐾', label: '동물' },
@@ -244,12 +319,30 @@ export default function MemoryMatchGame() {
                   className={`press-tile touch-target flex-1 py-2 px-3 text-sm font-medium flex flex-col items-center gap-1
                     ${theme === t.key ? 'press-tile-selected text-ink' : 'text-ink-soft'}`}
                 >
-                  <span>{t.icon}</span>
+                  <span aria-hidden="true">{t.icon}</span>
                   <span className="text-xs">{t.label}</span>
                 </button>
               ))}
             </div>
           </div>
+
+          <motion.div
+            key={session.mode}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="rounded-[var(--radius-btn)] border-2 border-line p-3 text-sm"
+            style={{ background: 'color-mix(in srgb, var(--game-memory-match) 12%, white)' }}
+          >
+            <div className="flex items-center gap-2 mb-1">
+              <span className="text-lg" aria-hidden="true">{GAME_MODES[session.mode].icon}</span>
+              <span className="font-display text-ink">{GAME_MODES[session.mode].label}</span>
+            </div>
+            <p className="text-ink-soft text-xs">
+              {session.isStageMode
+                ? '판을 하나 깰 때마다 카드가 늘어나요 · 클리어하면 +20초'
+                : describeMode(GAME_ID, session.mode)}
+            </p>
+          </motion.div>
 
           <Button onClick={startGame} fullWidth size="lg">
             게임 시작
@@ -263,30 +356,25 @@ export default function MemoryMatchGame() {
 
   return (
     <div className="flex-1 flex flex-col">
-      <GameHeader title="짝꿍 찾기" score={score} />
+      <GameHeader {...session.headerProps} />
 
       {/* Stats */}
-      <div className="bg-paper-raised border-b-2 border-line py-2 px-4 flex justify-center gap-6 text-sm">
+      <div className="bg-paper-raised border-b-2 border-line py-2 px-4 flex flex-wrap items-center justify-center gap-x-6 gap-y-1 text-sm">
         <div className="text-ink-soft">
           시도: <span className="font-display tabular-nums text-ink">{moves}</span>
         </div>
         <div className="text-ink-soft">
           찾은 짝: <span className="font-display tabular-nums text-success">{matchedPairs}/{pairs}</span>
         </div>
-        {combo >= 2 && (
-          <motion.div
-            initial={{ scale: 0 }}
-            animate={{ scale: 1 }}
-            className="text-accent font-display"
-          >
-            🔥 {combo} 콤보!
-          </motion.div>
-        )}
+        <ComboBadge combo={session.combo} threshold={2} />
       </div>
 
-      {/* Game Grid */}
-      <div className="flex-1 flex items-center justify-center p-4">
+      <PowerUpTray held={powerUps.held} active={powerUps.active} onActivate={powerUps.activate} />
+
+      {/* Board */}
+      <motion.div animate={effects.shakeControls} className="flex-1 flex items-center justify-center p-4">
         <div
+          key={boardKeyRef.current}
           className="grid gap-2"
           style={{
             gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
@@ -296,54 +384,60 @@ export default function MemoryMatchGame() {
             aspectRatio: `${cols}/${rows}`,
           }}
         >
-          {cards.map((card) => (
-            <motion.button
-              key={card.id}
-              whileTap={{ scale: card.isFlipped || card.isMatched ? 1 : 0.95 }}
-              onClick={() => handleCardClick(card.id)}
-              disabled={card.isFlipped || card.isMatched || isChecking}
-              className="relative aspect-square touch-target"
-            >
-              <AnimatePresence mode="wait">
-                {card.isFlipped || card.isMatched ? (
-                  <motion.div
-                    key="front"
-                    initial={{ rotateY: 180 }}
-                    animate={{ rotateY: 0 }}
-                    exit={{ rotateY: 180 }}
-                    transition={{ duration: 0.3 }}
-                    className={`absolute inset-0 rounded-[var(--radius-btn)] flex items-center justify-center text-2xl sm:text-3xl
-                      ${card.isMatched
-                        ? 'bg-success/20 border-2 border-success shadow-[0_3px_0_var(--line)]'
-                        : 'bg-white border-2 border-line shadow-[0_3px_0_var(--line)]'
-                      }`}
-                  >
-                    {card.emoji}
-                  </motion.div>
-                ) : (
-                  <motion.div
-                    key="back"
-                    initial={{ rotateY: -180 }}
-                    animate={{ rotateY: 0 }}
-                    exit={{ rotateY: -180 }}
-                    transition={{ duration: 0.3 }}
-                    className="absolute inset-0 rounded-[var(--radius-btn)] flex items-center justify-center text-white text-2xl font-display"
-                    style={{
-                      background: 'var(--game-memory-match)',
-                      border: '2px solid var(--ink)',
-                      boxShadow: '0 3px 0 color-mix(in srgb, var(--game-memory-match) 55%, var(--ink))',
-                    }}
-                  >
-                    ?
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </motion.button>
-          ))}
-        </div>
-      </div>
+          {cards.map((card) => {
+            const faceUp = card.isFlipped || card.isMatched || previewIds.includes(card.id);
 
-      {/* Feedback */}
+            return (
+              <motion.button
+                key={card.id}
+                whileTap={{ scale: faceUp ? 1 : 0.95 }}
+                onClick={(event) => handleCardClick(card.id, event.currentTarget)}
+                disabled={card.isFlipped || card.isMatched || isChecking}
+                className="relative aspect-square touch-target"
+                aria-label={faceUp ? `${card.emoji} 카드` : '뒤집힌 카드'}
+              >
+                <AnimatePresence mode="wait">
+                  {faceUp ? (
+                    <motion.div
+                      key="front"
+                      initial={effects.reducedMotion ? false : { rotateY: 180 }}
+                      animate={{ rotateY: 0 }}
+                      exit={effects.reducedMotion ? { opacity: 0 } : { rotateY: 180 }}
+                      transition={{ duration: 0.3 }}
+                      className={`absolute inset-0 rounded-[var(--radius-btn)] flex items-center justify-center text-2xl sm:text-3xl
+                        ${card.isMatched
+                          ? 'bg-success/20 border-2 border-success shadow-[0_3px_0_var(--line)]'
+                          : 'bg-white border-2 border-line shadow-[0_3px_0_var(--line)]'
+                        }`}
+                    >
+                      {card.emoji}
+                    </motion.div>
+                  ) : (
+                    <motion.div
+                      key="back"
+                      initial={effects.reducedMotion ? false : { rotateY: -180 }}
+                      animate={{ rotateY: 0 }}
+                      exit={effects.reducedMotion ? { opacity: 0 } : { rotateY: -180 }}
+                      transition={{ duration: 0.3 }}
+                      className="absolute inset-0 rounded-[var(--radius-btn)] flex items-center justify-center text-white text-2xl font-display"
+                      style={{
+                        background: 'var(--game-memory-match)',
+                        border: '2px solid var(--ink)',
+                        boxShadow: '0 3px 0 color-mix(in srgb, var(--game-memory-match) 55%, var(--ink))',
+                      }}
+                    >
+                      ?
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </motion.button>
+            );
+          })}
+        </div>
+      </motion.div>
+
+      <FloatingScores scores={effects.floatingScores} />
+
       <AnimatePresence>
         {feedback && (
           <motion.div

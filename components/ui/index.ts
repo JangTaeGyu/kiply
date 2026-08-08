@@ -3,5 +3,8 @@ export { GameCard } from './GameCard';
 export { GameHeader } from './GameHeader';
 export { DifficultySelector } from './DifficultySelector';
 export { ModeSelector } from './ModeSelector';
+export { PowerUpTray } from './PowerUpTray';
+export { ComboBadge } from './ComboBadge';
+export { FloatingScores } from './FloatingScores';
 export { Nav } from './Nav';
 export { Footer } from './Footer';
