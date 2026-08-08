@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState, useMemo, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui';
@@ -105,8 +105,11 @@ export default function ResultPage() {
   const [newAchievements, setNewAchievements] = useState<AchievementId[]>([]);
   const [showBadgeModal, setShowBadgeModal] = useState(false);
   const [showAchievementModal, setShowAchievementModal] = useState(false);
-  const [hasSaved, setHasSaved] = useState(false);
   const [showConfetti, setShowConfetti] = useState(true);
+  // A ref, not state: React runs effects twice in StrictMode, and both passes
+  // read the same render's state, so a `useState` guard let every result be
+  // written to the leaderboard, report and stats twice.
+  const hasSavedRef = useRef(false);
 
   // Generate confetti pieces
   const confettiPieces = useMemo(() =>
@@ -122,8 +125,8 @@ export default function ResultPage() {
       return;
     }
 
-    if (hasSaved) return;
-    setHasSaved(true);
+    if (hasSavedRef.current) return;
+    hasSavedRef.current = true;
 
     // Extract base game name (remove mode suffix like "(클래식)")
     const baseGameName = currentResult.gameName.split(' (')[0];
@@ -197,7 +200,7 @@ export default function ResultPage() {
     setTimeout(() => setShowConfetti(false), 4000);
 
     return () => clearInterval(timer);
-  }, [currentResult, router, addGameResult, addEntry, addHistoryEntry, getCurrentProfile, hasSaved, checkAndUnlockAchievements, recordPlayDate]);
+  }, [currentResult, router, addGameResult, addEntry, addHistoryEntry, getCurrentProfile, checkAndUnlockAchievements, recordPlayDate]);
 
   if (!currentResult) {
     return null;
