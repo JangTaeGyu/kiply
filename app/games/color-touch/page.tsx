@@ -207,51 +207,50 @@ export default function ColorTouchGame() {
   if (gameState === 'ready') {
     return (
       <div className="flex-1 flex flex-col items-center justify-center p-6 gap-6">
-        <motion.div
-          initial={{ scale: 0 }}
-          animate={{ scale: 1 }}
-        >
-          <Image
-            src="/images/games/color-touch.svg"
-            alt="색깔 터치"
-            width={96}
-            height={96}
-          />
-        </motion.div>
-        <h1 className="text-2xl font-bold text-foreground">색깔 터치</h1>
-        <p className="text-foreground/60 text-center">
-          지시하는 색깔을 빠르게 터치해요!
-        </p>
+        <div className="sticker p-6 w-full max-w-xs flex flex-col items-center gap-3">
+          <motion.div
+            initial={{ scale: 0 }}
+            animate={{ scale: 1 }}
+          >
+            <Image
+              src="/images/games/color-touch.svg"
+              alt="색깔 터치"
+              width={96}
+              height={96}
+            />
+          </motion.div>
+          <h1 className="text-2xl text-ink">색깔 터치</h1>
+          <p className="text-ink-soft text-center">
+            지시하는 색깔을 빠르게 터치해요!
+          </p>
+        </div>
 
         <div className="w-full max-w-xs space-y-4">
           {/* Mode Selection */}
           <div className="space-y-2">
-            <label className="text-sm font-medium text-foreground/70">게임 모드</label>
+            <label className="text-sm font-medium text-ink-soft">게임 모드</label>
             <div className="flex gap-2">
               {[
                 { key: 'normal' as const, icon: '🎯', label: '기본' },
                 { key: 'reverse' as const, icon: '🔄', label: '반대' },
                 { key: 'english' as const, icon: '🔤', label: '영어' },
               ].map((m) => (
-                <motion.button
+                <button
                   key={m.key}
-                  whileTap={{ scale: 0.95 }}
                   onClick={() => setMode(m.key)}
-                  className={`flex-1 py-2 px-3 rounded-xl text-sm font-medium transition-all flex flex-col items-center gap-1
-                    ${mode === m.key
-                      ? 'bg-primary text-white shadow-md'
-                      : 'bg-white text-foreground/60'
-                    }`}
+                  style={{ '--g': 'var(--game-color-touch)' } as React.CSSProperties}
+                  className={`press-tile touch-target flex-1 py-2 px-3 text-sm font-medium flex flex-col items-center gap-1
+                    ${mode === m.key ? 'press-tile-selected text-ink' : 'text-ink-soft'}`}
                 >
                   <span>{m.icon}</span>
                   <span className="text-xs">{m.label}</span>
-                </motion.button>
+                </button>
               ))}
             </div>
           </div>
 
           {/* Mode Description */}
-          <div className="bg-white/80 rounded-xl p-3 text-sm text-center text-foreground/70">
+          <div className="sticker p-3 text-sm text-center text-ink-soft">
             {mode === 'normal' && '지시한 색깔을 터치하세요'}
             {mode === 'reverse' && '지시한 색깔 외 다른 색을 터치하세요'}
             {mode === 'english' && '영어로 지시한 색깔을 터치하세요'}
@@ -274,11 +273,11 @@ export default function ColorTouchGame() {
         key={targetColor?.name}
         initial={{ scale: 0.8, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
-        className="bg-white/90 backdrop-blur-sm py-4 px-6 text-center shadow-sm"
+        className="bg-paper-raised border-b-2 border-line py-4 px-6 text-center"
       >
         <div
-          className="text-2xl font-bold"
-          style={{ color: mode === 'reverse' ? '#2D3436' : targetColor?.hex }}
+          className="text-2xl font-display"
+          style={{ color: mode === 'reverse' ? 'var(--ink)' : targetColor?.hex }}
         >
           {getInstruction()}
         </div>
@@ -286,7 +285,7 @@ export default function ColorTouchGame() {
           <motion.div
             initial={{ scale: 0 }}
             animate={{ scale: 1 }}
-            className="text-accent text-sm font-bold mt-1"
+            className="text-accent text-sm font-display mt-1"
           >
             🔥 {combo} 콤보!
           </motion.div>
@@ -295,7 +294,8 @@ export default function ColorTouchGame() {
 
       {/* Game Area */}
       <div
-        className="flex-1 relative overflow-hidden bg-gradient-to-b from-background to-primary/5"
+        className="flex-1 relative overflow-hidden"
+        style={{ background: 'color-mix(in srgb, var(--game-color-touch) 12%, white)' }}
         role="application"
         aria-label="색깔 터치 게임 영역"
       >
@@ -308,7 +308,7 @@ export default function ColorTouchGame() {
               exit={{ scale: 0, opacity: 0 }}
               whileTap={{ scale: 0.9 }}
               onClick={() => handleCircleClick(circle)}
-              className="absolute rounded-full shadow-lg touch-target-lg"
+              className="absolute rounded-full touch-target-lg"
               aria-label={`${circle.color.nameKo} 색깔`}
               style={{
                 left: `${circle.x}%`,
@@ -316,6 +316,8 @@ export default function ColorTouchGame() {
                 width: Math.max(circle.size, 64),
                 height: Math.max(circle.size, 64),
                 backgroundColor: circle.color.hex,
+                border: '2px solid var(--ink)',
+                boxShadow: `0 3px 0 color-mix(in srgb, ${circle.color.hex} 55%, var(--ink))`,
                 transform: 'translate(-50%, -50%)',
               }}
             />

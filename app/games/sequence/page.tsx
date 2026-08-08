@@ -158,24 +158,26 @@ export default function SequenceGame() {
   if (gameState === 'ready') {
     return (
       <div className="flex-1 flex flex-col items-center justify-center p-6 gap-6">
-        <motion.div
-          initial={{ scale: 0 }}
-          animate={{ scale: 1 }}
-        >
-          <Image
-            src="/images/games/sequence.svg"
-            alt="순서 맞추기"
-            width={96}
-            height={96}
-          />
-        </motion.div>
-        <h1 className="text-2xl font-bold text-foreground">순서 맞추기</h1>
-        <p className="text-foreground/60 text-center">
-          불빛이 켜진 순서를 기억하고 따라해요!
-        </p>
+        <div className="sticker p-6 w-full max-w-xs flex flex-col items-center gap-3">
+          <motion.div
+            initial={{ scale: 0 }}
+            animate={{ scale: 1 }}
+          >
+            <Image
+              src="/images/games/sequence.svg"
+              alt="순서 맞추기"
+              width={96}
+              height={96}
+            />
+          </motion.div>
+          <h1 className="text-2xl text-ink">순서 맞추기</h1>
+          <p className="text-ink-soft text-center">
+            불빛이 켜진 순서를 기억하고 따라해요!
+          </p>
+        </div>
 
         <div className="w-full max-w-xs space-y-4">
-          <div className="bg-white/80 rounded-xl p-4 text-sm text-foreground/70 space-y-2">
+          <div className="sticker p-4 text-sm text-ink-soft space-y-2">
             <p>1. 색깔 버튼이 순서대로 빛나요</p>
             <p>2. 같은 순서로 버튼을 눌러요</p>
             <p>3. 라운드마다 순서가 하나씩 늘어나요</p>
@@ -193,12 +195,12 @@ export default function SequenceGame() {
       <GameHeader title="순서 맞추기" score={score} lives={lives} />
 
       {/* Status */}
-      <div className="bg-white/80 backdrop-blur-sm py-3 px-4 flex justify-center gap-6 text-sm">
-        <div className="text-foreground/60">
-          라운드: <span className="font-bold text-primary">{round}</span>
+      <div className="bg-paper-raised border-b-2 border-line py-3 px-4 flex justify-center gap-6 text-sm">
+        <div className="text-ink-soft">
+          라운드: <span className="font-display tabular-nums text-ink">{round}</span>
         </div>
-        <div className="text-foreground/60">
-          패턴 길이: <span className="font-bold text-secondary">{sequence.length}</span>
+        <div className="text-ink-soft">
+          패턴 길이: <span className="font-display tabular-nums text-ink">{sequence.length}</span>
         </div>
       </div>
 
@@ -208,7 +210,7 @@ export default function SequenceGame() {
           key={phase}
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
-          className={`text-lg font-bold ${
+          className={`text-lg font-display ${
             phase === 'showing'
               ? 'text-primary'
               : phase === 'input'
@@ -217,7 +219,7 @@ export default function SequenceGame() {
               ? 'text-success'
               : phase === 'fail'
               ? 'text-error'
-              : 'text-foreground'
+              : 'text-ink'
           }`}
         >
           {phase === 'showing' && '잘 보세요! 👀'}
@@ -235,7 +237,7 @@ export default function SequenceGame() {
                 className={`w-3 h-3 rounded-full transition-all ${
                   index < playerInput.length
                     ? 'bg-success scale-110'
-                    : 'bg-gray-300'
+                    : 'bg-line'
                 }`}
               />
             ))}
@@ -247,20 +249,22 @@ export default function SequenceGame() {
       <div className="flex-1 flex items-center justify-center p-6">
         <div className="grid grid-cols-2 gap-4 max-w-xs w-full">
           {COLORS.map((color) => (
-            <motion.button
+            <button
               key={color.id}
-              whileTap={{ scale: phase === 'input' ? 0.95 : 1 }}
               onClick={() => handleButtonClick(color.id)}
               disabled={phase !== 'input'}
-              className="aspect-square rounded-3xl shadow-lg transition-all duration-150 touch-target"
+              className="aspect-square transition-all duration-150 touch-target"
               style={{
                 backgroundColor:
                   activeButton === color.id ? color.activeColor : color.color,
+                border: '2px solid var(--ink)',
+                borderRadius: 'var(--radius-card)',
                 boxShadow:
                   activeButton === color.id
-                    ? `0 0 30px ${color.activeColor}`
-                    : '0 4px 6px rgba(0, 0, 0, 0.1)',
-                transform: activeButton === color.id ? 'scale(1.05)' : 'scale(1)',
+                    ? `0 1px 0 color-mix(in srgb, ${color.color} 55%, var(--ink))`
+                    : `0 4px 0 color-mix(in srgb, ${color.color} 55%, var(--ink))`,
+                transform:
+                  activeButton === color.id ? 'translateY(3px)' : 'translateY(0)',
               }}
             />
           ))}

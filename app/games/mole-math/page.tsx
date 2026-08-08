@@ -213,24 +213,30 @@ export default function MoleMathGame() {
   if (gameState === 'ready') {
     return (
       <div className="flex-1 flex flex-col items-center justify-center p-6 gap-6">
-        <motion.div
-          initial={{ scale: 0 }}
-          animate={{ scale: 1 }}
-        >
-          <Image
-            src="/images/games/mole-math.svg"
-            alt="두더지 암산"
-            width={96}
-            height={96}
-          />
-        </motion.div>
-        <h1 className="text-2xl font-bold text-foreground">두더지 암산</h1>
-        <p className="text-foreground/60 text-center">
-          정답을 들고 있는 두더지를 잡아요!
-        </p>
+        <div className="sticker p-6 w-full max-w-xs flex flex-col items-center gap-3">
+          <motion.div
+            initial={{ scale: 0 }}
+            animate={{ scale: 1 }}
+          >
+            <Image
+              src="/images/games/mole-math.svg"
+              alt="두더지 암산"
+              width={96}
+              height={96}
+            />
+          </motion.div>
+          <h1 className="text-2xl text-ink">두더지 암산</h1>
+          <p className="text-ink-soft text-center">
+            정답을 들고 있는 두더지를 잡아요!
+          </p>
+        </div>
 
         <div className="w-full max-w-xs space-y-4">
-          <DifficultySelector selected={difficulty} onSelect={setDifficulty} />
+          <DifficultySelector
+            selected={difficulty}
+            onSelect={setDifficulty}
+            color="var(--game-mole-math)"
+          />
           <Button onClick={startGame} fullWidth size="lg">
             게임 시작
           </Button>
@@ -244,14 +250,14 @@ export default function MoleMathGame() {
       <GameHeader title="두더지 암산" score={score} lives={lives} />
 
       {/* Problem Display */}
-      <div className="bg-white/90 backdrop-blur-sm py-4 px-6 text-center shadow-sm">
+      <div className="bg-paper-raised border-b-2 border-line py-4 px-6 text-center">
         <AnimatePresence mode="wait">
           <motion.div
             key={problem?.text}
             initial={{ scale: 0.8, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             exit={{ scale: 0.8, opacity: 0 }}
-            className="text-3xl font-bold text-primary"
+            className="text-3xl font-display tabular-nums text-ink"
           >
             {problem?.text}
           </motion.div>
@@ -260,7 +266,7 @@ export default function MoleMathGame() {
           <motion.div
             initial={{ scale: 0 }}
             animate={{ scale: 1 }}
-            className="text-accent text-sm font-bold mt-1"
+            className="text-accent text-sm font-display mt-1"
           >
             🔥 {combo} 콤보!
           </motion.div>
@@ -268,7 +274,10 @@ export default function MoleMathGame() {
       </div>
 
       {/* Game Area - Mole Grid */}
-      <div className="flex-1 flex items-center justify-center p-4 bg-gradient-to-b from-amber-100 to-amber-200">
+      <div
+        className="flex-1 flex items-center justify-center p-4"
+        style={{ background: 'color-mix(in srgb, var(--game-mole-math) 12%, white)' }}
+      >
         <div className="grid grid-cols-3 gap-3 max-w-xs w-full">
           {moles.map((mole) => (
             <motion.button
@@ -291,8 +300,14 @@ export default function MoleMathGame() {
                     transition={{ type: 'spring', stiffness: 500, damping: 30 }}
                     className="absolute inset-0 flex flex-col items-center justify-center"
                   >
-                    <div className="w-14 h-14 bg-amber-600 rounded-full flex items-center justify-center shadow-lg border-4 border-amber-700">
-                      <span className="text-white font-bold text-lg">{mole.value}</span>
+                    <div
+                      className="w-14 h-14 bg-amber-600 rounded-full flex items-center justify-center"
+                      style={{
+                        border: '2px solid var(--ink)',
+                        boxShadow: '0 3px 0 color-mix(in srgb, #D97706 55%, var(--ink))',
+                      }}
+                    >
+                      <span className="text-white font-display tabular-nums text-lg">{mole.value}</span>
                     </div>
                     <div className="text-2xl -mt-1">🐹</div>
                   </motion.div>

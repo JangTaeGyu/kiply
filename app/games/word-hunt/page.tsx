@@ -230,40 +230,42 @@ export default function WordHuntGame() {
   if (gameState === 'ready') {
     return (
       <div className="flex-1 flex flex-col items-center justify-center p-6 gap-6">
-        <motion.div
-          initial={{ scale: 0 }}
-          animate={{ scale: 1 }}
-        >
-          <Image
-            src="/images/games/word-hunt.svg"
-            alt="단어 퍼즐"
-            width={96}
-            height={96}
-          />
-        </motion.div>
-        <h1 className="text-2xl font-bold text-foreground">단어 퍼즐</h1>
-        <p className="text-foreground/60 text-center">
-          흩어진 글자를 모아 단어를 완성해요!
-        </p>
+        <div className="sticker p-6 w-full max-w-xs flex flex-col items-center gap-3">
+          <motion.div
+            initial={{ scale: 0 }}
+            animate={{ scale: 1 }}
+          >
+            <Image
+              src="/images/games/word-hunt.svg"
+              alt="단어 퍼즐"
+              width={96}
+              height={96}
+            />
+          </motion.div>
+          <h1 className="text-2xl text-ink">단어 퍼즐</h1>
+          <p className="text-ink-soft text-center">
+            흩어진 글자를 모아 단어를 완성해요!
+          </p>
+        </div>
 
         <div className="w-full max-w-xs space-y-4">
-          <div className="flex gap-2 p-1 bg-white rounded-2xl shadow-inner">
+          <div className="flex gap-2">
             {(Object.keys(DIFFICULTIES) as Difficulty[]).map((diff) => {
               const config = DIFFICULTIES[diff];
               const isSelected = difficulty === diff;
               return (
-                <motion.button
+                <button
                   key={diff}
-                  whileTap={{ scale: 0.95 }}
                   onClick={() => setDifficulty(diff)}
-                  className={`flex-1 py-2 px-3 rounded-xl text-sm font-medium transition-all duration-200
-                    ${isSelected ? 'bg-primary text-white shadow-md' : 'text-foreground/60 hover:text-foreground'}`}
+                  style={{ '--g': 'var(--game-word-hunt)' } as React.CSSProperties}
+                  className={`press-tile touch-target flex-1 py-2 px-3 text-sm font-medium
+                    ${isSelected ? 'press-tile-selected text-ink' : 'text-ink-soft'}`}
                 >
                   <div className="flex flex-col items-center gap-0.5">
                     <span className="text-xs">{'⭐'.repeat(config.stars)}</span>
                     <span>{config.label}</span>
                   </div>
-                </motion.button>
+                </button>
               );
             })}
           </div>
@@ -280,15 +282,15 @@ export default function WordHuntGame() {
       <GameHeader title="단어 퍼즐" score={score} />
 
       {/* Round Info */}
-      <div className="bg-white/80 backdrop-blur-sm py-2 px-4 flex justify-center gap-6 text-sm">
-        <div className="text-foreground/60">
-          라운드: <span className="font-bold text-foreground">{round}/{totalRounds}</span>
+      <div className="bg-paper-raised border-b-2 border-line py-2 px-4 flex justify-center gap-6 text-sm">
+        <div className="text-ink-soft">
+          라운드: <span className="font-display tabular-nums text-ink">{round}/{totalRounds}</span>
         </div>
         {combo >= 2 && (
           <motion.div
             initial={{ scale: 0 }}
             animate={{ scale: 1 }}
-            className="text-accent font-bold"
+            className="text-accent font-display"
           >
             🔥 {combo} 콤보!
           </motion.div>
@@ -308,7 +310,7 @@ export default function WordHuntGame() {
         </motion.div>
 
         {/* Text Hint */}
-        <p className="text-foreground/60 text-sm">힌트: {currentWord?.hint}</p>
+        <p className="text-ink-soft text-sm">힌트: {currentWord?.hint}</p>
 
         {/* Selected Letters */}
         <div className="flex gap-2 min-h-[56px] items-center">
@@ -317,11 +319,20 @@ export default function WordHuntGame() {
               key={index}
               initial={{ scale: 0.8 }}
               animate={{ scale: 1 }}
-              className={`w-12 h-12 rounded-xl flex items-center justify-center text-xl font-bold
+              className={`w-12 h-12 rounded-[var(--radius-btn)] flex items-center justify-center text-xl font-display
                 ${selectedLetters[index]
-                  ? 'bg-primary text-white'
-                  : 'bg-white border-2 border-dashed border-primary/30'
+                  ? 'text-ink'
+                  : 'bg-white border-2 border-dashed border-line'
                 }`}
+              style={
+                selectedLetters[index]
+                  ? {
+                      background: 'var(--game-word-hunt)',
+                      border: '2px solid var(--ink)',
+                      boxShadow: '0 3px 0 color-mix(in srgb, var(--game-word-hunt) 55%, var(--ink))',
+                    }
+                  : undefined
+              }
             >
               {selectedLetters[index]?.letter || ''}
             </motion.div>
@@ -331,20 +342,19 @@ export default function WordHuntGame() {
         {/* Available Letters */}
         <div className="flex flex-wrap justify-center gap-2 max-w-xs">
           {letters.map((item) => (
-            <motion.button
+            <button
               key={item.id}
-              whileTap={{ scale: 0.9 }}
               onClick={() => !item.used && handleLetterClick(item)}
               disabled={item.used}
-              className={`w-12 h-12 rounded-xl flex items-center justify-center text-xl font-bold
-                transition-all touch-target
+              className={`w-12 h-12 rounded-[var(--radius-btn)] flex items-center justify-center text-xl font-display
+                transition-all touch-target border-2
                 ${item.used
-                  ? 'bg-gray-200 text-gray-400 scale-90'
-                  : 'bg-secondary text-white shadow-md hover:brightness-110'
+                  ? 'bg-paper text-ink-faint border-line translate-y-[3px] shadow-[0_1px_0_var(--line)]'
+                  : 'bg-white text-ink border-line shadow-[0_3px_0_var(--line)] active:translate-y-[3px] active:shadow-[0_1px_0_var(--line)]'
                 }`}
             >
               {item.letter}
-            </motion.button>
+            </button>
           ))}
         </div>
 

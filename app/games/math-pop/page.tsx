@@ -332,10 +332,10 @@ const FloatingScoreDisplay = ({ score, x, y }: { score: number; x: number; y: nu
     animate={{ opacity: 0, y: -60, scale: 1.2 }}
     exit={{ opacity: 0 }}
     transition={{ duration: 0.8, ease: 'easeOut' }}
-    className="absolute pointer-events-none z-20 font-bold text-2xl"
+    className="absolute pointer-events-none z-20 font-display text-2xl tabular-nums"
     style={{ left: x, top: y }}
   >
-    <span className={score > 10 ? 'text-yellow-500' : 'text-green-500'}>
+    <span className={score > 10 ? 'text-accent-deep' : 'text-success'}>
       +{score}
     </span>
   </motion.div>
@@ -347,51 +347,15 @@ const ComboDisplay = ({ combo }: { combo: number }) => {
 
   return (
     <motion.div
-      initial={{ scale: 0, rotate: -10 }}
-      animate={{
-        scale: [1, 1.1, 1],
-        rotate: [0, -5, 5, 0],
-      }}
-      transition={{
-        duration: 0.5,
-        repeat: Infinity,
-        repeatType: 'reverse',
-      }}
-      className="relative"
+      key={combo}
+      initial={{ scale: 0, rotate: -6 }}
+      animate={{ scale: 1, rotate: 0 }}
+      transition={{ type: 'spring', stiffness: 500, damping: 20 }}
+      className="inline-flex items-center chip-sticker px-3 py-0.5"
     >
-      <span className="text-lg font-bold bg-gradient-to-r from-orange-500 via-red-500 to-yellow-500 bg-clip-text text-transparent">
-        🔥 {combo} 콤보!
+      <span className="text-lg font-display tabular-nums bg-gradient-to-r from-orange-500 via-red-500 to-yellow-500 bg-clip-text text-transparent">
+        🔥 {combo} 콤보!{combo >= 10 ? ' ⚡' : combo >= 5 ? ' ✨' : ''}
       </span>
-      {combo >= 5 && (
-        <motion.span
-          animate={{
-            opacity: [0.5, 1, 0.5],
-            scale: [1, 1.3, 1],
-          }}
-          transition={{ duration: 0.3, repeat: Infinity }}
-          className="absolute -top-1 -right-2 text-xs"
-        >
-          ✨
-        </motion.span>
-      )}
-      {combo >= 10 && (
-        <>
-          <motion.span
-            animate={{ opacity: [0.5, 1, 0.5] }}
-            transition={{ duration: 0.2, repeat: Infinity }}
-            className="absolute -top-2 -left-2 text-xs"
-          >
-            💥
-          </motion.span>
-          <motion.span
-            animate={{ opacity: [0.5, 1, 0.5] }}
-            transition={{ duration: 0.25, repeat: Infinity, delay: 0.1 }}
-            className="absolute -bottom-1 -right-3 text-xs"
-          >
-            ⚡
-          </motion.span>
-        </>
-      )}
     </motion.div>
   );
 };
@@ -958,23 +922,27 @@ export default function MathPopGame() {
             height={80}
           />
         </motion.div>
-        <h1 className="text-2xl font-bold text-foreground">숫자 팡팡</h1>
-        <p className="text-foreground/60 text-center text-sm">
+        <h1 className="text-2xl text-ink">숫자 팡팡</h1>
+        <p className="text-ink-soft text-center text-sm">
           문제의 정답이 적힌 풍선을 터뜨려요!
         </p>
 
-        <div className="w-full max-w-xs space-y-4">
+        <div className="w-full max-w-xs sticker p-6 space-y-4">
           {/* Game Mode Selector */}
           <div>
-            <h3 className="text-sm font-bold text-foreground/60 mb-2 px-1">게임 모드</h3>
+            <h3 className="text-sm text-ink-soft mb-2 px-1">게임 모드</h3>
             <ModeSelector selected={gameMode} onSelect={setGameMode} />
           </div>
 
           {/* Difficulty Selector - Only for classic and timeAttack modes */}
           {(gameMode === 'classic' || gameMode === 'timeAttack' || gameMode === 'endless') && (
             <div>
-              <h3 className="text-sm font-bold text-foreground/60 mb-2 px-1">난이도</h3>
-              <DifficultySelector selected={difficulty} onSelect={setDifficulty} />
+              <h3 className="text-sm text-ink-soft mb-2 px-1">난이도</h3>
+              <DifficultySelector
+                selected={difficulty}
+                onSelect={setDifficulty}
+                color="var(--game-math-pop)"
+              />
             </div>
           )}
 
@@ -983,13 +951,14 @@ export default function MathPopGame() {
             key={gameMode}
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            className="bg-primary/10 rounded-xl p-3 text-sm"
+            className="rounded-[var(--radius-btn)] border-2 border-line p-3 text-sm"
+            style={{ background: 'color-mix(in srgb, var(--game-math-pop) 12%, white)' }}
           >
             <div className="flex items-center gap-2 mb-1">
               <span className="text-lg">{GAME_MODES[gameMode].icon}</span>
-              <span className="font-bold">{GAME_MODES[gameMode].label}</span>
+              <span className="font-display text-ink">{GAME_MODES[gameMode].label}</span>
             </div>
-            <p className="text-foreground/60 text-xs">
+            <p className="text-ink-soft text-xs">
               {gameMode === 'classic' && '라이프 3개로 시작해요. 라이프가 모두 없어지면 게임 종료!'}
               {gameMode === 'timeAttack' && '60초 동안 최대 점수를 노려요! 정답 +2초, 오답 -3초'}
               {gameMode === 'endless' && '라이프 없이 계속 플레이! 오답 시 점수가 깎여요'}
@@ -1036,19 +1005,19 @@ export default function MathPopGame() {
       <GameHeader {...getHeaderProps()} />
 
       {/* Problem Display */}
-      <div className="bg-white/90 backdrop-blur-sm py-4 px-6 text-center shadow-sm relative">
+      <div className="bg-paper-raised border-b-2 border-line py-4 px-6 text-center relative">
         <AnimatePresence mode="wait">
           <motion.div
             key={problem?.text}
             initial={{ scale: 0.8, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             exit={{ scale: 0.8, opacity: 0 }}
-            className="text-3xl font-bold text-primary"
+            className="text-3xl font-display text-ink tabular-nums"
           >
             {problem?.text}
           </motion.div>
         </AnimatePresence>
-        <div className="mt-1 h-6">
+        <div className="mt-1.5 h-8">
           <ComboDisplay combo={combo} />
         </div>
 
@@ -1057,7 +1026,7 @@ export default function MathPopGame() {
           <motion.button
             whileTap={{ scale: 0.9 }}
             onClick={() => endGame()}
-            className="absolute right-4 top-1/2 -translate-y-1/2 bg-error/20 text-error px-3 py-1 rounded-full text-sm font-medium hover:bg-error/30 transition-colors"
+            className="absolute right-4 top-1/2 -translate-y-1/2 chip-sticker px-3 py-1 text-sm text-error"
           >
             종료
           </motion.button>
@@ -1068,7 +1037,8 @@ export default function MathPopGame() {
       <motion.div
         ref={containerRef}
         animate={gameAreaControls}
-        className="flex-1 relative overflow-hidden bg-gradient-to-b from-sky-200 via-sky-100 to-sky-50"
+        className="flex-1 relative overflow-hidden"
+        style={{ background: 'linear-gradient(180deg, #BAE6FD 0%, #F0F9FF 100%)' }}
       >
         {/* Animated Clouds */}
         {clouds.map((cloud) => (
@@ -1257,19 +1227,17 @@ export default function MathPopGame() {
               exit={{ scale: 0, y: -50 }}
               className="absolute top-4 left-1/2 -translate-x-1/2 z-50"
             >
-              <motion.div
-                animate={{ scale: [1, 1.1, 1] }}
-                transition={{ repeat: Infinity, duration: 0.5 }}
-                className="flex items-center gap-2 px-4 py-2 rounded-full shadow-lg"
+              <div
+                className="flex items-center gap-2 px-4 py-2 chip-sticker"
                 style={{
-                  backgroundColor: POWER_UPS[activePowerUp.type].color,
+                  borderColor: POWER_UPS[activePowerUp.type].color,
                 }}
               >
                 <span className="text-xl">{POWER_UPS[activePowerUp.type].icon}</span>
-                <span className="text-white font-bold text-sm">
+                <span className="text-ink font-display text-sm">
                   {POWER_UPS[activePowerUp.type].label}!
                 </span>
-              </motion.div>
+              </div>
             </motion.div>
           )}
         </AnimatePresence>
@@ -1283,14 +1251,13 @@ export default function MathPopGame() {
               exit={{ opacity: 0 }}
               className="absolute top-4 right-4 z-50"
             >
-              <motion.div
-                animate={{ scale: [1, 1.1, 1] }}
-                transition={{ repeat: Infinity, duration: 0.5 }}
-                className="flex items-center gap-1 px-3 py-1 rounded-full bg-yellow-400 shadow-lg"
+              <div
+                className="flex items-center gap-1 px-3 py-1 chip-sticker"
+                style={{ borderColor: 'var(--accent)' }}
               >
                 <span>⭐</span>
-                <span className="text-white font-bold text-xs">x2</span>
-              </motion.div>
+                <span className="text-ink font-display text-xs tabular-nums">x2</span>
+              </div>
             </motion.div>
           )}
         </AnimatePresence>

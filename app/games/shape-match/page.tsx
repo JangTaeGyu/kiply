@@ -273,36 +273,35 @@ export default function ShapeMatchGame() {
   if (gameState === 'ready') {
     return (
       <div className="flex-1 flex flex-col items-center justify-center p-6 gap-6">
-        <motion.div
-          initial={{ scale: 0 }}
-          animate={{ scale: 1 }}
-        >
-          <Image
-            src="/images/games/shape-match.svg"
-            alt="도형 맞추기"
-            width={96}
-            height={96}
-          />
-        </motion.div>
-        <h1 className="text-2xl font-bold text-foreground">도형 맞추기</h1>
-        <p className="text-foreground/60 text-center">
-          위에 있는 도형과 똑같은 도형을 찾아요!
-        </p>
+        <div className="sticker p-6 w-full max-w-xs flex flex-col items-center gap-3">
+          <motion.div
+            initial={{ scale: 0 }}
+            animate={{ scale: 1 }}
+          >
+            <Image
+              src="/images/games/shape-match.svg"
+              alt="도형 맞추기"
+              width={96}
+              height={96}
+            />
+          </motion.div>
+          <h1 className="text-2xl text-ink">도형 맞추기</h1>
+          <p className="text-ink-soft text-center">
+            위에 있는 도형과 똑같은 도형을 찾아요!
+          </p>
+        </div>
 
         <div className="w-full max-w-xs space-y-4">
           <div className="space-y-2">
-            <label className="text-sm font-medium text-foreground/70">난이도</label>
+            <label className="text-sm font-medium text-ink-soft">난이도</label>
             <div className="flex gap-2">
               {(Object.keys(DIFFICULTIES) as Difficulty[]).map((d) => (
-                <motion.button
+                <button
                   key={d}
-                  whileTap={{ scale: 0.95 }}
                   onClick={() => setDifficulty(d)}
-                  className={`flex-1 py-3 px-3 rounded-xl text-sm font-medium transition-all flex flex-col items-center gap-1
-                    ${difficulty === d
-                      ? 'bg-primary text-white'
-                      : 'bg-white text-foreground/60'
-                    }`}
+                  style={{ '--g': 'var(--game-shape-match)' } as React.CSSProperties}
+                  className={`press-tile touch-target flex-1 py-3 px-3 text-sm font-medium flex flex-col items-center gap-1
+                    ${difficulty === d ? 'press-tile-selected text-ink' : 'text-ink-soft'}`}
                 >
                   <div className="flex gap-0.5">
                     {Array.from({ length: DIFFICULTIES[d].stars }).map((_, i) => (
@@ -310,12 +309,12 @@ export default function ShapeMatchGame() {
                     ))}
                   </div>
                   <span>{DIFFICULTIES[d].label}</span>
-                </motion.button>
+                </button>
               ))}
             </div>
           </div>
 
-          <div className="bg-white/80 rounded-2xl p-4 text-center text-sm text-foreground/60">
+          <div className="sticker p-4 text-center text-sm text-ink-soft">
             {difficulty === 'easy' && '기본 도형만 나와요'}
             {difficulty === 'medium' && '색깔이 추가돼요'}
             {difficulty === 'hard' && '회전까지 구분해야 해요'}
@@ -334,18 +333,18 @@ export default function ShapeMatchGame() {
       <GameHeader title="도형 맞추기" score={score} />
 
       {/* Stats */}
-      <div className="bg-white/80 backdrop-blur-sm py-2 px-4 flex justify-center gap-6 text-sm">
-        <div className="text-foreground/60">
-          시간: <span className="font-bold text-foreground">{timeLeft}초</span>
+      <div className="bg-paper-raised border-b-2 border-line py-2 px-4 flex justify-center gap-6 text-sm">
+        <div className="text-ink-soft">
+          시간: <span className="font-display tabular-nums text-ink">{timeLeft}초</span>
         </div>
-        <div className="text-foreground/60">
-          문제: <span className="font-bold text-success">{questionCount}/{QUESTIONS_PER_GAME}</span>
+        <div className="text-ink-soft">
+          문제: <span className="font-display tabular-nums text-success">{questionCount}/{QUESTIONS_PER_GAME}</span>
         </div>
         {combo >= 2 && (
           <motion.div
             initial={{ scale: 0 }}
             animate={{ scale: 1 }}
-            className="text-accent font-bold"
+            className="text-accent font-display"
           >
             🔥 {combo} 콤보!
           </motion.div>
@@ -360,9 +359,9 @@ export default function ShapeMatchGame() {
             initial={{ scale: 0, rotate: -180 }}
             animate={{ scale: 1, rotate: 0 }}
             transition={{ type: 'spring', bounce: 0.4 }}
-            className="bg-white rounded-3xl p-6 shadow-xl"
+            className="sticker p-6"
           >
-            <p className="text-center text-foreground/60 text-sm mb-3">이 도형을 찾아요!</p>
+            <p className="text-center text-ink-soft text-sm mb-3">이 도형을 찾아요!</p>
             <div className="flex justify-center">
               <ShapeSVG shape={question.target} size={100} />
             </div>
@@ -376,9 +375,8 @@ export default function ShapeMatchGame() {
                 initial={{ opacity: 0, scale: 0.8 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ delay: index * 0.1 }}
-                whileTap={{ scale: 0.95 }}
                 onClick={() => handleAnswer(option)}
-                className="bg-white rounded-2xl p-4 shadow-lg flex items-center justify-center aspect-square touch-target hover:shadow-xl transition-shadow"
+                className="chip-sticker p-4 flex items-center justify-center aspect-square touch-target transition-[transform,box-shadow] duration-75 active:translate-y-[3px] active:shadow-[0_1px_0_var(--line)]"
               >
                 <ShapeSVG shape={option.shape} size={80} />
               </motion.button>

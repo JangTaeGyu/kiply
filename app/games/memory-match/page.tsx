@@ -168,66 +168,62 @@ export default function MemoryMatchGame() {
   if (gameState === 'ready') {
     return (
       <div className="flex-1 flex flex-col items-center justify-center p-6 gap-6">
-        <motion.div
-          initial={{ scale: 0 }}
-          animate={{ scale: 1 }}
-        >
-          <Image
-            src="/images/games/memory-match.svg"
-            alt="짝꿍 찾기"
-            width={96}
-            height={96}
-          />
-        </motion.div>
-        <h1 className="text-2xl font-bold text-foreground">짝꿍 찾기</h1>
-        <p className="text-foreground/60 text-center">
-          같은 그림을 찾아서 짝을 맞춰봐요!
-        </p>
+        <div className="sticker p-6 w-full max-w-xs flex flex-col items-center gap-3">
+          <motion.div
+            initial={{ scale: 0 }}
+            animate={{ scale: 1 }}
+          >
+            <Image
+              src="/images/games/memory-match.svg"
+              alt="짝꿍 찾기"
+              width={96}
+              height={96}
+            />
+          </motion.div>
+          <h1 className="text-2xl text-ink">짝꿍 찾기</h1>
+          <p className="text-ink-soft text-center">
+            같은 그림을 찾아서 짝을 맞춰봐요!
+          </p>
+        </div>
 
         <div className="w-full max-w-xs space-y-4">
           {/* Grid Size */}
           <div className="space-y-2">
-            <label className="text-sm font-medium text-foreground/70">카드 수</label>
+            <label className="text-sm font-medium text-ink-soft">카드 수</label>
             <div className="flex gap-2">
               {(Object.keys(GRID_CONFIGS) as GridSize[]).map((size) => (
-                <motion.button
+                <button
                   key={size}
-                  whileTap={{ scale: 0.95 }}
                   onClick={() => setGridSize(size)}
-                  className={`flex-1 py-2 px-3 rounded-xl text-sm font-medium transition-all
-                    ${gridSize === size
-                      ? 'bg-primary text-white'
-                      : 'bg-white text-foreground/60'
-                    }`}
+                  style={{ '--g': 'var(--game-memory-match)' } as React.CSSProperties}
+                  className={`press-tile touch-target flex-1 py-2 px-3 text-sm font-medium
+                    ${gridSize === size ? 'press-tile-selected text-ink' : 'text-ink-soft'}`}
                 >
                   {size.replace('x', '×')}
-                </motion.button>
+                </button>
               ))}
             </div>
           </div>
 
           {/* Theme */}
           <div className="space-y-2">
-            <label className="text-sm font-medium text-foreground/70">테마</label>
+            <label className="text-sm font-medium text-ink-soft">테마</label>
             <div className="flex gap-2">
               {[
                 { key: 'animals' as const, icon: '🐾', label: '동물' },
                 { key: 'fruits' as const, icon: '🍎', label: '과일' },
                 { key: 'vehicles' as const, icon: '🚗', label: '탈것' },
               ].map((t) => (
-                <motion.button
+                <button
                   key={t.key}
-                  whileTap={{ scale: 0.95 }}
                   onClick={() => setTheme(t.key)}
-                  className={`flex-1 py-2 px-3 rounded-xl text-sm font-medium transition-all flex flex-col items-center gap-1
-                    ${theme === t.key
-                      ? 'bg-secondary text-white'
-                      : 'bg-white text-foreground/60'
-                    }`}
+                  style={{ '--g': 'var(--game-memory-match)' } as React.CSSProperties}
+                  className={`press-tile touch-target flex-1 py-2 px-3 text-sm font-medium flex flex-col items-center gap-1
+                    ${theme === t.key ? 'press-tile-selected text-ink' : 'text-ink-soft'}`}
                 >
                   <span>{t.icon}</span>
                   <span className="text-xs">{t.label}</span>
-                </motion.button>
+                </button>
               ))}
             </div>
           </div>
@@ -247,18 +243,18 @@ export default function MemoryMatchGame() {
       <GameHeader title="짝꿍 찾기" score={score} />
 
       {/* Stats */}
-      <div className="bg-white/80 backdrop-blur-sm py-2 px-4 flex justify-center gap-6 text-sm">
-        <div className="text-foreground/60">
-          시도: <span className="font-bold text-foreground">{moves}</span>
+      <div className="bg-paper-raised border-b-2 border-line py-2 px-4 flex justify-center gap-6 text-sm">
+        <div className="text-ink-soft">
+          시도: <span className="font-display tabular-nums text-ink">{moves}</span>
         </div>
-        <div className="text-foreground/60">
-          찾은 짝: <span className="font-bold text-success">{matchedPairs}/{pairs}</span>
+        <div className="text-ink-soft">
+          찾은 짝: <span className="font-display tabular-nums text-success">{matchedPairs}/{pairs}</span>
         </div>
         {combo >= 2 && (
           <motion.div
             initial={{ scale: 0 }}
             animate={{ scale: 1 }}
-            className="text-accent font-bold"
+            className="text-accent font-display"
           >
             🔥 {combo} 콤보!
           </motion.div>
@@ -293,10 +289,10 @@ export default function MemoryMatchGame() {
                     animate={{ rotateY: 0 }}
                     exit={{ rotateY: 180 }}
                     transition={{ duration: 0.3 }}
-                    className={`absolute inset-0 rounded-xl flex items-center justify-center text-2xl sm:text-3xl
+                    className={`absolute inset-0 rounded-[var(--radius-btn)] flex items-center justify-center text-2xl sm:text-3xl
                       ${card.isMatched
-                        ? 'bg-success/20 border-2 border-success'
-                        : 'bg-white border-2 border-primary/20'
+                        ? 'bg-success/20 border-2 border-success shadow-[0_3px_0_var(--line)]'
+                        : 'bg-white border-2 border-line shadow-[0_3px_0_var(--line)]'
                       }`}
                   >
                     {card.emoji}
@@ -308,7 +304,12 @@ export default function MemoryMatchGame() {
                     animate={{ rotateY: 0 }}
                     exit={{ rotateY: -180 }}
                     transition={{ duration: 0.3 }}
-                    className="absolute inset-0 rounded-xl bg-gradient-to-br from-secondary to-secondary/80 flex items-center justify-center text-white text-2xl shadow-md"
+                    className="absolute inset-0 rounded-[var(--radius-btn)] flex items-center justify-center text-white text-2xl font-display"
+                    style={{
+                      background: 'var(--game-memory-match)',
+                      border: '2px solid var(--ink)',
+                      boxShadow: '0 3px 0 color-mix(in srgb, var(--game-memory-match) 55%, var(--ink))',
+                    }}
                   >
                     ?
                   </motion.div>
