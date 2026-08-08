@@ -1,7 +1,8 @@
 import { ImageResponse } from 'next/og';
 
-export const runtime = 'edge';
-
+// No `runtime = 'edge'` on purpose: it opted this route out of static
+// generation, so every crawler hit re-rendered the card and re-fetched the
+// twemoji sprite. Rendered once at build instead.
 export const alt = 'Kiply - 놀면서 자라는 우리 아이';
 export const size = {
   width: 1200,

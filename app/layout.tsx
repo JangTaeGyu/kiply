@@ -44,6 +44,9 @@ export const metadata: Metadata = {
   alternates: {
     canonical: "/",
   },
+  // Icons come from the app/ file convention (favicon.ico, icon.png, icon.svg,
+  // apple-icon.png). Declaring `icons` here instead would suppress the
+  // auto-generated <link> tags for icon.png and icon.svg.
   openGraph: {
     type: "website",
     locale: "ko_KR",

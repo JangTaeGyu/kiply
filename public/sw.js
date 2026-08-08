@@ -1,20 +1,36 @@
 // Bump the version whenever cached content must be invalidated
-// (e.g. the sticker-book design refresh shipped as v2).
-const CACHE_NAME = 'kiply-v2';
+// (v2 was the sticker-book design refresh; v3 completes the game list).
+const CACHE_NAME = 'kiply-v3';
+
+// All seven games, not the four that happened to exist when this was written —
+// three of them were unreachable offline.
 const urlsToCache = [
   '/',
   '/games/math-pop',
   '/games/memory-match',
   '/games/word-hunt',
   '/games/color-touch',
+  '/games/mole-math',
+  '/games/sequence',
+  '/games/shape-match',
   '/result',
+  '/manifest.json',
+  '/icon-192.png',
+  '/icon-512.png',
 ];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(urlsToCache);
-    })
+    // Per-URL so one failure cannot abandon the whole precache
+    caches.open(CACHE_NAME).then((cache) =>
+      Promise.all(
+        urlsToCache.map((url) =>
+          cache.add(url).catch((error) => {
+            console.warn('[sw] precache skipped', url, error);
+          })
+        )
+      )
+    )
   );
   self.skipWaiting();
 });
