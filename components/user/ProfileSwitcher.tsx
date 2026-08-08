@@ -26,7 +26,7 @@ export function ProfileSwitcher({
       <motion.button
         whileTap={{ scale: 0.95 }}
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-2 px-3 py-2 bg-white/20 rounded-2xl"
+        className="chip-sticker flex items-center gap-2 px-3 py-2 text-ink active:translate-y-[2px] active:shadow-none transition-[transform,box-shadow] duration-75"
       >
         {currentProfile ? (
           <>
@@ -59,7 +59,7 @@ export function ProfileSwitcher({
               initial={{ opacity: 0, y: -10, scale: 0.95 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -10, scale: 0.95 }}
-              className="absolute top-full mt-2 left-0 right-0 min-w-[200px] bg-white rounded-2xl shadow-xl p-2 z-50"
+              className="sticker absolute top-full mt-2 left-0 right-0 min-w-[200px] shadow-[var(--shadow-lifted)]! p-2 z-50"
             >
               <div className="space-y-1 mb-2">
                 {profiles.map((profile) => (
@@ -72,8 +72,8 @@ export function ProfileSwitcher({
                     }}
                     className={`w-full flex items-center gap-3 p-2 rounded-xl transition-colors
                       ${profile.id === currentProfileId
-                        ? 'bg-primary/10 text-primary'
-                        : 'hover:bg-gray-100 text-foreground'
+                        ? 'bg-primary-light/40 text-primary-deep'
+                        : 'hover:bg-paper text-ink'
                       }`}
                   >
                     <span className="text-xl">{profile.avatar}</span>
@@ -85,14 +85,14 @@ export function ProfileSwitcher({
                 ))}
               </div>
 
-              <div className="border-t border-gray-100 pt-2">
+              <div className="border-t-2 border-line/50 pt-2">
                 <motion.button
                   whileTap={{ scale: 0.98 }}
                   onClick={() => {
                     onManage();
                     setIsOpen(false);
                   }}
-                  className="w-full flex items-center gap-3 p-2 rounded-xl hover:bg-gray-100 text-foreground/60"
+                  className="w-full flex items-center gap-3 p-2 rounded-xl hover:bg-paper text-ink-soft"
                 >
                   <span className="text-xl">⚙️</span>
                   <span className="text-sm">프로필 관리</span>

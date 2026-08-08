@@ -13,7 +13,7 @@ export function Nav() {
   if (isGamePage) return null;
 
   return (
-    <nav className="sticky top-0 z-50 bg-white/80 backdrop-blur-md border-b border-primary/10">
+    <nav className="sticky top-0 z-50 bg-paper/90 backdrop-blur-md border-b-2 border-line">
       <div className="max-w-4xl mx-auto px-4">
         <div className="flex items-center justify-center h-14">
           {/* Logo */}
@@ -23,9 +23,8 @@ export function Nav() {
               alt="Kiply"
               width={32}
               height={32}
-              className="drop-shadow-sm"
             />
-            <span className="font-bold text-lg text-primary">Kiply</span>
+            <span className="font-display text-lg text-primary-deep">Kiply</span>
           </Link>
         </div>
       </div>

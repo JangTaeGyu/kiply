@@ -19,10 +19,10 @@ export function AvatarPicker({ selected, onSelect }: AvatarPickerProps) {
           transition={{ delay: index * 0.02 }}
           whileTap={{ scale: 0.9 }}
           onClick={() => onSelect(avatar)}
-          className={`w-12 h-12 rounded-xl flex items-center justify-center text-2xl transition-all
+          className={`w-12 h-12 rounded-[var(--radius-chip)] flex items-center justify-center text-2xl transition-all
             ${selected === avatar
               ? 'bg-primary/20 ring-2 ring-primary scale-110'
-              : 'bg-gray-100 hover:bg-gray-200'
+              : 'bg-paper hover:bg-primary/10'
             }`}
         >
           {avatar}

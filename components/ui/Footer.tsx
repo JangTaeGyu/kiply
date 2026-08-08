@@ -21,7 +21,7 @@ export function Footer() {
   const currentYear = new Date().getFullYear();
 
   return (
-    <footer className="bg-white/60 backdrop-blur-sm border-t border-primary/10 mt-auto">
+    <footer className="bg-paper border-t-2 border-line mt-auto">
       <div className="max-w-4xl mx-auto px-4 py-6">
         <div className="flex flex-col md:flex-row items-center justify-between gap-4">
           {/* Logo & Copyright */}
@@ -33,8 +33,8 @@ export function Footer() {
               height={28}
               className="opacity-70"
             />
-            <div className="text-sm text-foreground/50">
-              <span className="font-medium text-primary/70">Kiply</span>
+            <div className="text-sm text-ink-soft">
+              <span className="font-display text-primary-deep">Kiply</span>
               <span className="mx-2">·</span>
               <span>놀면서 자라는 우리 아이</span>
             </div>
@@ -46,7 +46,7 @@ export function Footer() {
               <Link
                 key={link.href}
                 href={link.href}
-                className="text-foreground/40 hover:text-primary transition-colors"
+                className="text-ink-soft hover:text-primary-deep transition-colors"
               >
                 {link.label}
               </Link>
@@ -55,8 +55,8 @@ export function Footer() {
         </div>
 
         {/* Copyright */}
-        <div className="mt-4 pt-4 border-t border-primary/5 text-center">
-          <p className="text-xs text-foreground/30">
+        <div className="mt-4 pt-4 border-t-2 border-line/50 text-center">
+          <p className="text-xs text-ink-faint">
             © {currentYear} Kiply. All rights reserved.
           </p>
         </div>
