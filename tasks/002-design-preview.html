@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kiply 디자인 시안 — 스티커북 플레이그라운드</title>
+<!-- 시안 미리보기 전용: 실제 구현에서는 Jua는 next/font/google, 본문은 Pretendard(npm) 셀프호스팅.
+     여기서는 Pretendard 대역으로 Noto Sans KR을 사용합니다. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #FDF9F0;
+    --paper-raised: #FFFFFF;
+    --ink: #1E3A38;
+    --ink-soft: #5A7370;
+    --ink-faint: #93A8A5;
+    --line: rgba(30, 58, 56, 0.15);
+    --primary: #14B8A6;
+    --primary-deep: #0F766E;
+    --accent: #FFB637;
+    --accent-deep: #E09A1A;
+    --success: #3ECF8E;
+    --error: #FF6B6B;
+    --error-deep: #E04F4F;
+
+    --game-math-pop: #2DD4BF;
+    --game-memory: #A78BFA;
+    --game-word: #4ADE80;
+    --game-color: #38BDF8;
+    --game-mole: #FB923C;
+    --game-sequence: #FBBF24;
+    --game-shape: #60A5FA;
+
+    --radius-sm: 12px;
+    --radius-md: 16px;
+    --radius-lg: 24px;
+    --radius-full: 999px;
+
+    --font-display: 'Jua', sans-serif;
+    --font-body: 'Noto Sans KR', sans-serif;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: var(--font-body);
+    background: #E8E4D8;
+    color: var(--ink);
+    padding: 40px 20px;
+  }
+
+  .stage {
+    max-width: 1120px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 390px 1fr;
+    gap: 48px;
+    align-items: start;
+  }
+  @media (max-width: 900px) { .stage { grid-template-columns: 1fr; } }
+
+  .stage-title {
+    grid-column: 1 / -1;
+    font-family: var(--font-display);
+    font-size: 28px;
+  }
+  .stage-title small {
+    display: block;
+    font-family: var(--font-body);
+    font-size: 14px;
+    font-weight: 400;
+    color: #6B675C;
+    margin-top: 4px;
+  }
+
+  /* ===== 폰 프레임 ===== */
+  .phone {
+    background: var(--paper);
+    border: 2px solid var(--ink);
+    border-radius: 36px;
+    box-shadow: 0 8px 0 rgba(30,58,56,0.25);
+    overflow: hidden;
+  }
+
+  /* 히어로 */
+  .hero {
+    background: linear-gradient(160deg, #2DD4BF 0%, #38BDF8 100%);
+    padding: 28px 20px 56px;
+    border-bottom: 2px solid var(--ink);
+    text-align: center;
+    position: relative;
+  }
+  .hero .mascot {
+    font-size: 56px;
+    display: inline-block;
+    animation: float 2.4s ease-in-out infinite;
+  }
+  @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+  .hero h1 {
+    font-family: var(--font-display);
+    font-size: 28px;
+    color: #fff;
+    text-shadow: 0 2px 0 rgba(30,58,56,0.35);
+    margin-top: 6px;
+  }
+  .hero h1 .name { color: #FFE9A8; }
+  .hero p { color: rgba(255,255,255,0.92); font-size: 14px; font-weight: 500; margin-top: 4px; }
+
+  .quick-row {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 20px;
+  }
+  .chip {
+    background: var(--paper-raised);
+    border: 2px solid var(--ink);
+    border-radius: var(--radius-md);
+    box-shadow: 0 4px 0 rgba(30,58,56,0.35);
+    width: 64px;
+    padding: 8px 0 6px;
+    text-align: center;
+    cursor: pointer;
+    transition: transform .08s ease, box-shadow .08s ease;
+  }
+  .chip:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(30,58,56,0.35); }
+  .chip .ico { font-size: 20px; display: block; }
+  .chip .lbl { font-size: 11px; font-weight: 700; color: var(--ink); }
+
+  /* 게임 카드 시트 */
+  .sheet {
+    background: var(--paper);
+    margin-top: -28px;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    position: relative;
+    padding: 20px 16px 24px;
+    border-top: 2px solid var(--ink);
+  }
+  .sheet-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 14px; padding: 0 4px; }
+  .sheet-head h2 { font-family: var(--font-display); font-size: 20px; }
+  .sheet-head span { font-size: 13px; color: var(--ink-soft); }
+
+  .game-card {
+    --g: var(--game-math-pop);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: color-mix(in srgb, var(--g) 12%, white);
+    border: 2px solid var(--g);
+    border-radius: var(--radius-lg);
+    box-shadow: 0 4px 0 color-mix(in srgb, var(--g) 55%, var(--ink));
+    padding: 14px;
+    margin-bottom: 14px;
+    cursor: pointer;
+    transition: transform .08s ease, box-shadow .08s ease;
+  }
+  .game-card:active { transform: translateY(3px); box-shadow: 0 1px 0 color-mix(in srgb, var(--g) 55%, var(--ink)); }
+  .game-card .g-icon {
+    width: 56px; height: 56px;
+    background: var(--paper-raised);
+    border: 2px solid var(--g);
+    border-radius: var(--radius-md);
+    display: grid; place-items: center;
+    font-size: 30px;
+    flex-shrink: 0;
+  }
+  .game-card .g-name { font-family: var(--font-display); font-size: 18px; }
+  .game-card .g-desc { font-size: 13px; color: var(--ink-soft); margin-top: 2px; }
+  .game-card .g-go {
+    margin-left: auto;
+    width: 36px; height: 36px;
+    border-radius: var(--radius-full);
+    background: var(--g);
+    border: 2px solid var(--ink);
+    display: grid; place-items: center;
+    color: #fff; font-size: 14px;
+    flex-shrink: 0;
+  }
+
+  /* ===== 컴포넌트 패널 ===== */
+  .panel { display: flex; flex-direction: column; gap: 28px; }
+  .board {
+    background: var(--paper);
+    border: 2px solid var(--ink);
+    border-radius: var(--radius-lg);
+    box-shadow: 0 6px 0 rgba(30,58,56,0.25);
+    padding: 24px;
+  }
+  .board h3 {
+    font-family: var(--font-display);
+    font-size: 18px;
+    margin-bottom: 16px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .board h3::after { content: ''; flex: 1; border-top: 2px dashed var(--line); }
+
+  /* 팔레트 */
+  .swatches { display: flex; flex-wrap: wrap; gap: 12px; }
+  .swatch { width: 96px; }
+  .swatch .c {
+    height: 56px;
+    border: 2px solid var(--ink);
+    border-radius: var(--radius-sm);
+    box-shadow: 0 3px 0 var(--line);
+  }
+  .swatch .n { font-size: 12px; font-weight: 700; margin-top: 6px; }
+  .swatch .v { font-size: 11px; color: var(--ink-soft); }
+
+  /* 버튼 */
+  .btn-row { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
+  .btn {
+    font-family: var(--font-display);
+    font-size: 16px;
+    border: 2px solid var(--ink);
+    border-radius: var(--radius-md);
+    padding: 12px 28px;
+    min-height: 48px;
+    cursor: pointer;
+    color: #fff;
+    background: var(--primary);
+    box-shadow: 0 5px 0 var(--primary-deep);
+    transition: transform .08s ease, box-shadow .08s ease;
+  }
+  .btn:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--primary-deep); }
+  .btn.secondary { background: var(--paper-raised); color: var(--ink); box-shadow: 0 5px 0 var(--line); }
+  .btn.secondary:active { box-shadow: 0 1px 0 var(--line); }
+  .btn.accent { background: var(--accent); color: var(--ink); box-shadow: 0 5px 0 var(--accent-deep); }
+  .btn.accent:active { box-shadow: 0 1px 0 var(--accent-deep); }
+  .btn.danger { background: var(--error); box-shadow: 0 5px 0 var(--error-deep); }
+  .btn.danger:active { box-shadow: 0 1px 0 var(--error-deep); }
+  .btn-note { font-size: 12px; color: var(--ink-soft); }
+
+  /* 난이도 셀렉터 */
+  .diff-row { display: flex; gap: 12px; }
+  .diff {
+    flex: 1;
+    background: var(--paper-raised);
+    border: 2px solid var(--line);
+    border-radius: var(--radius-md);
+    box-shadow: 0 4px 0 var(--line);
+    padding: 14px 10px;
+    text-align: center;
+    cursor: pointer;
+    transition: transform .08s ease, box-shadow .08s ease;
+  }
+  .diff:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--line); }
+  .diff.selected {
+    border-color: var(--game-math-pop);
+    background: color-mix(in srgb, var(--game-math-pop) 12%, white);
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 color-mix(in srgb, var(--game-math-pop) 55%, var(--ink));
+  }
+  .diff .d-name { font-family: var(--font-display); font-size: 16px; }
+  .diff .dots { margin: 6px 0 4px; display: flex; justify-content: center; gap: 4px; }
+  .diff .dot { width: 10px; height: 10px; border-radius: 999px; border: 2px solid var(--ink); background: transparent; }
+  .diff .dot.on { background: var(--accent); }
+  .diff .d-desc { font-size: 11px; color: var(--ink-soft); }
+
+  /* 게임 헤더 */
+  .ghead { display: flex; gap: 10px; }
+  .stat {
+    flex: 1;
+    background: var(--paper-raised);
+    border: 2px solid var(--line);
+    border-radius: var(--radius-md);
+    box-shadow: 0 3px 0 var(--line);
+    padding: 8px 12px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .stat .s-label { font-size: 11px; color: var(--ink-soft); font-weight: 700; }
+  .stat .s-value { font-family: var(--font-display); font-size: 20px; font-variant-numeric: tabular-nums; margin-left: auto; }
+  .stat .s-value.gold { color: var(--accent-deep); }
+
+  /* 결과 카드 */
+  .result-card {
+    --g: var(--game-math-pop);
+    background: var(--paper-raised);
+    border: 2px solid var(--g);
+    border-radius: var(--radius-lg);
+    box-shadow: 0 5px 0 color-mix(in srgb, var(--g) 55%, var(--ink));
+    padding: 24px;
+    text-align: center;
+    max-width: 320px;
+  }
+  .result-card .r-game { font-size: 13px; font-weight: 700; color: var(--ink-soft); }
+  .result-card .r-score { font-family: var(--font-display); font-size: 44px; line-height: 1.1; margin: 4px 0; }
+  .result-card .r-score small { font-size: 20px; color: var(--ink-soft); }
+  .result-card .r-stats { display: flex; justify-content: center; gap: 20px; margin-top: 14px; padding-top: 14px; border-top: 2px dashed var(--line); }
+  .result-card .r-stat .k { font-size: 11px; color: var(--ink-faint); font-weight: 700; }
+  .result-card .r-stat .v { font-family: var(--font-display); font-size: 18px; }
+
+  /* 뱃지 */
+  .badge-row { display: flex; flex-wrap: wrap; gap: 10px; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    border: 2px solid var(--ink);
+    border-radius: var(--radius-full);
+    padding: 6px 14px;
+    font-size: 13px; font-weight: 700;
+    background: var(--paper-raised);
+    box-shadow: 0 2px 0 var(--line);
+  }
+  .badge.mint { background: color-mix(in srgb, var(--primary) 18%, white); }
+  .badge.gold { background: color-mix(in srgb, var(--accent) 25%, white); }
+  .badge.green { background: color-mix(in srgb, var(--success) 18%, white); }
+
+  /* 타이포 */
+  .type-specimen .t1 { font-family: var(--font-display); font-size: 32px; }
+  .type-specimen .t2 { font-family: var(--font-display); font-size: 20px; margin-top: 8px; }
+  .type-specimen .t3 { font-size: 16px; margin-top: 8px; }
+  .type-specimen .t4 { font-size: 13px; color: var(--ink-soft); margin-top: 4px; }
+  .type-note { font-size: 12px; color: var(--ink-soft); margin-top: 12px; padding-top: 12px; border-top: 2px dashed var(--line); }
+</style>
+</head>
+<body>
+  <div class="stage">
+    <div class="stage-title">
+      Kiply 디자인 시안 — 스티커북 플레이그라운드
+      <small>왼쪽: 새 홈 화면 · 오른쪽: 컴포넌트 스펙 — 버튼과 카드를 직접 눌러보세요 (누르는 맛이 시그니처입니다)</small>
+    </div>
+
+    <!-- ===== 홈 화면 목업 ===== -->
+    <div class="phone">
+      <div class="hero">
+        <span class="mascot">🦊</span>
+        <h1>안녕, <span class="name">지우</span>!</h1>
+        <p>🌟 놀면서 자라는 우리 아이 🌟</p>
+        <div class="quick-row">
+          <div class="chip"><span class="ico">🏆</span><span class="lbl">리더보드</span></div>
+          <div class="chip"><span class="ico">📊</span><span class="lbl">리포트</span></div>
+          <div class="chip"><span class="ico">👤</span><span class="lbl">프로필</span></div>
+          <div class="chip"><span class="ico">⚙️</span><span class="lbl">설정</span></div>
+        </div>
+      </div>
+      <div class="sheet">
+        <div class="sheet-head"><h2>게임 선택</h2><span>어떤 게임을 해볼까요?</span></div>
+
+        <div class="game-card" style="--g: var(--game-math-pop)">
+          <div class="g-icon">🧮</div>
+          <div><div class="g-name">숫자 팡팡</div><div class="g-desc">풍선을 터뜨려 정답을 맞춰봐요!</div></div>
+          <div class="g-go">▶</div>
+        </div>
+        <div class="game-card" style="--g: var(--game-memory)">
+          <div class="g-icon">🃏</div>
+          <div><div class="g-name">짝꿍 찾기</div><div class="g-desc">같은 그림을 찾아봐요!</div></div>
+          <div class="g-go">▶</div>
+        </div>
+        <div class="game-card" style="--g: var(--game-word)">
+          <div class="g-icon">🔤</div>
+          <div><div class="g-name">단어 퍼즐</div><div class="g-desc">글자를 모아 단어를 완성해요!</div></div>
+          <div class="g-go">▶</div>
+        </div>
+        <div class="game-card" style="--g: var(--game-color)">
+          <div class="g-icon">🎨</div>
+          <div><div class="g-name">색깔 터치</div><div class="g-desc">지시한 색깔을 빠르게 터치해요!</div></div>
+          <div class="g-go">▶</div>
+        </div>
+        <div class="game-card" style="--g: var(--game-mole)">
+          <div class="g-icon">🐹</div>
+          <div><div class="g-name">두더지 암산</div><div class="g-desc">정답 두더지를 잡아요!</div></div>
+          <div class="g-go">▶</div>
+        </div>
+        <div class="game-card" style="--g: var(--game-sequence)">
+          <div class="g-icon">🧩</div>
+          <div><div class="g-name">순서 맞추기</div><div class="g-desc">패턴을 기억하고 따라해요!</div></div>
+          <div class="g-go">▶</div>
+        </div>
+        <div class="game-card" style="--g: var(--game-shape)">
+          <div class="g-icon">🔷</div>
+          <div><div class="g-name">도형 맞추기</div><div class="g-desc">같은 도형을 찾아봐요!</div></div>
+          <div class="g-go">▶</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== 컴포넌트 패널 ===== -->
+    <div class="panel">
+      <div class="board">
+        <h3>🎨 컬러 토큰</h3>
+        <div class="swatches">
+          <div class="swatch"><div class="c" style="background:var(--paper)"></div><div class="n">paper</div><div class="v">#FDF9F0</div></div>
+          <div class="swatch"><div class="c" style="background:var(--ink)"></div><div class="n">ink</div><div class="v">#1E3A38</div></div>
+          <div class="swatch"><div class="c" style="background:var(--primary)"></div><div class="n">primary</div><div class="v">#14B8A6</div></div>
+          <div class="swatch"><div class="c" style="background:var(--accent)"></div><div class="n">accent</div><div class="v">#FFB637</div></div>
+          <div class="swatch"><div class="c" style="background:var(--success)"></div><div class="n">success</div><div class="v">#3ECF8E</div></div>
+          <div class="swatch"><div class="c" style="background:var(--error)"></div><div class="n">error</div><div class="v">#FF6B6B</div></div>
+        </div>
+      </div>
+
+      <div class="board">
+        <h3>🔘 3D 프레스 버튼 (시그니처)</h3>
+        <div class="btn-row">
+          <button class="btn">게임 시작!</button>
+          <button class="btn secondary">다시 하기</button>
+          <button class="btn accent">⭐ 계속하기</button>
+          <button class="btn danger">그만하기</button>
+        </div>
+        <p class="btn-note" style="margin-top:12px">눌러보세요 — 바닥 두께(box-shadow)가 줄며 실제로 내려앉습니다. hover 스케일 효과는 폐기.</p>
+      </div>
+
+      <div class="board">
+        <h3>⭐ 난이도 선택 (숫자 팡팡 액센트 적용 예)</h3>
+        <div class="diff-row">
+          <div class="diff"><div class="d-name">쉬움</div><div class="dots"><span class="dot on"></span><span class="dot"></span><span class="dot"></span></div><div class="d-desc">처음 시작하기 좋아요</div></div>
+          <div class="diff selected"><div class="d-name">보통</div><div class="dots"><span class="dot on"></span><span class="dot on"></span><span class="dot"></span></div><div class="d-desc">조금 더 도전해봐요</div></div>
+          <div class="diff"><div class="d-name">어려움</div><div class="dots"><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span></div><div class="d-desc">실력을 뽐내봐요</div></div>
+        </div>
+      </div>
+
+      <div class="board">
+        <h3>🎮 인게임 헤더</h3>
+        <div class="ghead">
+          <div class="stat"><span class="s-label">점수</span><span class="s-value gold">1,240</span></div>
+          <div class="stat"><span class="s-label">시간</span><span class="s-value">0:42</span></div>
+          <div class="stat"><span class="s-label">라이프</span><span class="s-value">❤️❤️🤍</span></div>
+        </div>
+      </div>
+
+      <div class="board">
+        <h3>🏁 결과 카드 &amp; 뱃지</h3>
+        <div style="display:flex; gap:24px; flex-wrap:wrap; align-items:flex-start">
+          <div class="result-card">
+            <div class="r-game">숫자 팡팡 · 보통</div>
+            <div class="r-score">1,240<small>점</small></div>
+            <div>🎉 최고 기록!</div>
+            <div class="r-stats">
+              <div class="r-stat"><div class="k">최대 콤보</div><div class="v">8</div></div>
+              <div class="r-stat"><div class="k">정답</div><div class="v">14</div></div>
+              <div class="r-stat"><div class="k">오답</div><div class="v">2</div></div>
+            </div>
+          </div>
+          <div class="badge-row" style="flex-direction:column; align-items:flex-start">
+            <span class="badge mint">🎈 첫 게임 완료</span>
+            <span class="badge gold">🔥 콤보 마스터</span>
+            <span class="badge green">📚 7일 연속 플레이</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="board type-specimen">
+        <h3>✏️ 타이포그래피</h3>
+        <div class="t1">숫자 팡팡 1,240점!</div>
+        <div class="t2">디스플레이 — Jua (제목·점수·버튼)</div>
+        <div class="t3">본문 — Pretendard 400/500/700. 설명문과 리포트, 설정 화면에 사용합니다.</div>
+        <div class="t4">보조 텍스트는 ink-soft 색으로. 액센트색 텍스트는 금지 — 대비는 항상 잉크가 책임집니다.</div>
+        <div class="type-note">※ 이 미리보기는 Pretendard 대역으로 Noto Sans KR을 사용 중. Gowun Dodum(단일 400 웨이트)은 폐기.</div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
