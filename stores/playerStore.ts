@@ -2,16 +2,26 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { PlayerStats, BADGES, ALL_GAME_IDS, Badge } from '@/types/badge';
 import { GameResult } from '@/types/game';
+import { getActiveProfileId, readPersistedProfileId } from '@/lib/profileScope';
 
-interface PlayerState extends PlayerStats {
+interface PlayerState {
+  /** Stats keyed by profile id. Never mutate — replace the bucket. */
+  byProfile: Record<string, PlayerStats>;
+  getStats: (profileId?: string) => PlayerStats;
   addGameResult: (gameId: string, result: GameResult) => string[];
   checkBadges: () => string[];
   getUnlockedBadges: () => Badge[];
   getLockedBadges: () => Badge[];
   resetStats: () => void;
+  clearProfile: (profileId: string) => void;
+  transferProfile: (from: string, to: string) => void;
 }
 
-const initialStats: PlayerStats = {
+/**
+ * Shared fallback for profiles with no stats yet. Must be a stable reference so
+ * selectors reading a missing bucket don't produce a new snapshot every render.
+ */
+const EMPTY_STATS: PlayerStats = {
   totalGamesPlayed: 0,
   totalScore: 0,
   highestScore: 0,
@@ -24,80 +34,88 @@ const initialStats: PlayerStats = {
 export const usePlayerStore = create<PlayerState>()(
   persist(
     (set, get) => ({
-      ...initialStats,
+      byProfile: {},
+
+      getStats: (profileId) => {
+        const key = profileId ?? getActiveProfileId();
+        return get().byProfile[key] ?? EMPTY_STATS;
+      },
 
       addGameResult: (gameId: string, result: GameResult) => {
-        const newBadges: string[] = [];
+        const profileId = getActiveProfileId();
 
         set((state) => {
-          const newGamesPlayed = {
-            ...state.gamesPlayed,
-            [gameId]: (state.gamesPlayed[gameId] || 0) + 1,
+          const stats = state.byProfile[profileId] ?? EMPTY_STATS;
+
+          const updated: PlayerStats = {
+            ...stats,
+            totalGamesPlayed: stats.totalGamesPlayed + 1,
+            totalScore: stats.totalScore + result.score,
+            highestScore: Math.max(stats.highestScore, result.score),
+            maxCombo: Math.max(stats.maxCombo, result.maxCombo),
+            gamesPlayed: {
+              ...stats.gamesPlayed,
+              [gameId]: (stats.gamesPlayed[gameId] || 0) + 1,
+            },
+            consecutiveCorrect: Math.max(stats.consecutiveCorrect, result.maxCombo),
           };
 
-          return {
-            totalGamesPlayed: state.totalGamesPlayed + 1,
-            totalScore: state.totalScore + result.score,
-            highestScore: Math.max(state.highestScore, result.score),
-            maxCombo: Math.max(state.maxCombo, result.maxCombo),
-            gamesPlayed: newGamesPlayed,
-            consecutiveCorrect: Math.max(state.consecutiveCorrect, result.maxCombo),
-          };
+          return { byProfile: { ...state.byProfile, [profileId]: updated } };
         });
 
         // Check for new badges
-        const unlockedBadges = get().checkBadges();
-        return unlockedBadges;
+        return get().checkBadges();
       },
 
       checkBadges: () => {
-        const state = get();
+        const profileId = getActiveProfileId();
+        const stats = get().getStats(profileId);
         const newBadges: string[] = [];
 
         BADGES.forEach((badge) => {
-          if (state.badges.includes(badge.id)) return;
+          if (stats.badges.includes(badge.id)) return;
 
           let unlocked = false;
 
           switch (badge.id) {
             case 'first-step':
-              unlocked = state.totalGamesPlayed >= 1;
+              unlocked = stats.totalGamesPlayed >= 1;
               break;
             case 'combo-king':
-              unlocked = state.maxCombo >= 10;
+              unlocked = stats.maxCombo >= 10;
               break;
             case 'genius':
-              unlocked = state.highestScore >= 100;
+              unlocked = stats.highestScore >= 100;
               break;
             case 'master':
-              unlocked = ALL_GAME_IDS.every((id) => (state.gamesPlayed[id] || 0) >= 1);
+              unlocked = ALL_GAME_IDS.every((id) => (stats.gamesPlayed[id] || 0) >= 1);
               break;
             case 'math-lover':
-              unlocked = (state.gamesPlayed['math-pop'] || 0) >= 5;
+              unlocked = (stats.gamesPlayed['math-pop'] || 0) >= 5;
               break;
             case 'memory-master':
-              unlocked = (state.gamesPlayed['memory-match'] || 0) >= 5;
+              unlocked = (stats.gamesPlayed['memory-match'] || 0) >= 5;
               break;
             case 'word-wizard':
-              unlocked = (state.gamesPlayed['word-hunt'] || 0) >= 5;
+              unlocked = (stats.gamesPlayed['word-hunt'] || 0) >= 5;
               break;
             case 'color-expert':
-              unlocked = (state.gamesPlayed['color-touch'] || 0) >= 5;
+              unlocked = (stats.gamesPlayed['color-touch'] || 0) >= 5;
               break;
             case 'score-hunter':
-              unlocked = state.totalScore >= 1000;
+              unlocked = stats.totalScore >= 1000;
               break;
             case 'dedicated':
-              unlocked = state.totalGamesPlayed >= 20;
+              unlocked = stats.totalGamesPlayed >= 20;
               break;
             case 'shape-expert':
-              unlocked = (state.gamesPlayed['shape-match'] || 0) >= 5;
+              unlocked = (stats.gamesPlayed['shape-match'] || 0) >= 5;
               break;
             case 'mole-hunter':
-              unlocked = (state.gamesPlayed['mole-math'] || 0) >= 5;
+              unlocked = (stats.gamesPlayed['mole-math'] || 0) >= 5;
               break;
             case 'sequence-master':
-              unlocked = (state.gamesPlayed['sequence'] || 0) >= 5;
+              unlocked = (stats.gamesPlayed['sequence'] || 0) >= 5;
               break;
           }
 
@@ -107,30 +125,73 @@ export const usePlayerStore = create<PlayerState>()(
         });
 
         if (newBadges.length > 0) {
-          set((state) => ({
-            badges: [...state.badges, ...newBadges],
-          }));
+          set((state) => {
+            const current = state.byProfile[profileId] ?? EMPTY_STATS;
+            return {
+              byProfile: {
+                ...state.byProfile,
+                [profileId]: { ...current, badges: [...current.badges, ...newBadges] },
+              },
+            };
+          });
         }
 
         return newBadges;
       },
 
       getUnlockedBadges: () => {
-        const state = get();
-        return BADGES.filter((badge) => state.badges.includes(badge.id));
+        const { badges } = get().getStats();
+        return BADGES.filter((badge) => badges.includes(badge.id));
       },
 
       getLockedBadges: () => {
-        const state = get();
-        return BADGES.filter((badge) => !state.badges.includes(badge.id));
+        const { badges } = get().getStats();
+        return BADGES.filter((badge) => !badges.includes(badge.id));
       },
 
       resetStats: () => {
-        set(initialStats);
+        get().clearProfile(getActiveProfileId());
+      },
+
+      clearProfile: (profileId: string) => {
+        set((state) => {
+          if (!(profileId in state.byProfile)) return state;
+          const next = { ...state.byProfile };
+          delete next[profileId];
+          return { byProfile: next };
+        });
+      },
+
+      // Hand a bucket over to another profile. No-op when the target already
+      // has stats — merging two histories has no sensible answer.
+      transferProfile: (from: string, to: string) => {
+        set((state) => {
+          const source = state.byProfile[from];
+          if (!source || from === to || state.byProfile[to]) return state;
+
+          const next = { ...state.byProfile, [to]: source };
+          delete next[from];
+          return { byProfile: next };
+        });
       },
     }),
     {
       name: 'kiply-player-stats',
+      version: 2,
+      // v1 stored one flat set of stats shared by every profile. Hand it to
+      // whichever profile was active when the app last ran.
+      migrate: (persisted, version) => {
+        if (version >= 2) return persisted as PlayerState;
+
+        const legacy = persisted as Partial<PlayerStats> | undefined;
+        if (!legacy || !legacy.totalGamesPlayed) return { byProfile: {} } as PlayerState;
+
+        return {
+          byProfile: {
+            [readPersistedProfileId()]: { ...EMPTY_STATS, ...legacy },
+          },
+        } as PlayerState;
+      },
     }
   )
 );

@@ -2,15 +2,20 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { GameHistoryEntry, DailyActivity, GameProgress, LearningInsight } from '@/types/report';
 import { GAMES } from '@/types/game';
+import { getActiveProfileId, readPersistedProfileId } from '@/lib/profileScope';
 
 interface ReportState {
+  /** Flat history across all profiles; every getter filters to one profile. */
   history: GameHistoryEntry[];
-  addHistoryEntry: (entry: Omit<GameHistoryEntry, 'id' | 'date'>) => void;
-  getWeeklyActivity: () => DailyActivity[];
-  getGameProgress: (gameId: string) => GameProgress | null;
-  getAllGameProgress: () => GameProgress[];
-  getInsights: () => LearningInsight[];
+  getProfileHistory: (profileId?: string) => GameHistoryEntry[];
+  addHistoryEntry: (entry: Omit<GameHistoryEntry, 'id' | 'date' | 'profileId'>) => void;
+  getWeeklyActivity: (profileId?: string) => DailyActivity[];
+  getGameProgress: (gameId: string, profileId?: string) => GameProgress | null;
+  getAllGameProgress: (profileId?: string) => GameProgress[];
+  getInsights: (profileId?: string) => LearningInsight[];
   clearHistory: () => void;
+  clearProfile: (profileId: string) => void;
+  transferProfile: (from: string, to: string) => void;
 }
 
 const formatDate = (timestamp: number): string => {
@@ -36,10 +41,16 @@ export const useReportStore = create<ReportState>()(
     (set, get) => ({
       history: [],
 
+      getProfileHistory: (profileId) => {
+        const key = profileId ?? getActiveProfileId();
+        return get().history.filter((e) => e.profileId === key);
+      },
+
       addHistoryEntry: (entry) => {
         const newEntry: GameHistoryEntry = {
           ...entry,
           id: `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+          profileId: getActiveProfileId(),
           date: Date.now(),
         };
 
@@ -48,8 +59,8 @@ export const useReportStore = create<ReportState>()(
         }));
       },
 
-      getWeeklyActivity: () => {
-        const { history } = get();
+      getWeeklyActivity: (profileId) => {
+        const history = get().getProfileHistory(profileId);
         const days = getRecentDays(7);
         const activityMap = new Map<string, DailyActivity>();
 
@@ -77,9 +88,10 @@ export const useReportStore = create<ReportState>()(
         return days.map((date) => activityMap.get(date)!);
       },
 
-      getGameProgress: (gameId) => {
-        const { history } = get();
-        const gameHistory = history.filter((e) => e.gameId === gameId);
+      getGameProgress: (gameId, profileId) => {
+        const gameHistory = get()
+          .getProfileHistory(profileId)
+          .filter((e) => e.gameId === gameId);
 
         if (gameHistory.length === 0) return null;
 
@@ -110,17 +122,19 @@ export const useReportStore = create<ReportState>()(
         };
       },
 
-      getAllGameProgress: () => {
+      getAllGameProgress: (profileId) => {
         const { getGameProgress } = get();
+        const key = profileId ?? getActiveProfileId();
         return GAMES
-          .map((game) => getGameProgress(game.id))
+          .map((game) => getGameProgress(game.id, key))
           .filter((p): p is GameProgress => p !== null);
       },
 
-      getInsights: () => {
-        const { history, getAllGameProgress } = get();
+      getInsights: (profileId) => {
+        const key = profileId ?? getActiveProfileId();
+        const history = get().getProfileHistory(key);
         const insights: LearningInsight[] = [];
-        const progress = getAllGameProgress();
+        const progress = get().getAllGameProgress(key);
 
         // Check for achievements
         const totalGames = history.length;
@@ -203,11 +217,42 @@ export const useReportStore = create<ReportState>()(
       },
 
       clearHistory: () => {
-        set({ history: [] });
+        get().clearProfile(getActiveProfileId());
+      },
+
+      clearProfile: (profileId: string) => {
+        set((state) => ({
+          history: state.history.filter((e) => e.profileId !== profileId),
+        }));
+      },
+
+      transferProfile: (from: string, to: string) => {
+        if (from === to) return;
+        set((state) => ({
+          history: state.history.map((e) =>
+            e.profileId === from ? { ...e, profileId: to } : e
+          ),
+        }));
       },
     }),
     {
       name: 'kiply-report',
+      version: 2,
+      // v1 entries had no profileId. Attribute them to the profile that was
+      // active when the app last ran.
+      migrate: (persisted, version) => {
+        if (version >= 2) return persisted as ReportState;
+
+        const legacy = persisted as { history?: GameHistoryEntry[] } | undefined;
+        const fallbackProfileId = readPersistedProfileId();
+
+        return {
+          history: (legacy?.history ?? []).map((entry) => ({
+            ...entry,
+            profileId: entry.profileId ?? fallbackProfileId,
+          })),
+        } as ReportState;
+      },
     }
   )
 );

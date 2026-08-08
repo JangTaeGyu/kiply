@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui';
 import { AvatarPicker, ProfileCard } from '@/components/user';
 import { useUserStore } from '@/stores/userStore';
+import { createProfileWithGuestData, deleteProfileWithData } from '@/lib/profileData';
 import { AVATAR_OPTIONS, MAX_PROFILES } from '@/types/user';
 
 type ModalState = 'none' | 'create' | 'edit' | 'delete';
@@ -15,9 +16,7 @@ export default function ProfilePage() {
   const {
     profiles,
     currentProfileId,
-    createProfile,
     updateProfile,
-    deleteProfile,
     switchProfile,
     canCreateProfile,
   } = useUserStore();
@@ -29,7 +28,7 @@ export default function ProfilePage() {
 
   const handleCreateProfile = () => {
     if (!name.trim()) return;
-    createProfile(name.trim(), avatar);
+    createProfileWithGuestData(name.trim(), avatar);
     resetForm();
   };
 
@@ -41,7 +40,7 @@ export default function ProfilePage() {
 
   const handleDeleteProfile = () => {
     if (!editingProfileId) return;
-    deleteProfile(editingProfileId);
+    deleteProfileWithData(editingProfileId);
     resetForm();
   };
 

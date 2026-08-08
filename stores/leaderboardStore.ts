@@ -1,14 +1,22 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { LeaderboardEntry, LeaderboardFilter } from '@/types/leaderboard';
+import { getActiveProfileId } from '@/lib/profileScope';
 
+/**
+ * The leaderboard is deliberately shared across profiles — siblings compare
+ * scores here. Entries carry a profileId only so a deleted profile's scores can
+ * be removed with it.
+ */
 interface LeaderboardState {
   entries: LeaderboardEntry[];
-  addEntry: (entry: Omit<LeaderboardEntry, 'id' | 'date'>) => void;
+  addEntry: (entry: Omit<LeaderboardEntry, 'id' | 'date' | 'profileId'>) => void;
   getFilteredEntries: (filter: LeaderboardFilter) => LeaderboardEntry[];
   getTopEntries: (gameId: string | 'all', limit?: number) => LeaderboardEntry[];
   getPlayerRank: (playerName: string, gameId: string | 'all') => number | null;
   clearEntries: () => void;
+  clearProfile: (profileId: string) => void;
+  transferProfile: (from: string, to: string, playerName: string) => void;
 }
 
 export const useLeaderboardStore = create<LeaderboardState>()(
@@ -20,6 +28,7 @@ export const useLeaderboardStore = create<LeaderboardState>()(
         const newEntry: LeaderboardEntry = {
           ...entry,
           id: `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+          profileId: getActiveProfileId(),
           date: Date.now(),
         };
 
@@ -92,6 +101,23 @@ export const useLeaderboardStore = create<LeaderboardState>()(
 
       clearEntries: () => {
         set({ entries: [] });
+      },
+
+      clearProfile: (profileId: string) => {
+        set((state) => ({
+          entries: state.entries.filter((e) => e.profileId !== profileId),
+        }));
+      },
+
+      // Also relabels playerName, since leaderboard rows are shown by name and
+      // the transferred scores were recorded before the profile had one.
+      transferProfile: (from: string, to: string, playerName: string) => {
+        if (from === to) return;
+        set((state) => ({
+          entries: state.entries.map((e) =>
+            e.profileId === from ? { ...e, profileId: to, playerName } : e
+          ),
+        }));
       },
     }),
     {

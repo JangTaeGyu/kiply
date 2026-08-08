@@ -1,5 +1,7 @@
 export interface GameHistoryEntry {
   id: string;
+  /** Profile that played this game. See lib/profileScope.ts. */
+  profileId: string;
   gameId: string;
   score: number;
   maxCombo: number;

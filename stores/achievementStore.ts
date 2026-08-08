@@ -1,12 +1,8 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import {
-  AchievementId,
-  UnlockedAchievement,
-  ACHIEVEMENTS,
-  getAchievement,
-} from '@/types/achievement';
+import { AchievementId, UnlockedAchievement } from '@/types/achievement';
 import { Difficulty, GameMode } from '@/types/game';
+import { getActiveProfileId, readPersistedProfileId } from '@/lib/profileScope';
 
 interface GameResult {
   score: number;
@@ -18,12 +14,18 @@ interface GameResult {
   gameId: string;
 }
 
-interface AchievementState {
+interface ProfileAchievements {
   unlockedAchievements: UnlockedAchievement[];
   lastPlayDates: number[]; // Timestamps of play dates for streak tracking
   newlyUnlocked: AchievementId[]; // Recently unlocked, for showing notifications
+}
 
-  // Actions
+interface AchievementState {
+  /** Achievements keyed by profile id. */
+  byProfile: Record<string, ProfileAchievements>;
+
+  // Actions — all operate on the active profile
+  getProfileAchievements: (profileId?: string) => ProfileAchievements;
   checkAndUnlockAchievements: (result: GameResult) => AchievementId[];
   isUnlocked: (id: AchievementId) => boolean;
   getUnlockedAt: (id: AchievementId) => number | null;
@@ -31,17 +33,30 @@ interface AchievementState {
   recordPlayDate: () => void;
   getPlayStreak: () => number;
   resetAchievements: () => void;
+  clearProfile: (profileId: string) => void;
+  transferProfile: (from: string, to: string) => void;
 }
+
+/** Stable fallback for profiles with no achievement data yet. */
+const EMPTY_ACHIEVEMENTS: ProfileAchievements = {
+  unlockedAchievements: [],
+  lastPlayDates: [],
+  newlyUnlocked: [],
+};
 
 export const useAchievementStore = create<AchievementState>()(
   persist(
     (set, get) => ({
-      unlockedAchievements: [],
-      lastPlayDates: [],
-      newlyUnlocked: [],
+      byProfile: {},
+
+      getProfileAchievements: (profileId) => {
+        const key = profileId ?? getActiveProfileId();
+        return get().byProfile[key] ?? EMPTY_ACHIEVEMENTS;
+      },
 
       checkAndUnlockAchievements: (result) => {
-        const { unlockedAchievements, isUnlocked, getPlayStreak } = get();
+        const profileId = getActiveProfileId();
+        const { isUnlocked, getPlayStreak } = get();
         const newlyUnlocked: AchievementId[] = [];
 
         const unlock = (id: AchievementId) => {
@@ -88,38 +103,57 @@ export const useAchievementStore = create<AchievementState>()(
             gameId: result.gameId,
           }));
 
-          set((state) => ({
-            unlockedAchievements: [...state.unlockedAchievements, ...newEntries],
-            newlyUnlocked: [...state.newlyUnlocked, ...newlyUnlocked],
-          }));
+          set((state) => {
+            const current = state.byProfile[profileId] ?? EMPTY_ACHIEVEMENTS;
+            return {
+              byProfile: {
+                ...state.byProfile,
+                [profileId]: {
+                  ...current,
+                  unlockedAchievements: [...current.unlockedAchievements, ...newEntries],
+                  newlyUnlocked: [...current.newlyUnlocked, ...newlyUnlocked],
+                },
+              },
+            };
+          });
         }
 
         return newlyUnlocked;
       },
 
       isUnlocked: (id) => {
-        const { unlockedAchievements } = get();
-        return unlockedAchievements.some((a) => a.id === id);
+        return get().getProfileAchievements().unlockedAchievements.some((a) => a.id === id);
       },
 
       getUnlockedAt: (id) => {
-        const { unlockedAchievements } = get();
-        const achievement = unlockedAchievements.find((a) => a.id === id);
+        const achievement = get()
+          .getProfileAchievements()
+          .unlockedAchievements.find((a) => a.id === id);
         return achievement?.unlockedAt ?? null;
       },
 
       clearNewlyUnlocked: () => {
-        set({ newlyUnlocked: [] });
+        const profileId = getActiveProfileId();
+        set((state) => {
+          const current = state.byProfile[profileId];
+          if (!current || current.newlyUnlocked.length === 0) return state;
+          return {
+            byProfile: { ...state.byProfile, [profileId]: { ...current, newlyUnlocked: [] } },
+          };
+        });
       },
 
       recordPlayDate: () => {
+        const profileId = getActiveProfileId();
         const today = new Date();
         today.setHours(0, 0, 0, 0);
         const todayTimestamp = today.getTime();
 
         set((state) => {
+          const current = state.byProfile[profileId] ?? EMPTY_ACHIEVEMENTS;
+
           // Check if already recorded today
-          const alreadyRecorded = state.lastPlayDates.some((date) => {
+          const alreadyRecorded = current.lastPlayDates.some((date) => {
             const d = new Date(date);
             d.setHours(0, 0, 0, 0);
             return d.getTime() === todayTimestamp;
@@ -131,16 +165,19 @@ export const useAchievementStore = create<AchievementState>()(
 
           // Keep only last 30 days of play dates
           const thirtyDaysAgo = Date.now() - 30 * 24 * 60 * 60 * 1000;
-          const recentDates = state.lastPlayDates.filter((d) => d >= thirtyDaysAgo);
+          const recentDates = current.lastPlayDates.filter((d) => d >= thirtyDaysAgo);
 
           return {
-            lastPlayDates: [...recentDates, Date.now()],
+            byProfile: {
+              ...state.byProfile,
+              [profileId]: { ...current, lastPlayDates: [...recentDates, Date.now()] },
+            },
           };
         });
       },
 
       getPlayStreak: () => {
-        const { lastPlayDates } = get();
+        const { lastPlayDates } = get().getProfileAchievements();
         if (lastPlayDates.length === 0) return 0;
 
         // Sort dates descending
@@ -185,15 +222,48 @@ export const useAchievementStore = create<AchievementState>()(
       },
 
       resetAchievements: () => {
-        set({
-          unlockedAchievements: [],
-          lastPlayDates: [],
-          newlyUnlocked: [],
+        get().clearProfile(getActiveProfileId());
+      },
+
+      clearProfile: (profileId: string) => {
+        set((state) => {
+          if (!(profileId in state.byProfile)) return state;
+          const next = { ...state.byProfile };
+          delete next[profileId];
+          return { byProfile: next };
+        });
+      },
+
+      // See playerStore.transferProfile — no-op when the target already exists.
+      transferProfile: (from: string, to: string) => {
+        set((state) => {
+          const source = state.byProfile[from];
+          if (!source || from === to || state.byProfile[to]) return state;
+
+          const next = { ...state.byProfile, [to]: source };
+          delete next[from];
+          return { byProfile: next };
         });
       },
     }),
     {
       name: 'kiply-achievements',
+      version: 2,
+      // v1 stored one flat set of achievements shared by every profile.
+      migrate: (persisted, version) => {
+        if (version >= 2) return persisted as AchievementState;
+
+        const legacy = persisted as Partial<ProfileAchievements> | undefined;
+        if (!legacy?.unlockedAchievements?.length && !legacy?.lastPlayDates?.length) {
+          return { byProfile: {} } as AchievementState;
+        }
+
+        return {
+          byProfile: {
+            [readPersistedProfileId()]: { ...EMPTY_ACHIEVEMENTS, ...legacy },
+          },
+        } as AchievementState;
+      },
     }
   )
 );

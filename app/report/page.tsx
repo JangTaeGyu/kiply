@@ -5,19 +5,26 @@ import { motion } from 'framer-motion';
 import { useRouter } from 'next/navigation';
 import { ParentLock, WeeklyChart, GameProgressCard, InsightCard } from '@/components/report';
 import { useReportStore } from '@/stores/reportStore';
+import { useUserStore } from '@/stores/userStore';
+import { useActiveProfileId } from '@/lib/profileScope';
 
 export default function ReportPage() {
   const router = useRouter();
   const [isUnlocked, setIsUnlocked] = useState(false);
   const { getWeeklyActivity, getAllGameProgress, getInsights } = useReportStore();
+  // Subscribing here is what re-runs the getters when the profile changes —
+  // the report store itself doesn't change on a profile switch.
+  const profileId = useActiveProfileId();
+  const profiles = useUserStore((state) => state.profiles);
+  const currentProfile = profiles.find((p) => p.id === profileId) ?? null;
 
   if (!isUnlocked) {
     return <ParentLock onUnlock={() => setIsUnlocked(true)} />;
   }
 
-  const weeklyActivity = getWeeklyActivity();
-  const gameProgress = getAllGameProgress();
-  const insights = getInsights();
+  const weeklyActivity = getWeeklyActivity(profileId);
+  const gameProgress = getAllGameProgress(profileId);
+  const insights = getInsights(profileId);
 
   return (
     <div className="flex-1 flex flex-col">
@@ -44,7 +51,14 @@ export default function ReportPage() {
             📊
           </motion.div>
           <h1 className="text-2xl font-bold mb-1">학습 리포트</h1>
-          <p className="text-white/80 text-sm">우리 아이의 학습 현황을 확인해요</p>
+          {currentProfile ? (
+            <p className="text-white/80 text-sm">
+              <span aria-hidden="true">{currentProfile.avatar}</span>{' '}
+              {currentProfile.name}의 학습 현황이에요
+            </p>
+          ) : (
+            <p className="text-white/80 text-sm">우리 아이의 학습 현황을 확인해요</p>
+          )}
         </motion.div>
       </div>
 
