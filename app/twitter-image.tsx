@@ -24,41 +24,28 @@ export default async function Image() {
           fontFamily: 'sans-serif',
         }}
       >
-        {/* Star mascot */}
+        {/* Fox mascot */}
         <svg
           width="200"
           height="200"
-          viewBox="0 0 512 512"
+          viewBox="0 0 200 200"
           style={{ marginBottom: 30 }}
         >
-          <defs>
-            <linearGradient id="starBody" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" style={{ stopColor: '#FFD93D' }} />
-              <stop offset="100%" style={{ stopColor: '#FF9F1C' }} />
-            </linearGradient>
-          </defs>
-          <g transform="translate(256, 256) scale(2.5)">
-            <path
-              d="M0 -60 L14 -20 L58 -20 L22 5 L35 50 L0 25 L-35 50 L-22 5 L-58 -20 L-14 -20 Z"
-              fill="url(#starBody)"
-              stroke="#FF9F1C"
-              strokeWidth="2"
-            />
-            <circle cx="0" cy="-5" r="25" fill="#FFF5D6" />
-            <ellipse cx="-10" cy="-10" rx="6" ry="7" fill="#2D3436" />
-            <ellipse cx="-8" cy="-12" rx="2" ry="3" fill="#FFFFFF" />
-            <ellipse cx="10" cy="-10" rx="6" ry="7" fill="#2D3436" />
-            <ellipse cx="12" cy="-12" rx="2" ry="3" fill="#FFFFFF" />
-            <path
-              d="M-10 5 Q0 15 10 5"
-              fill="none"
-              stroke="#2D3436"
-              strokeWidth="3"
-              strokeLinecap="round"
-            />
-            <ellipse cx="-20" cy="0" rx="6" ry="4" fill="rgba(45,212,191,0.4)" />
-            <ellipse cx="20" cy="0" rx="6" ry="4" fill="rgba(45,212,191,0.4)" />
-          </g>
+          <path d="M42 84 L29 22 Q28 15 35 18 L90 43 Z" fill="#FB923C" stroke="#1E3A38" strokeWidth="7" strokeLinejoin="round" />
+          <path d="M158 84 L171 22 Q172 15 165 18 L110 43 Z" fill="#FB923C" stroke="#1E3A38" strokeWidth="7" strokeLinejoin="round" />
+          <path d="M47 62 L40 31 L69 45 Z" fill="#FFE8CC" />
+          <path d="M153 62 L160 31 L131 45 Z" fill="#FFE8CC" />
+          <ellipse cx="100" cy="115" rx="64" ry="58" fill="#FB923C" stroke="#1E3A38" strokeWidth="7" />
+          <ellipse cx="100" cy="142" rx="42" ry="26" fill="#FFF6E8" />
+          <ellipse cx="54" cy="126" rx="10" ry="6" fill="#FF9E9E" opacity="0.55" />
+          <ellipse cx="146" cy="126" rx="10" ry="6" fill="#FF9E9E" opacity="0.55" />
+          <circle cx="74" cy="108" r="8" fill="#1E3A38" />
+          <circle cx="77" cy="105" r="3" fill="#FFFFFF" />
+          <circle cx="126" cy="108" r="8" fill="#1E3A38" />
+          <circle cx="129" cy="105" r="3" fill="#FFFFFF" />
+          <path d="M91 130 Q100 125 109 130 Q106 141 100 144 Q94 141 91 130 Z" fill="#1E3A38" />
+          <path d="M86 150 Q100 160 114 150" fill="none" stroke="#1E3A38" strokeWidth="5" strokeLinecap="round" />
+          <path d="M167 22 L171 31 L181 32 L174 39 L176 49 L167 44 L158 49 L160 39 L153 32 L163 31 Z" fill="#FFE9A8" stroke="#1E3A38" strokeWidth="3.5" strokeLinejoin="round" />
         </svg>
 
         {/* Title */}

@@ -1,61 +1,32 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
-  <!-- Kiply Mascot - Cute Star Character -->
-  <defs>
-    <!-- Gradient for body -->
-    <linearGradient id="bodyGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" style="stop-color:#FFD93D"/>
-      <stop offset="100%" style="stop-color:#FF9F1C"/>
-    </linearGradient>
-    <!-- Gradient for cheeks -->
-    <radialGradient id="cheekGradient">
-      <stop offset="0%" style="stop-color:#2DD4BF;stop-opacity:0.6"/>
-      <stop offset="100%" style="stop-color:#2DD4BF;stop-opacity:0"/>
-    </radialGradient>
-    <!-- Sparkle gradient -->
-    <linearGradient id="sparkleGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" style="stop-color:#FFFFFF"/>
-      <stop offset="100%" style="stop-color:#FFE66D"/>
-    </linearGradient>
-  </defs>
+  <!-- Kiply mascot — sticker-book fox (flat fills, ink outlines, no gradients) -->
+  <!-- Ears (behind head) -->
+  <path d="M42 84 L29 22 Q28 15 35 18 L90 43 Z" fill="#FB923C" stroke="#1E3A38" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M158 84 L171 22 Q172 15 165 18 L110 43 Z" fill="#FB923C" stroke="#1E3A38" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M47 62 L40 31 L69 45 Z" fill="#FFE8CC"/>
+  <path d="M153 62 L160 31 L131 45 Z" fill="#FFE8CC"/>
 
-  <!-- Star Body -->
-  <path d="M100 20 L118 70 L172 70 L128 105 L145 158 L100 128 L55 158 L72 105 L28 70 L82 70 Z"
-        fill="url(#bodyGradient)"
-        stroke="#FF9F1C"
-        stroke-width="3"/>
+  <!-- Head -->
+  <ellipse cx="100" cy="115" rx="64" ry="58" fill="#FB923C" stroke="#1E3A38" stroke-width="7"/>
 
-  <!-- Face Background Circle -->
-  <circle cx="100" cy="95" r="35" fill="#FFF5D6"/>
+  <!-- Muzzle -->
+  <ellipse cx="100" cy="142" rx="42" ry="26" fill="#FFF6E8"/>
 
-  <!-- Left Eye -->
-  <ellipse cx="85" cy="90" rx="10" ry="12" fill="#2D3436"/>
-  <ellipse cx="87" cy="87" rx="4" ry="5" fill="#FFFFFF"/>
+  <!-- Blush -->
+  <ellipse cx="54" cy="126" rx="10" ry="6" fill="#FF9E9E" opacity="0.55"/>
+  <ellipse cx="146" cy="126" rx="10" ry="6" fill="#FF9E9E" opacity="0.55"/>
 
-  <!-- Right Eye -->
-  <ellipse cx="115" cy="90" rx="10" ry="12" fill="#2D3436"/>
-  <ellipse cx="117" cy="87" rx="4" ry="5" fill="#FFFFFF"/>
+  <!-- Eyes -->
+  <circle cx="74" cy="108" r="8" fill="#1E3A38"/>
+  <circle cx="77" cy="105" r="3" fill="#FFFFFF"/>
+  <circle cx="126" cy="108" r="8" fill="#1E3A38"/>
+  <circle cx="129" cy="105" r="3" fill="#FFFFFF"/>
 
-  <!-- Happy Mouth -->
-  <path d="M85 108 Q100 125 115 108" fill="none" stroke="#2D3436" stroke-width="4" stroke-linecap="round"/>
+  <!-- Nose & smile -->
+  <path d="M91 130 Q100 125 109 130 Q106 141 100 144 Q94 141 91 130 Z" fill="#1E3A38"/>
+  <path d="M86 150 Q100 160 114 150" fill="none" stroke="#1E3A38" stroke-width="5" stroke-linecap="round"/>
 
-  <!-- Left Cheek -->
-  <ellipse cx="70" cy="105" rx="12" ry="8" fill="url(#cheekGradient)"/>
-
-  <!-- Right Cheek -->
-  <ellipse cx="130" cy="105" rx="12" ry="8" fill="url(#cheekGradient)"/>
-
-  <!-- Sparkles around -->
-  <g fill="url(#sparkleGradient)">
-    <polygon points="30,30 33,38 42,38 35,43 38,52 30,47 22,52 25,43 18,38 27,38" transform="scale(0.6)"/>
-    <polygon points="280,50 283,58 292,58 285,63 288,72 280,67 272,72 275,63 268,58 277,58" transform="scale(0.6)"/>
-    <polygon points="50,250 53,258 62,258 55,263 58,272 50,267 42,272 45,263 38,258 47,258" transform="scale(0.6)"/>
-  </g>
-
-  <!-- Crown/Hat -->
-  <path d="M70 45 L85 25 L100 40 L115 25 L130 45"
-        fill="none"
-        stroke="#2DD4BF"
-        stroke-width="4"
-        stroke-linecap="round"
-        stroke-linejoin="round"/>
+  <!-- Brand star (nod to the previous star mascot) -->
+  <path d="M167 22 L171 31 L181 32 L174 39 L176 49 L167 44 L158 49 L160 39 L153 32 L163 31 Z"
+        fill="#2DD4BF" stroke="#1E3A38" stroke-width="3.5" stroke-linejoin="round"/>
 </svg>
