@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { useRouter } from 'next/navigation';
+import { Button } from '@/components/ui';
 import { LeaderboardTable } from '@/components/leaderboard';
 import { useLeaderboardStore } from '@/stores/leaderboardStore';
 import { GAMES, Difficulty, GameMode, GAME_MODES } from '@/types/game';
@@ -43,14 +44,6 @@ export default function LeaderboardPage() {
     <div className="flex-1 flex flex-col">
       {/* Header */}
       <div className="px-6 pt-12 pb-6">
-        <motion.button
-          whileTap={{ scale: 0.95 }}
-          onClick={() => router.push('/')}
-          className="absolute top-12 left-4 w-10 h-10 rounded-full bg-paper-raised border-2 border-line shadow-[var(--shadow-sticker)] flex items-center justify-center text-ink"
-        >
-          <span className="text-xl">&larr;</span>
-        </motion.button>
-
         <motion.div
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -142,6 +135,17 @@ export default function LeaderboardPage() {
       {/* Leaderboard */}
       <div className="flex-1 px-5 py-4 overflow-y-auto">
         <LeaderboardTable entries={entries.slice(0, 50)} showGame={selectedGame === 'all'} />
+
+        {/* Back Button */}
+        <div className="mt-6 pb-8">
+          <Button
+            onClick={() => router.push('/')}
+            variant="ghost"
+            fullWidth
+          >
+            ← 홈으로 돌아가기
+          </Button>
+        </div>
       </div>
     </div>
   );

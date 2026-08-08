@@ -74,14 +74,6 @@ export default function ProfilePage() {
     <div className="flex-1 flex flex-col">
       {/* Header */}
       <div className="px-6 pt-12 pb-6">
-        <motion.button
-          whileTap={{ scale: 0.95 }}
-          onClick={() => router.push('/')}
-          className="absolute top-12 left-4 w-10 h-10 rounded-full bg-paper-raised border-2 border-line shadow-[var(--shadow-sticker)] flex items-center justify-center text-ink"
-        >
-          <span className="text-xl">&larr;</span>
-        </motion.button>
-
         <motion.div
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -134,8 +126,19 @@ export default function ProfilePage() {
         )}
 
         {/* Info */}
-        <div className="text-center text-xs text-ink-faint pt-4 pb-8">
+        <div className="text-center text-xs text-ink-faint pt-4">
           <p>프로필마다 별도의 통계와 기록이 저장됩니다</p>
+        </div>
+
+        {/* Back Button */}
+        <div className="pb-8">
+          <Button
+            onClick={() => router.push('/')}
+            variant="ghost"
+            fullWidth
+          >
+            ← 홈으로 돌아가기
+          </Button>
         </div>
       </div>
 
