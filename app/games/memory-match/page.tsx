@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { GameHeader, Button } from '@/components/ui';
 import { useGameStore } from '@/stores/gameStore';
+import { useSound } from '@/hooks';
 
 interface Card {
   id: number;
@@ -55,11 +56,11 @@ const generateCards = (gridSize: GridSize, theme: keyof typeof EMOJI_SETS): Card
 export default function MemoryMatchGame() {
   const router = useRouter();
   const { setResult } = useGameStore();
+  const { playSound } = useSound();
   const [gameState, setGameState] = useState<'ready' | 'playing' | 'ended'>('ready');
   const [gridSize, setGridSize] = useState<GridSize>('4x3');
   const [theme, setTheme] = useState<keyof typeof EMOJI_SETS>('animals');
   const [cards, setCards] = useState<Card[]>([]);
-  const [flippedCards, setFlippedCards] = useState<number[]>([]);
   const [score, setScore] = useState(0);
   const [moves, setMoves] = useState(0);
   const [combo, setCombo] = useState(0);
@@ -68,13 +69,21 @@ export default function MemoryMatchGame() {
   const [isChecking, setIsChecking] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'correct' | 'wrong'; key: number } | null>(null);
   const startTimeRef = useRef<number>(0);
+  // Ids of the cards turned face up right now. A ref rather than state so a
+  // click handler always sees the live value; rendering is driven by `cards`.
+  const flippedCardsRef = useRef<number[]>([]);
 
   const { pairs } = GRID_CONFIGS[gridSize];
 
+  const resetFlipped = useCallback(() => {
+    flippedCardsRef.current = [];
+  }, []);
+
   const startGame = () => {
+    playSound('click');
     setGameState('playing');
     setCards(generateCards(gridSize, theme));
-    setFlippedCards([]);
+    resetFlipped();
     setScore(0);
     setMoves(0);
     setCombo(0);
@@ -101,9 +110,11 @@ export default function MemoryMatchGame() {
 
   useEffect(() => {
     if (gameState === 'playing' && matchedPairs === pairs) {
+      // Every pair found — this game is always a clear, never a game over
+      playSound('complete');
       setTimeout(endGame, 1000);
     }
-  }, [matchedPairs, pairs, gameState, endGame]);
+  }, [matchedPairs, pairs, gameState, endGame, playSound]);
 
   const handleCardClick = (cardId: number) => {
     if (isChecking) return;
@@ -111,12 +122,19 @@ export default function MemoryMatchGame() {
     const card = cards.find((c) => c.id === cardId);
     if (!card || card.isFlipped || card.isMatched) return;
 
+    // `cards` comes from the last render, so two taps inside one batch both saw
+    // an unflipped card: the same card could be paired with itself for a free
+    // match, or a third card could be turned over. The ref is always live.
+    if (flippedCardsRef.current.includes(cardId)) return;
+    if (flippedCardsRef.current.length >= 2) return;
+
     setCards((prev) =>
       prev.map((c) => (c.id === cardId ? { ...c, isFlipped: true } : c))
     );
 
-    const newFlipped = [...flippedCards, cardId];
-    setFlippedCards(newFlipped);
+    const newFlipped = [...flippedCardsRef.current, cardId];
+    flippedCardsRef.current = newFlipped;
+    playSound('pop');
 
     if (newFlipped.length === 2) {
       setIsChecking(true);
@@ -135,6 +153,10 @@ export default function MemoryMatchGame() {
         setScore((prev) => prev + 10 + comboBonus);
         setMatchedPairs((prev) => prev + 1);
         setFeedback({ type: 'correct', key: Date.now() });
+        playSound('correct');
+        if (newCombo >= 3) {
+          playSound('combo', { comboLevel: newCombo });
+        }
 
         setCards((prev) =>
           prev.map((c) =>
@@ -143,13 +165,14 @@ export default function MemoryMatchGame() {
         );
 
         setTimeout(() => {
-          setFlippedCards([]);
+          resetFlipped();
           setIsChecking(false);
           setFeedback(null);
         }, 500);
       } else {
         setCombo(0);
         setFeedback({ type: 'wrong', key: Date.now() });
+        playSound('wrong');
 
         setTimeout(() => {
           setCards((prev) =>
@@ -157,7 +180,7 @@ export default function MemoryMatchGame() {
               c.id === firstId || c.id === secondId ? { ...c, isFlipped: false } : c
             )
           );
-          setFlippedCards([]);
+          resetFlipped();
           setIsChecking(false);
           setFeedback(null);
         }, 1000);

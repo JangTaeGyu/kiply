@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { GameHeader, Button } from '@/components/ui';
 import { useGameStore } from '@/stores/gameStore';
-import { useGameFeedback } from '@/hooks';
+import { useGameFeedback, useSound } from '@/hooks';
 
 type GameMode = 'normal' | 'reverse' | 'english';
 
@@ -33,43 +33,72 @@ interface ColorCircle {
   size: number;
 }
 
-const generateCircles = (count: number = 6): ColorCircle[] => {
-  const circles: ColorCircle[] = [];
-  const usedPositions: { x: number; y: number }[] = [];
+const GRID_COLS = 3;
+const GRID_ROWS = 3;
 
-  for (let i = 0; i < count; i++) {
-    let x: number, y: number;
-    let attempts = 0;
+const shuffle = <T,>(array: T[]): T[] => {
+  const result = [...array];
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+};
 
-    do {
-      x = 15 + Math.random() * 70;
-      y = 10 + Math.random() * 70;
-      attempts++;
-    } while (
-      attempts < 50 &&
-      usedPositions.some(
-        (pos) => Math.abs(pos.x - x) < 20 && Math.abs(pos.y - y) < 20
-      )
-    );
+const randomItem = <T,>(array: T[]): T => array[Math.floor(Math.random() * array.length)];
 
-    usedPositions.push({ x, y });
+// Pick the colors for a round. Every round must be solvable: normal/english
+// need at least one circle in the target color, reverse needs at least one that
+// is NOT the target color.
+const pickRoundColors = (target: ColorData, mode: GameMode, count: number): ColorData[] => {
+  const others = COLORS.filter((c) => c.name !== target.name);
+  const colors: ColorData[] = [];
 
-    circles.push({
-      id: i,
-      color: COLORS[Math.floor(Math.random() * COLORS.length)],
-      x,
-      y,
-      size: 56 + Math.random() * 16,
-    });
+  if (mode === 'reverse') {
+    colors.push(randomItem(others));
+    // Keep a couple of target-colored decoys so the instruction still matters
+    colors.push(target, target);
+  } else {
+    colors.push(target);
   }
 
-  return circles;
+  while (colors.length < count) {
+    colors.push(randomItem(COLORS));
+  }
+
+  return shuffle(colors).slice(0, count);
+};
+
+// Lay circles out on a shuffled 3x3 grid so they never cover each other.
+const generateCircles = (
+  target: ColorData,
+  mode: GameMode,
+  idBase: number,
+  count: number = 6
+): ColorCircle[] => {
+  const cells = shuffle(Array.from({ length: GRID_COLS * GRID_ROWS }, (_, i) => i)).slice(0, count);
+  const colors = pickRoundColors(target, mode, count);
+
+  return cells.map((cell, index) => {
+    const col = cell % GRID_COLS;
+    const row = Math.floor(cell / GRID_COLS);
+
+    return {
+      id: idBase + index,
+      color: colors[index],
+      // Cell centre plus a small jitter that stays inside the cell
+      x: ((col + 0.5) / GRID_COLS) * 100 + (Math.random() - 0.5) * 7,
+      y: 10 + ((row + 0.5) / GRID_ROWS) * 80 + (Math.random() - 0.5) * 6,
+      size: 56 + Math.random() * 12,
+    };
+  });
 };
 
 export default function ColorTouchGame() {
   const router = useRouter();
   const { setResult } = useGameStore();
   const { feedbackCorrect, feedbackWrong, feedbackGameStart, feedbackInstruction } = useGameFeedback();
+  const { playSound } = useSound();
   const [gameState, setGameState] = useState<'ready' | 'playing' | 'ended'>('ready');
   const [mode, setMode] = useState<GameMode>('normal');
   const [score, setScore] = useState(0);
@@ -83,6 +112,7 @@ export default function ColorTouchGame() {
   const [feedback, setFeedback] = useState<{ type: 'correct' | 'wrong'; key: number } | null>(null);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
   const startTimeRef = useRef<number>(0);
+  const circleIdRef = useRef<number>(0);
 
   const getInstruction = useCallback(() => {
     if (!targetColor) return '';
@@ -102,8 +132,10 @@ export default function ColorTouchGame() {
   const nextRound = useCallback(() => {
     const newTarget = COLORS[Math.floor(Math.random() * COLORS.length)];
     setTargetColor(newTarget);
-    setCircles(generateCircles(6));
-  }, []);
+    // Fresh ids every round so circles animate in instead of teleporting
+    circleIdRef.current += 100;
+    setCircles(generateCircles(newTarget, mode, circleIdRef.current));
+  }, [mode]);
 
   const startGame = () => {
     setGameState('playing');
@@ -114,12 +146,14 @@ export default function ColorTouchGame() {
     setCorrectCount(0);
     setWrongCount(0);
     startTimeRef.current = Date.now();
+    playSound('click');
     feedbackGameStart();
     nextRound();
   };
 
   const endGame = useCallback(() => {
     setGameState('ended');
+    playSound('gameOver');
     if (timerRef.current) {
       clearInterval(timerRef.current);
     }
@@ -136,7 +170,7 @@ export default function ColorTouchGame() {
     });
 
     router.push('/result');
-  }, [score, maxCombo, correctCount, wrongCount, setResult, router]);
+  }, [score, maxCombo, correctCount, wrongCount, setResult, router, playSound]);
 
   // Speak instruction when target color changes
   useEffect(() => {
@@ -150,17 +184,14 @@ export default function ColorTouchGame() {
     }
   }, [targetColor, gameState, mode, feedbackInstruction]);
 
+  // The countdown only depends on gameState. Depending on `endGame` here used to
+  // tear down and restart the interval on every score change, so a fast player
+  // could keep the clock from ever ticking down.
   useEffect(() => {
     if (gameState !== 'playing') return;
 
     timerRef.current = setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          endGame();
-          return 0;
-        }
-        return prev - 1;
-      });
+      setTimeLeft((prev) => Math.max(0, prev - 1));
     }, 1000);
 
     return () => {
@@ -168,7 +199,13 @@ export default function ColorTouchGame() {
         clearInterval(timerRef.current);
       }
     };
-  }, [gameState, endGame]);
+  }, [gameState]);
+
+  useEffect(() => {
+    if (gameState === 'playing' && timeLeft === 0) {
+      endGame();
+    }
+  }, [timeLeft, gameState, endGame]);
 
   const handleCircleClick = (circle: ColorCircle) => {
     if (gameState !== 'playing' || !targetColor) return;
@@ -187,16 +224,21 @@ export default function ColorTouchGame() {
       setCombo((prev) => {
         const newCombo = prev + 1;
         setMaxCombo((max) => Math.max(max, newCombo));
+        if (newCombo >= 3) {
+          playSound('combo', { comboLevel: newCombo });
+        }
         return newCombo;
       });
       setCorrectCount((prev) => prev + 1);
       setFeedback({ type: 'correct', key: Date.now() });
+      playSound('correct');
       feedbackCorrect();
       nextRound();
     } else {
       setCombo(0);
       setWrongCount((prev) => prev + 1);
       setFeedback({ type: 'wrong', key: Date.now() });
+      playSound('wrong');
       feedbackWrong();
       setCircles((prev) => prev.filter((c) => c.id !== circle.id));
     }
@@ -275,9 +317,11 @@ export default function ColorTouchGame() {
         animate={{ scale: 1, opacity: 1 }}
         className="bg-paper-raised border-b-2 border-line py-4 px-6 text-center"
       >
+        {/* Only the beginner mode tints the prompt — in english mode the tint
+            would give the answer away without the child reading the word. */}
         <div
           className="text-2xl font-display"
-          style={{ color: mode === 'reverse' ? 'var(--ink)' : targetColor?.hex }}
+          style={{ color: mode === 'normal' ? targetColor?.hex : 'var(--ink)' }}
         >
           {getInstruction()}
         </div>

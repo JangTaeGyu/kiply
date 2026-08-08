@@ -7,6 +7,7 @@ import Image from 'next/image';
 import { GameHeader, Button } from '@/components/ui';
 import { useGameStore } from '@/stores/gameStore';
 import { Difficulty, DIFFICULTIES } from '@/types/game';
+import { useSound } from '@/hooks';
 
 interface Shape {
   type: 'circle' | 'square' | 'triangle' | 'star' | 'hexagon';
@@ -33,6 +34,27 @@ const ROTATIONS = {
   hard: [0, 45, 90, 135, 180, 225, 270, 315],
 };
 
+// Smallest rotation (in degrees) that maps a shape back onto itself. 0 means the
+// shape looks identical at every angle. Without this, hard mode happily served a
+// "wrong" answer that was pixel-identical to the target — a rotated circle, a
+// hexagon turned 180°, a square turned 90°.
+const ROTATION_SYMMETRY: Record<Shape['type'], number> = {
+  circle: 0,
+  square: 90,
+  triangle: 360,
+  star: 72,
+  hexagon: 60,
+};
+
+const looksIdentical = (type: Shape['type'], a: number, b: number): boolean => {
+  const symmetry = ROTATION_SYMMETRY[type];
+  if (symmetry === 0) return true;
+  return (((a - b) % symmetry) + symmetry) % symmetry === 0;
+};
+
+const isSameShape = (a: Shape, b: Shape): boolean =>
+  a.type === b.type && a.color === b.color && looksIdentical(a.type, a.rotation, b.rotation);
+
 const GAME_DURATION = 60;
 const QUESTIONS_PER_GAME = 15;
 
@@ -57,8 +79,16 @@ const generateQuestion = (difficulty: Difficulty): { target: Shape; options: Opt
   // Add correct answer
   options.push({ shape: { ...target }, isCorrect: true });
 
-  // Add wrong answers
-  while (options.length < 4) {
+  // Rotations that are actually distinguishable from the target's rotation
+  const distinctRotations = rotations.filter(
+    (r) => !looksIdentical(target.type, r, target.rotation)
+  );
+
+  // Add wrong answers. The guard keeps a shape with few variants (a circle in
+  // hard mode has no usable rotation) from spinning forever.
+  let guard = 0;
+  while (options.length < 4 && guard < 200) {
+    guard++;
     let newShape: Shape;
 
     if (difficulty === 'easy') {
@@ -85,8 +115,12 @@ const generateQuestion = (difficulty: Difficulty): { target: Shape; options: Opt
         };
       }
     } else {
-      // Hard: shape, color, or rotation can change
-      const changeType = Math.floor(Math.random() * 3);
+      // Hard: shape, color, or rotation can change. Rotation is only usable when
+      // the target shape actually looks different when turned.
+      const changeType = distinctRotations.length > 0
+        ? Math.floor(Math.random() * 3)
+        : Math.floor(Math.random() * 2);
+
       if (changeType === 0) {
         newShape = {
           type: getRandomItem(SHAPES.filter((s) => s !== target.type)),
@@ -103,21 +137,23 @@ const generateQuestion = (difficulty: Difficulty): { target: Shape; options: Opt
         newShape = {
           type: target.type,
           color: target.color,
-          rotation: getRandomItem(rotations.filter((r) => r !== target.rotation)),
+          rotation: getRandomItem(distinctRotations),
         };
       }
     }
 
-    // Check if this shape already exists in options
-    const isDuplicate = options.some(
-      (o) =>
-        o.shape.type === newShape.type &&
-        o.shape.color === newShape.color &&
-        o.shape.rotation === newShape.rotation
-    );
-
-    if (!isDuplicate) {
+    // Reject anything that renders the same as an option we already have
+    if (!options.some((o) => isSameShape(o.shape, newShape))) {
       options.push({ shape: newShape, isCorrect: false });
+    }
+  }
+
+  // Deterministic fallback in case the random pass ran out of distinct variants
+  for (const type of SHAPES) {
+    if (options.length >= 4) break;
+    const candidate: Shape = { type, color: target.color, rotation: target.rotation };
+    if (!options.some((o) => isSameShape(o.shape, candidate))) {
+      options.push({ shape: candidate, isCorrect: false });
     }
   }
 
@@ -173,6 +209,7 @@ const ShapeSVG = ({ shape, size = 80 }: { shape: Shape; size?: number }) => {
 export default function ShapeMatchGame() {
   const router = useRouter();
   const { setResult } = useGameStore();
+  const { playSound } = useSound();
   const [gameState, setGameState] = useState<'ready' | 'playing' | 'ended'>('ready');
   const [difficulty, setDifficulty] = useState<Difficulty>('easy');
   const [question, setQuestion] = useState<{ target: Shape; options: Option[] } | null>(null);
@@ -185,6 +222,7 @@ export default function ShapeMatchGame() {
   const [timeLeft, setTimeLeft] = useState(GAME_DURATION);
   const [feedback, setFeedback] = useState<{ type: 'correct' | 'wrong'; key: number } | null>(null);
   const startTimeRef = useRef<number>(0);
+  const isAnsweringRef = useRef<boolean>(false);
 
   const nextQuestion = useCallback(() => {
     if (questionCount >= QUESTIONS_PER_GAME) {
@@ -197,7 +235,9 @@ export default function ShapeMatchGame() {
 
   const endGame = useCallback(() => {
     setGameState('ended');
-    const timeSpent = GAME_DURATION - timeLeft;
+    // Clearing all 15 questions is a win; running out of time is not
+    playSound(questionCount >= QUESTIONS_PER_GAME ? 'complete' : 'gameOver');
+    const timeSpent = Math.floor((Date.now() - startTimeRef.current) / 1000);
 
     setResult({
       gameName: '도형 맞추기',
@@ -209,9 +249,10 @@ export default function ShapeMatchGame() {
     });
 
     router.push('/result');
-  }, [score, maxCombo, correctCount, wrongCount, timeLeft, setResult, router]);
+  }, [score, maxCombo, correctCount, wrongCount, questionCount, setResult, router, playSound]);
 
   const startGame = () => {
+    playSound('click');
     setGameState('playing');
     setScore(0);
     setCombo(0);
@@ -221,29 +262,34 @@ export default function ShapeMatchGame() {
     setQuestionCount(0);
     setTimeLeft(GAME_DURATION);
     startTimeRef.current = Date.now();
+    isAnsweringRef.current = false;
     setQuestion(generateQuestion(difficulty));
     setQuestionCount(1);
   };
 
-  // Timer
+  // Timer. Keeping `endGame` out of the deps matters: it changes on every score
+  // update, which used to restart the interval and stall the countdown.
   useEffect(() => {
     if (gameState !== 'playing') return;
 
     const timer = setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          clearInterval(timer);
-          endGame();
-          return 0;
-        }
-        return prev - 1;
-      });
+      setTimeLeft((prev) => Math.max(0, prev - 1));
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [gameState, endGame]);
+  }, [gameState]);
+
+  useEffect(() => {
+    if (gameState === 'playing' && timeLeft === 0) {
+      endGame();
+    }
+  }, [timeLeft, gameState, endGame]);
 
   const handleAnswer = (option: Option) => {
+    // One answer per question — rapid double taps used to score twice
+    if (isAnsweringRef.current) return;
+    isAnsweringRef.current = true;
+
     if (option.isCorrect) {
       const newCombo = combo + 1;
       setCombo(newCombo);
@@ -254,14 +300,20 @@ export default function ShapeMatchGame() {
       const comboBonus = newCombo >= 3 ? 5 : 0;
       setScore((prev) => prev + 10 + comboBonus);
       setFeedback({ type: 'correct', key: Date.now() });
+      playSound('correct');
+      if (newCombo >= 3) {
+        playSound('combo', { comboLevel: newCombo });
+      }
     } else {
       setCombo(0);
       setWrongCount((prev) => prev + 1);
       setFeedback({ type: 'wrong', key: Date.now() });
+      playSound('wrong');
     }
 
     setTimeout(() => {
       setFeedback(null);
+      isAnsweringRef.current = false;
       if (questionCount < QUESTIONS_PER_GAME) {
         nextQuestion();
       } else {

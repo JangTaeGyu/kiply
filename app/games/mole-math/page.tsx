@@ -7,12 +7,14 @@ import Image from 'next/image';
 import { GameHeader, Button, DifficultySelector } from '@/components/ui';
 import { Difficulty } from '@/types/game';
 import { useGameStore } from '@/stores/gameStore';
+import { useSound } from '@/hooks';
 
 interface Mole {
   id: number;
   value: number;
   isVisible: boolean;
   isHit: boolean;
+  isAnswer: boolean;
 }
 
 interface Problem {
@@ -51,14 +53,29 @@ const generateProblem = (difficulty: Difficulty): Problem => {
   return { text, answer };
 };
 
-const generateMoleValues = (answer: number): number[] => {
-  const values = new Set<number>();
-  values.add(answer);
+const MOLE_COUNT = 9;
 
-  while (values.size < 9) {
-    const offset = Math.floor(Math.random() * 10) - 5;
-    const newValue = Math.max(1, answer + offset);
-    values.add(newValue);
+// Nine distinct choices around the answer. The old ±5 offset window could not
+// produce nine values for small answers (answer 2 only ever yields 1..6), which
+// hung the browser in an infinite loop, so the window widens and a
+// deterministic fill guarantees termination.
+const generateMoleValues = (answer: number): number[] => {
+  const values = new Set<number>([answer]);
+  let spread = 5;
+
+  for (let attempt = 0; values.size < MOLE_COUNT && attempt < 200; attempt++) {
+    const offset = Math.floor(Math.random() * (spread * 2 + 1)) - spread;
+    const candidate = answer + offset;
+    if (candidate >= 1 && candidate !== answer) {
+      values.add(candidate);
+    }
+    if (attempt > 0 && attempt % 40 === 0) spread += 3;
+  }
+
+  let filler = answer + 1;
+  while (values.size < MOLE_COUNT) {
+    values.add(filler);
+    filler += 1;
   }
 
   return Array.from(values).sort(() => Math.random() - 0.5);
@@ -67,6 +84,7 @@ const generateMoleValues = (answer: number): number[] => {
 export default function MoleMathGame() {
   const router = useRouter();
   const { setResult } = useGameStore();
+  const { playSound } = useSound();
   const [gameState, setGameState] = useState<'ready' | 'playing' | 'ended'>('ready');
   const [difficulty, setDifficulty] = useState<Difficulty>('easy');
   const [score, setScore] = useState(0);
@@ -88,14 +106,21 @@ export default function MoleMathGame() {
       value,
       isVisible: false,
       isHit: false,
+      isAnswer: value === answer,
     }));
   }, []);
 
+  // The mole holding the correct answer always comes up first, otherwise a round
+  // could stay unanswerable while random moles pop in and out.
   const showRandomMoles = useCallback(() => {
     setMoles((prev) => {
       const hiddenMoles = prev.filter((m) => !m.isVisible && !m.isHit);
+      if (hiddenMoles.length === 0) return prev;
+
       const count = Math.min(3 + Math.floor(Math.random() * 2), hiddenMoles.length);
-      const toShow = hiddenMoles.sort(() => Math.random() - 0.5).slice(0, count);
+      const answerMole = hiddenMoles.find((m) => m.isAnswer);
+      const decoys = hiddenMoles.filter((m) => !m.isAnswer).sort(() => Math.random() - 0.5);
+      const toShow = (answerMole ? [answerMole, ...decoys] : decoys).slice(0, count);
       const toShowIds = new Set(toShow.map((m) => m.id));
 
       return prev.map((mole) => ({
@@ -110,7 +135,11 @@ export default function MoleMathGame() {
       const visibleMoles = prev.filter((m) => m.isVisible && !m.isHit);
       if (visibleMoles.length <= 2) return prev;
 
-      const toHide = visibleMoles[Math.floor(Math.random() * visibleMoles.length)];
+      // Never hide the answer — the round has to stay solvable
+      const hideable = visibleMoles.filter((m) => !m.isAnswer);
+      if (hideable.length === 0) return prev;
+
+      const toHide = hideable[Math.floor(Math.random() * hideable.length)];
       return prev.map((mole) =>
         mole.id === toHide.id ? { ...mole, isVisible: false } : mole
       );
@@ -126,6 +155,7 @@ export default function MoleMathGame() {
   }, [difficulty, initMoles, showRandomMoles]);
 
   const startGame = () => {
+    playSound('click');
     setGameState('playing');
     setScore(0);
     setLives(3);
@@ -139,6 +169,7 @@ export default function MoleMathGame() {
 
   const endGame = useCallback(() => {
     setGameState('ended');
+    playSound('gameOver');
     if (moleTimerRef.current) {
       clearInterval(moleTimerRef.current);
     }
@@ -154,7 +185,7 @@ export default function MoleMathGame() {
     });
 
     router.push('/result');
-  }, [score, maxCombo, correctCount, wrongCount, setResult, router]);
+  }, [score, maxCombo, correctCount, wrongCount, setResult, router, playSound]);
 
   useEffect(() => {
     if (lives <= 0 && gameState === 'playing') {
@@ -183,16 +214,22 @@ export default function MoleMathGame() {
   const handleMoleClick = (mole: Mole) => {
     if (gameState !== 'playing' || !problem || !mole.isVisible || mole.isHit) return;
 
+    playSound('pop');
+
     if (mole.value === problem.answer) {
       const comboBonus = combo >= 3 ? 5 : 0;
       setScore((prev) => prev + 10 + comboBonus);
       setCombo((prev) => {
         const newCombo = prev + 1;
         setMaxCombo((max) => Math.max(max, newCombo));
+        if (newCombo >= 3) {
+          playSound('combo', { comboLevel: newCombo });
+        }
         return newCombo;
       });
       setCorrectCount((prev) => prev + 1);
       setFeedback({ type: 'correct', key: Date.now() });
+      playSound('correct');
       setMoles((prev) => prev.map((m) => (m.id === mole.id ? { ...m, isHit: true } : m)));
 
       setTimeout(() => {
@@ -204,6 +241,7 @@ export default function MoleMathGame() {
       setCombo(0);
       setWrongCount((prev) => prev + 1);
       setFeedback({ type: 'wrong', key: Date.now() });
+      playSound('wrong');
       setMoles((prev) => prev.map((m) => (m.id === mole.id ? { ...m, isVisible: false } : m)));
 
       setTimeout(() => setFeedback(null), 500);

@@ -3,7 +3,7 @@
 import { useCallback, useRef, useEffect } from 'react';
 import { useSettingsStore } from '@/stores/settingsStore';
 
-type SoundType = 'correct' | 'wrong' | 'click' | 'combo' | 'complete' | 'pop' | 'gameOver' | 'levelUp';
+type SoundType = 'correct' | 'wrong' | 'click' | 'combo' | 'complete' | 'pop' | 'gameOver' | 'levelUp' | 'note';
 
 interface SoundConfig {
   frequency: number;
@@ -55,7 +55,24 @@ const SOUND_CONFIGS: Record<SoundType, SoundConfig[]> = {
     { frequency: 784, duration: 0.1, type: 'sine', volume: 0.3 },
     { frequency: 1047, duration: 0.2, type: 'sine', volume: 0.3 },
   ],
+  // Fallback when `note` is played without a noteIndex
+  note: [
+    { frequency: 440, duration: 0.35, type: 'sine', volume: 0.28 },
+  ],
 };
+
+// Simon-style pads: one pitch per colour, so the pattern can be followed by ear
+// as well as by sight. A major pentatonic keeps any order of notes consonant.
+const NOTE_FREQUENCIES = [329.63, 392.0, 440.0, 523.25];
+
+const getNoteConfig = (index: number): SoundConfig[] => [
+  {
+    frequency: NOTE_FREQUENCIES[index % NOTE_FREQUENCIES.length],
+    duration: 0.35,
+    type: 'sine',
+    volume: 0.28,
+  },
+];
 
 // Dynamic combo sounds based on combo level
 const getComboConfig = (level: number): SoundConfig[] => {
@@ -140,11 +157,13 @@ export function useSound() {
     }
   }, [getAudioContext, soundEnabled, soundVolume]);
 
-  const playSound = useCallback((type: SoundType, options?: { comboLevel?: number }) => {
+  const playSound = useCallback((type: SoundType, options?: { comboLevel?: number; noteIndex?: number }) => {
     if (!soundEnabled) return;
 
     if (type === 'combo' && options?.comboLevel) {
       playSoundConfigs(getComboConfig(options.comboLevel));
+    } else if (type === 'note' && options?.noteIndex !== undefined) {
+      playSoundConfigs(getNoteConfig(options.noteIndex));
     } else {
       playSoundConfigs(SOUND_CONFIGS[type]);
     }

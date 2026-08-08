@@ -7,6 +7,7 @@ import Image from 'next/image';
 import { GameHeader, Button } from '@/components/ui';
 import { Difficulty, DIFFICULTIES } from '@/types/game';
 import { useGameStore } from '@/stores/gameStore';
+import { useSound } from '@/hooks';
 
 interface WordData {
   word: string;
@@ -58,24 +59,30 @@ const shuffleArray = <T,>(array: T[]): T[] => {
   return shuffled;
 };
 
+// Decoy pools, one per script. The old code keyed the pool off word length, so
+// any Korean word longer than three characters got A/B/C/X/Y/Z decoys mixed in —
+// obvious to spot and confusing to read.
+const KOREAN_DECOYS = ['가', '누', '리', '무', '보', '소', '자', '초', '터', '피', '하', '주'];
+const ENGLISH_DECOYS = ['B', 'C', 'D', 'F', 'G', 'K', 'M', 'P', 'R', 'T', 'V', 'Z'];
+
+const isKorean = (text: string): boolean => /[가-힣]/.test(text);
+
 const generateLetters = (word: string): { letter: string; id: number }[] => {
   const letters = word.split('').map((letter, index) => ({
     letter,
     id: index,
   }));
 
-  // Add some decoy letters
-  const decoyCount = Math.min(3, Math.floor(word.length / 2));
-  const decoys = word.length <= 3
-    ? ['ㄱ', 'ㄴ', 'ㅁ', 'ㅇ', 'ㅎ']
-    : ['A', 'B', 'C', 'X', 'Y', 'Z'];
+  // Add some decoy letters, never one that already appears in the word
+  const decoyCount = Math.min(3, Math.max(1, Math.floor(word.length / 2)));
+  const wordLetters = new Set(word.split(''));
+  const pool = shuffleArray(
+    (isKorean(word) ? KOREAN_DECOYS : ENGLISH_DECOYS).filter((d) => !wordLetters.has(d))
+  );
 
-  for (let i = 0; i < decoyCount; i++) {
-    letters.push({
-      letter: decoys[Math.floor(Math.random() * decoys.length)],
-      id: word.length + i,
-    });
-  }
+  pool.slice(0, decoyCount).forEach((letter, i) => {
+    letters.push({ letter, id: word.length + i });
+  });
 
   return shuffleArray(letters);
 };
@@ -83,6 +90,7 @@ const generateLetters = (word: string): { letter: string; id: number }[] => {
 export default function WordHuntGame() {
   const router = useRouter();
   const { setResult } = useGameStore();
+  const { playSound } = useSound();
   const [gameState, setGameState] = useState<'ready' | 'playing' | 'ended'>('ready');
   const [difficulty, setDifficulty] = useState<Difficulty>('easy');
   const [score, setScore] = useState(0);
@@ -96,19 +104,22 @@ export default function WordHuntGame() {
   const [selectedLetters, setSelectedLetters] = useState<{ letter: string; id: number }[]>([]);
   const [feedback, setFeedback] = useState<{ type: 'correct' | 'wrong'; key: number } | null>(null);
   const [hintsUsed, setHintsUsed] = useState(0);
-  const [usedWords, setUsedWords] = useState<Set<string>>(new Set());
   const startTimeRef = useRef<number>(0);
+  // Shuffled queue instead of a "used words" Set — the Set was read from a stale
+  // closure and never received round 1's word, so words repeated within a game.
+  const wordQueueRef = useRef<WordData[]>([]);
+  const isResolvingRef = useRef<boolean>(false);
   const totalRounds = 5;
 
-  const getNextWord = useCallback(() => {
-    const availableWords = WORDS[difficulty].filter(w => !usedWords.has(w.word));
-    if (availableWords.length === 0) {
-      return WORDS[difficulty][Math.floor(Math.random() * WORDS[difficulty].length)];
+  const takeNextWord = useCallback((): WordData => {
+    if (wordQueueRef.current.length === 0) {
+      wordQueueRef.current = shuffleArray(WORDS[difficulty]);
     }
-    return availableWords[Math.floor(Math.random() * availableWords.length)];
-  }, [difficulty, usedWords]);
+    return wordQueueRef.current.shift() as WordData;
+  }, [difficulty]);
 
   const startGame = () => {
+    playSound('click');
     setGameState('playing');
     setScore(0);
     setRound(1);
@@ -117,10 +128,11 @@ export default function WordHuntGame() {
     setCorrectCount(0);
     setWrongCount(0);
     setHintsUsed(0);
-    setUsedWords(new Set());
     startTimeRef.current = Date.now();
+    isResolvingRef.current = false;
+    wordQueueRef.current = shuffleArray(WORDS[difficulty]);
 
-    const word = getNextWord();
+    const word = takeNextWord();
     setCurrentWord(word);
     setLetters(generateLetters(word.word).map(l => ({ ...l, used: false })));
     setSelectedLetters([]);
@@ -128,6 +140,8 @@ export default function WordHuntGame() {
 
   const endGame = useCallback(() => {
     setGameState('ended');
+    // Always reached by finishing all five rounds — there is no losing condition
+    playSound('complete');
     const timeSpent = Math.floor((Date.now() - startTimeRef.current) / 1000);
 
     setResult({
@@ -140,7 +154,7 @@ export default function WordHuntGame() {
     });
 
     router.push('/result');
-  }, [score, maxCombo, correctCount, wrongCount, setResult, router]);
+  }, [score, maxCombo, correctCount, wrongCount, setResult, router, playSound]);
 
   const nextRound = useCallback(() => {
     if (round >= totalRounds) {
@@ -148,58 +162,63 @@ export default function WordHuntGame() {
       return;
     }
 
-    const word = getNextWord();
+    const word = takeNextWord();
     setCurrentWord(word);
-    setUsedWords(prev => new Set(prev).add(word.word));
     setLetters(generateLetters(word.word).map(l => ({ ...l, used: false })));
     setSelectedLetters([]);
     setRound(prev => prev + 1);
-  }, [round, getNextWord, endGame]);
+    // Hints refresh each round — two per game left a stuck child with no way out
+    setHintsUsed(0);
+  }, [round, takeNextWord, endGame]);
 
   const handleLetterClick = (letter: { letter: string; id: number }) => {
-    if (!currentWord) return;
+    if (!currentWord || isResolvingRef.current) return;
 
     const newSelected = [...selectedLetters, letter];
     setSelectedLetters(newSelected);
     setLetters(prev => prev.map(l => l.id === letter.id ? { ...l, used: true } : l));
+    playSound('pop');
 
     const currentInput = newSelected.map(l => l.letter).join('');
 
     if (currentInput === currentWord.word) {
       // Correct!
+      isResolvingRef.current = true;
       const comboBonus = combo >= 3 ? 5 : 0;
       setScore(prev => prev + 10 + comboBonus);
       setCombo(prev => {
         const newCombo = prev + 1;
         setMaxCombo(max => Math.max(max, newCombo));
+        if (newCombo >= 3) {
+          playSound('combo', { comboLevel: newCombo });
+        }
         return newCombo;
       });
       setCorrectCount(prev => prev + 1);
       setFeedback({ type: 'correct', key: Date.now() });
+      playSound('correct');
 
       setTimeout(() => {
         setFeedback(null);
+        isResolvingRef.current = false;
         nextRound();
       }, 1000);
-    } else if (currentInput.length === currentWord.word.length) {
-      // Wrong - full word entered but incorrect
+    } else if (!currentWord.word.startsWith(currentInput)) {
+      // Wrong letter — the prefix can never grow into the word, so reset.
+      // This is the only failure path (a full-length input that still matches
+      // every prefix is by definition the word itself), which is why the
+      // wrong-answer counter has to live here.
+      isResolvingRef.current = true;
       setCombo(0);
       setWrongCount(prev => prev + 1);
       setFeedback({ type: 'wrong', key: Date.now() });
+      playSound('wrong');
 
       setTimeout(() => {
         setFeedback(null);
         setLetters(prev => prev.map(l => ({ ...l, used: false })));
         setSelectedLetters([]);
-      }, 800);
-    } else if (!currentWord.word.startsWith(currentInput)) {
-      // Wrong path - reset
-      setFeedback({ type: 'wrong', key: Date.now() });
-
-      setTimeout(() => {
-        setFeedback(null);
-        setLetters(prev => prev.map(l => ({ ...l, used: false })));
-        setSelectedLetters([]);
+        isResolvingRef.current = false;
       }, 500);
     }
   };

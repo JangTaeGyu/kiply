@@ -6,19 +6,23 @@ import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { GameHeader, Button } from '@/components/ui';
 import { useGameStore } from '@/stores/gameStore';
+import { useSound } from '@/hooks';
 
 interface ColorButton {
   id: number;
   color: string;
   activeColor: string;
   name: string;
+  symbol: string;
 }
 
+// Each pad carries a symbol as well as a colour so the pattern is still
+// readable for a colour-blind child (red/green in particular).
 const COLORS: ColorButton[] = [
-  { id: 0, color: '#EF4444', activeColor: '#FCA5A5', name: '빨강' },
-  { id: 1, color: '#3B82F6', activeColor: '#93C5FD', name: '파랑' },
-  { id: 2, color: '#EAB308', activeColor: '#FDE047', name: '노랑' },
-  { id: 3, color: '#22C55E', activeColor: '#86EFAC', name: '초록' },
+  { id: 0, color: '#EF4444', activeColor: '#FCA5A5', name: '빨강', symbol: '▲' },
+  { id: 1, color: '#3B82F6', activeColor: '#93C5FD', name: '파랑', symbol: '●' },
+  { id: 2, color: '#EAB308', activeColor: '#FDE047', name: '노랑', symbol: '■' },
+  { id: 3, color: '#22C55E', activeColor: '#86EFAC', name: '초록', symbol: '★' },
 ];
 
 type GamePhase = 'ready' | 'showing' | 'input' | 'success' | 'fail' | 'ended';
@@ -26,6 +30,7 @@ type GamePhase = 'ready' | 'showing' | 'input' | 'success' | 'fail' | 'ended';
 export default function SequenceGame() {
   const router = useRouter();
   const { setResult } = useGameStore();
+  const { playSound } = useSound();
   const [gameState, setGameState] = useState<'ready' | 'playing' | 'ended'>('ready');
   const [phase, setPhase] = useState<GamePhase>('ready');
   const [sequence, setSequence] = useState<number[]>([]);
@@ -36,7 +41,27 @@ export default function SequenceGame() {
   const [highestRound, setHighestRound] = useState(0);
   const [lives, setLives] = useState(3);
   const startTimeRef = useRef<number>(0);
-  const showingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  // Every timer the game schedules, so leaving the page (or the game ending)
+  // cannot leave a half-played sequence flashing in the background.
+  const timersRef = useRef<Set<NodeJS.Timeout>>(new Set());
+  // Bumped whenever playback is cancelled; a running playback loop compares
+  // against its own token and bails out instead of fighting the new one.
+  const playbackTokenRef = useRef<number>(0);
+
+  const schedule = useCallback((fn: () => void, ms: number) => {
+    const timer = setTimeout(() => {
+      timersRef.current.delete(timer);
+      fn();
+    }, ms);
+    timersRef.current.add(timer);
+    return timer;
+  }, []);
+
+  const stopPlayback = useCallback(() => {
+    playbackTokenRef.current += 1;
+    timersRef.current.forEach((timer) => clearTimeout(timer));
+    timersRef.current.clear();
+  }, []);
 
   const addToSequence = useCallback(() => {
     const newColor = Math.floor(Math.random() * 4);
@@ -44,27 +69,38 @@ export default function SequenceGame() {
   }, []);
 
   const showSequence = useCallback(async () => {
+    // Cancel anything already playing so two loops can never interleave
+    stopPlayback();
+    const token = playbackTokenRef.current;
+    const wait = (ms: number) => new Promise<void>((resolve) => schedule(resolve, ms));
+    const cancelled = () => playbackTokenRef.current !== token;
+
     setPhase('showing');
     setPlayerInput([]);
+    setActiveButton(null);
 
     for (let i = 0; i < sequence.length; i++) {
-      await new Promise((resolve) => {
-        showingTimeoutRef.current = setTimeout(() => {
-          setActiveButton(sequence[i]);
-          setTimeout(() => {
-            setActiveButton(null);
-            resolve(null);
-          }, 400);
-        }, i === 0 ? 500 : 600);
-      });
+      await wait(i === 0 ? 500 : 600);
+      if (cancelled()) return;
+      setActiveButton(sequence[i]);
+      // Each pad has its own pitch, so the pattern can also be memorised by ear
+      playSound('note', { noteIndex: sequence[i] });
+
+      await wait(400);
+      if (cancelled()) return;
+      setActiveButton(null);
     }
 
-    setTimeout(() => {
-      setPhase('input');
-    }, 300);
-  }, [sequence]);
+    await wait(300);
+    if (cancelled()) return;
+    setPhase('input');
+  }, [sequence, schedule, stopPlayback, playSound]);
+
+  // Leaving the page mid-sequence must not keep timers alive
+  useEffect(() => stopPlayback, [stopPlayback]);
 
   const startGame = () => {
+    playSound('click');
     setGameState('playing');
     setPhase('ready');
     setSequence([]);
@@ -74,8 +110,9 @@ export default function SequenceGame() {
     setHighestRound(0);
     setLives(3);
     startTimeRef.current = Date.now();
+    stopPlayback();
 
-    setTimeout(() => {
+    schedule(() => {
       const firstColor = Math.floor(Math.random() * 4);
       setSequence([firstColor]);
       setRound(1);
@@ -85,10 +122,8 @@ export default function SequenceGame() {
   const endGame = useCallback(() => {
     setGameState('ended');
     setPhase('ended');
-
-    if (showingTimeoutRef.current) {
-      clearTimeout(showingTimeoutRef.current);
-    }
+    stopPlayback();
+    playSound('gameOver');
 
     const timeSpent = Math.floor((Date.now() - startTimeRef.current) / 1000);
     setResult({
@@ -101,26 +136,32 @@ export default function SequenceGame() {
     });
 
     router.push('/result');
-  }, [score, highestRound, lives, setResult, router]);
+  }, [score, highestRound, lives, setResult, router, stopPlayback, playSound]);
 
   useEffect(() => {
     if (sequence.length > 0 && gameState === 'playing' && phase !== 'showing') {
       showSequence();
     }
+    // Deliberately keyed on the sequence length only — re-running on `phase`
+    // would restart playback in the middle of the player's turn.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sequence.length, gameState]);
 
   useEffect(() => {
     if (lives <= 0 && gameState === 'playing') {
       setPhase('fail');
-      setTimeout(endGame, 1500);
+      // Stop the pattern first, then hand off to the result screen
+      stopPlayback();
+      schedule(endGame, 1500);
     }
-  }, [lives, gameState, endGame]);
+  }, [lives, gameState, endGame, schedule, stopPlayback]);
 
   const handleButtonClick = (colorId: number) => {
     if (phase !== 'input') return;
 
     setActiveButton(colorId);
-    setTimeout(() => setActiveButton(null), 200);
+    playSound('note', { noteIndex: colorId });
+    schedule(() => setActiveButton(null), 200);
 
     const newInput = [...playerInput, colorId];
     setPlayerInput(newInput);
@@ -130,10 +171,11 @@ export default function SequenceGame() {
     if (sequence[currentIndex] !== colorId) {
       // Wrong!
       setPhase('fail');
+      playSound('wrong');
       setLives((prev) => prev - 1);
 
       if (lives > 1) {
-        setTimeout(() => {
+        schedule(() => {
           setPlayerInput([]);
           showSequence();
         }, 1000);
@@ -144,11 +186,12 @@ export default function SequenceGame() {
     if (newInput.length === sequence.length) {
       // Correct sequence!
       setPhase('success');
+      playSound('correct');
       const roundScore = sequence.length * 10;
       setScore((prev) => prev + roundScore);
       setHighestRound((prev) => Math.max(prev, sequence.length));
 
-      setTimeout(() => {
+      schedule(() => {
         setRound((prev) => prev + 1);
         addToSequence();
       }, 1000);
@@ -253,7 +296,8 @@ export default function SequenceGame() {
               key={color.id}
               onClick={() => handleButtonClick(color.id)}
               disabled={phase !== 'input'}
-              className="aspect-square transition-all duration-150 touch-target"
+              aria-label={color.name}
+              className="aspect-square transition-all duration-150 touch-target flex items-center justify-center text-4xl text-white/80"
               style={{
                 backgroundColor:
                   activeButton === color.id ? color.activeColor : color.color,
@@ -266,7 +310,9 @@ export default function SequenceGame() {
                 transform:
                   activeButton === color.id ? 'translateY(3px)' : 'translateY(0)',
               }}
-            />
+            >
+              <span aria-hidden="true">{color.symbol}</span>
+            </button>
           ))}
         </div>
       </div>

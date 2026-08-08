@@ -252,28 +252,50 @@ const getRandomPowerUp = (gameMode: GameMode, hasLives: boolean): PowerUpType =>
   }
 };
 
+// Build `count` distinct answer choices around the correct answer.
+// The naive offset loop could never terminate for small answers (e.g. answer 0
+// only ever yields 0..4), so the range widens and a deterministic fill closes
+// out any remaining slots.
+const buildAnswerValues = (answer: number, count: number): number[] => {
+  const values = new Set<number>([answer]);
+  let spread = 5;
+
+  for (let attempt = 0; values.size < count && attempt < 200; attempt++) {
+    const offset = Math.floor(Math.random() * (spread * 2 + 1)) - spread;
+    const candidate = answer + offset;
+    if (candidate >= 0 && candidate !== answer) {
+      values.add(candidate);
+    }
+    if (attempt > 0 && attempt % 40 === 0) spread += 3;
+  }
+
+  // Guaranteed termination: fill upward from the answer
+  let filler = answer + 1;
+  while (values.size < count) {
+    values.add(filler);
+    filler += 1;
+  }
+
+  return Array.from(values).sort(() => Math.random() - 0.5);
+};
+
+interface BalloonLayout {
+  areaWidth: number;
+  balloonWidth: number;
+  balloonHeight: number;
+}
+
 const generateBalloons = (
   answer: number,
   count: number = 6,
   gameMode: GameMode = 'classic',
   hasLives: boolean = true,
   speedMod: number = 1,
-  colors: string[] = DEFAULT_COLORS
+  colors: string[] = DEFAULT_COLORS,
+  layout: BalloonLayout = { areaWidth: 320, balloonWidth: 64, balloonHeight: 80 }
 ): Balloon[] => {
   const balloons: Balloon[] = [];
-  const values = new Set<number>();
-  values.add(answer);
-
-  while (values.size < count) {
-    const offset = Math.floor(Math.random() * 10) - 5;
-    const newValue = Math.max(0, answer + offset);
-    if (newValue !== answer || values.size === 0) {
-      values.add(newValue);
-    }
-  }
-
-  const valuesArray = Array.from(values).sort(() => Math.random() - 0.5);
-  const containerWidth = typeof window !== 'undefined' ? window.innerWidth - 80 : 300;
+  const valuesArray = buildAnswerValues(answer, count);
 
   // Decide if we should add a power-up balloon (separate from answer balloons)
   const powerUp = getRandomPowerUp(gameMode, hasLives);
@@ -282,30 +304,44 @@ const generateBalloons = (
   const baseSpeed = Math.max(0.3, Math.min(1.5, 0.5 * speedMod));
   const speedVariation = 0.5 * speedMod;
 
-  valuesArray.forEach((value, index) => {
+  // Lane layout: every balloon owns a horizontal lane so two balloons can never
+  // cover each other. When there are more balloons than lanes they wrap onto an
+  // extra row and share the lane's speed, which keeps the vertical gap constant.
+  const slotWidth = layout.balloonWidth + 8;
+  const laneCount = Math.max(1, Math.min(valuesArray.length + 1, Math.floor(layout.areaWidth / slotWidth)));
+  const laneWidth = layout.areaWidth / laneCount;
+  const laneJitter = Math.max(0, laneWidth - layout.balloonWidth);
+  const laneSpeeds = Array.from(
+    { length: laneCount },
+    () => baseSpeed + Math.random() * speedVariation
+  );
+  const laneOrder = Array.from({ length: laneCount }, (_, i) => i).sort(() => Math.random() - 0.5);
+  const rowGap = layout.balloonHeight + 40;
+
+  const idBase = Date.now();
+  const items: { value: number; color: string; powerUp?: PowerUpType }[] = valuesArray.map(
+    (value) => ({ value, color: colors[Math.floor(Math.random() * colors.length)] })
+  );
+
+  if (powerUp) {
+    // Put the power-up first so it lands on the front row where it is visible
+    items.unshift({ value: -1, color: POWER_UPS[powerUp].color, powerUp });
+  }
+
+  items.forEach((item, index) => {
+    const lane = laneOrder[index % laneCount];
+    const row = Math.floor(index / laneCount);
+
     balloons.push({
-      id: Date.now() + index,
-      value,
-      x: Math.random() * containerWidth,
-      y: -60 - Math.random() * 100,
-      color: colors[Math.floor(Math.random() * colors.length)],
-      speed: baseSpeed + Math.random() * speedVariation,
+      id: idBase + index,
+      value: item.value,
+      x: lane * laneWidth + Math.random() * laneJitter,
+      y: -layout.balloonHeight - row * rowGap - Math.random() * 16,
+      color: item.color,
+      speed: laneSpeeds[lane],
+      ...(item.powerUp ? { powerUp: item.powerUp } : {}),
     });
   });
-
-  // Add power-up balloon if rolled
-  if (powerUp) {
-    const powerUpConfig = POWER_UPS[powerUp];
-    balloons.push({
-      id: Date.now() + count + 1,
-      value: -1, // Special value to indicate power-up
-      x: Math.random() * containerWidth,
-      y: -60 - Math.random() * 50,
-      color: powerUpConfig.color,
-      speed: (0.4 + Math.random() * 0.3) * speedMod, // Slightly slower, also affected by modifier
-      powerUp,
-    });
-  }
 
   return balloons;
 };
@@ -423,6 +459,9 @@ export default function MathPopGame() {
   const timerRef = useRef<NodeJS.Timeout | null>(null);
   const startTimeRef = useRef<number>(0);
   const containerRef = useRef<HTMLDivElement>(null);
+  // Problem that has already been answered or missed — stops the miss handler
+  // from firing for a problem the player already cleared.
+  const resolvedProblemRef = useRef<Problem | null>(null);
   const gameAreaControls = useAnimation();
 
   // Initialize clouds
@@ -439,7 +478,8 @@ export default function MathPopGame() {
       const key = e.key;
       const keyNum = parseInt(key, 10);
 
-      if (keyNum >= 1 && keyNum <= 6) {
+      // 1-9: a power-up balloon can push the count past 6, so cover every slot
+      if (keyNum >= 1 && keyNum <= 9) {
         // Sort balloons by x position (left to right) and select by index
         const sortedBalloons = [...balloons].sort((a, b) => a.x - b.x);
         const targetBalloon = sortedBalloons[keyNum - 1];
@@ -554,14 +594,43 @@ export default function MathPopGame() {
   // Check if current mode has lives
   const hasLivesMode = gameMode === 'classic' || gameMode === 'stage';
 
+  // Measured play area. The container is not mounted yet on the very first
+  // call (we are still on the ready screen), so fall back to the viewport.
+  const getBalloonLayout = useCallback((): BalloonLayout => {
+    const touchPadding = accessibilitySettings.enlargedTouchArea ? 16 : 0;
+    const measured = containerRef.current?.clientWidth;
+    const areaWidth =
+      measured && measured > 0
+        ? measured
+        : typeof window !== 'undefined'
+          ? window.innerWidth
+          : 320;
+
+    return {
+      areaWidth,
+      balloonWidth: balloonSizeConfig.width + touchPadding * 2,
+      balloonHeight: balloonSizeConfig.height + touchPadding * 2,
+    };
+  }, [accessibilitySettings.enlargedTouchArea, balloonSizeConfig.width, balloonSizeConfig.height]);
+
   const nextProblem = useCallback(() => {
     const actualDifficulty = gameMode === 'stage' ? getStageDifficulty() : difficulty;
     const newProblem = generateProblem(actualDifficulty, dynamicLevel);
     setProblem(newProblem);
     // Apply both dynamic speed modifier and accessibility speed setting
     const combinedSpeedModifier = speedModifier * accessibilitySpeedMultiplier;
-    setBalloons(generateBalloons(newProblem.answer, 6, gameMode, hasLivesMode, combinedSpeedModifier, balloonColors));
-  }, [difficulty, gameMode, getStageDifficulty, hasLivesMode, dynamicLevel, speedModifier, accessibilitySpeedMultiplier, balloonColors]);
+    setBalloons(
+      generateBalloons(
+        newProblem.answer,
+        6,
+        gameMode,
+        hasLivesMode,
+        combinedSpeedModifier,
+        balloonColors,
+        getBalloonLayout()
+      )
+    );
+  }, [difficulty, gameMode, getStageDifficulty, hasLivesMode, dynamicLevel, speedModifier, accessibilitySpeedMultiplier, balloonColors, getBalloonLayout]);
 
   const startGame = () => {
     playSound('click');
@@ -732,6 +801,10 @@ export default function MathPopGame() {
     }
 
     if (balloon.value === problem.answer) {
+      // Mark solved before removing the balloon so the miss handler stays quiet
+      resolvedProblemRef.current = problem;
+      setBalloons((prev) => prev.filter((b) => b.id !== balloon.id));
+
       const comboBonus = combo >= 3 ? 5 : 0;
       let earnedScore = 10 + comboBonus;
 
@@ -860,40 +933,17 @@ export default function MathPopGame() {
     const containerHeight = containerRef.current?.clientHeight || 500;
 
     const animate = () => {
+      // Keep this updater pure — the escape penalty is handled by the effect
+      // below, which reacts to the answer balloon leaving the play area.
       setBalloons((prev) => {
         // If frozen, don't move balloons (but still run animation frame)
         if (isFrozen) {
           return prev;
         }
 
-        const updated = prev.map((balloon) => ({
-          ...balloon,
-          y: balloon.y + balloon.speed,
-        }));
-
-        const escaped = updated.filter((b) => b.y > containerHeight);
-        // Only penalize for escaping answer balloons, not power-ups
-        if (escaped.some((b) => b.value === problem?.answer && !b.powerUp)) {
-          // Handle escape penalty based on game mode
-          switch (gameMode) {
-            case 'classic':
-            case 'stage':
-              setLives((l) => Math.max(0, l - 1));
-              break;
-            case 'timeAttack':
-              setTimeLeft((prev) => Math.max(prev - 5, 0)); // Lose 5 seconds
-              break;
-            case 'endless':
-              setScore((prev) => Math.max(prev - 10, 0)); // Lose 10 points
-              break;
-          }
-          setCombo(0);
-          triggerShake();
-          nextProblem();
-          return [];
-        }
-
-        return updated.filter((b) => b.y <= containerHeight);
+        return prev
+          .map((balloon) => ({ ...balloon, y: balloon.y + balloon.speed }))
+          .filter((b) => b.y <= containerHeight);
       });
 
       animationRef.current = requestAnimationFrame(animate);
@@ -906,7 +956,34 @@ export default function MathPopGame() {
         cancelAnimationFrame(animationRef.current);
       }
     };
-  }, [gameState, problem, nextProblem, triggerShake, gameMode, isFrozen]);
+  }, [gameState, isFrozen]);
+
+  // Missed-answer penalty: fires once per problem, when the balloon carrying the
+  // correct answer has floated off the bottom of the play area.
+  useEffect(() => {
+    if (gameState !== 'playing' || !problem) return;
+    if (resolvedProblemRef.current === problem) return;
+    if (balloons.some((b) => !b.powerUp && b.value === problem.answer)) return;
+
+    resolvedProblemRef.current = problem;
+
+    switch (gameMode) {
+      case 'classic':
+      case 'stage':
+        setLives((l) => Math.max(0, l - 1));
+        break;
+      case 'timeAttack':
+        setTimeLeft((prev) => Math.max(prev - 5, 0)); // Lose 5 seconds
+        break;
+      case 'endless':
+        setScore((prev) => Math.max(prev - 10, 0)); // Lose 10 points
+        break;
+    }
+
+    setCombo(0);
+    triggerShake();
+    nextProblem();
+  }, [balloons, problem, gameState, gameMode, triggerShake, nextProblem]);
 
   if (gameState === 'ready') {
     return (
@@ -1130,7 +1207,7 @@ export default function MathPopGame() {
                 </span>
 
                 {/* Keyboard indicator */}
-                {accessibilitySettings.keyboardEnabled && keyboardIndex <= 6 && (
+                {accessibilitySettings.keyboardEnabled && keyboardIndex <= 9 && (
                   <span
                     className="absolute -bottom-1 -right-1 w-5 h-5 bg-black/60 text-white text-xs
                               font-bold rounded-full flex items-center justify-center"
