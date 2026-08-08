@@ -46,7 +46,7 @@ export function Footer() {
               <Link
                 key={link.href}
                 href={link.href}
-                className="text-ink-soft hover:text-primary-deep transition-colors"
+                className="text-ink-soft hover:text-primary-deep transition-colors inline-flex items-center min-h-[44px] px-1"
               >
                 {link.label}
               </Link>

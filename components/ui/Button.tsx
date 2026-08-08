@@ -20,14 +20,14 @@ const variantStyles: Record<
   NonNullable<ButtonProps['variant']>,
   { surface: string; edge: string }
 > = {
-  primary: { surface: 'bg-primary text-white', edge: 'var(--primary-deep)' },
+  primary: { surface: 'bg-primary text-ink', edge: 'var(--primary-deep)' },
   secondary: { surface: 'bg-paper-raised text-ink', edge: 'var(--line)' },
   accent: { surface: 'bg-accent text-ink', edge: 'var(--accent-deep)' },
-  success: { surface: 'bg-success text-white', edge: 'var(--success-deep)' },
-  danger: { surface: 'bg-error text-white', edge: 'var(--error-deep)' },
+  success: { surface: 'bg-success text-ink', edge: 'var(--success-deep)' },
+  danger: { surface: 'bg-error-light text-ink', edge: 'var(--error)' },
   ghost: { surface: 'bg-paper-raised text-ink', edge: 'var(--line)' },
   // Legacy alias — treated as primary
-  candy: { surface: 'bg-primary text-white', edge: 'var(--primary-deep)' },
+  candy: { surface: 'bg-primary text-ink', edge: 'var(--primary-deep)' },
 };
 
 const sizeStyles = {

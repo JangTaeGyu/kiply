@@ -9,7 +9,7 @@
   --paper-raised: #FFFFFF;
   --ink: #1E3A38;
   --ink-soft: #5A7370;
-  --ink-faint: #93A8A5;
+  --ink-faint: #66807C;
   --line: rgba(30, 58, 56, 0.15);
 
   /* Brand & semantic */
@@ -23,14 +23,14 @@
 
   --accent: #FFB637;
   --accent-light: #FFE9A8;
-  --accent-deep: #E09A1A;
+  --accent-deep: #96660A;
 
   --success: #3ECF8E;
   --success-light: #C8F4DF;
   --success-deep: #1FA76B;
   --error: #FF6B6B;
   --error-light: #FFD3D3;
-  --error-deep: #E04F4F;
+  --error-deep: #B93838;
 
   /* Per-game accents — color is each game's identity */
   --game-math-pop: #2DD4BF;
@@ -86,6 +86,12 @@
   --game-mole-math: #EA580C;
   --game-sequence: #D97706;
   --game-shape-match: #2563EB;
+}
+
+/* In high-contrast mode the hero drops its gradient for a solid deep
+   surface — white hero text passes AA against it */
+.high-contrast .bg-gradient-candy {
+  background: var(--primary-deep);
 }
 
 /* Large text mode */

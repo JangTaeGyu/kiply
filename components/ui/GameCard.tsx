@@ -51,7 +51,7 @@ export function GameCard({ game, index }: GameCardProps) {
             className="w-9 h-9 flex-shrink-0 rounded-full flex items-center justify-center border-2 border-ink"
             style={{ background: accent }}
           >
-            <span className="text-white text-sm font-bold ml-0.5" aria-hidden="true">▶</span>
+            <span className="text-ink text-sm font-bold ml-0.5" aria-hidden="true">▶</span>
           </div>
         </div>
       </Link>

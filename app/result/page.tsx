@@ -298,7 +298,7 @@ export default function ResultPage() {
               animate={{ scale: 1, rotate: 0 }}
               transition={{ delay: 1.8, type: 'spring', bounce: 0.6 }}
               className="absolute -top-5 -right-3 w-16 h-16 flex items-center justify-center
-                         font-display text-3xl text-white border-2 border-ink"
+                         font-display text-3xl text-ink border-2 border-ink"
               style={{
                 background: gradeBg,
                 borderRadius: 'var(--radius-btn)',

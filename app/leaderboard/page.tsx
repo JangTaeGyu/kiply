@@ -76,7 +76,7 @@ export default function LeaderboardPage() {
               onClick={() => setSelectedGame('all')}
               className={`flex-shrink-0 px-4 py-2 rounded-[var(--radius-btn)] text-sm font-medium transition-all
                 ${selectedGame === 'all'
-                  ? 'bg-primary text-white'
+                  ? 'bg-primary text-ink'
                   : 'bg-paper text-ink-soft'
                 }`}
             >
@@ -89,7 +89,7 @@ export default function LeaderboardPage() {
                 onClick={() => setSelectedGame(game.id)}
                 className={`flex-shrink-0 px-4 py-2 rounded-[var(--radius-btn)] text-sm font-medium transition-all flex items-center gap-1
                   ${selectedGame === game.id
-                    ? 'bg-primary text-white'
+                    ? 'bg-primary text-ink'
                     : 'bg-paper text-ink-soft'
                   }`}
               >
@@ -108,7 +108,7 @@ export default function LeaderboardPage() {
                 onClick={() => setTimeRange(range.value)}
                 className={`flex-1 py-2 rounded-[var(--radius-btn)] text-sm font-medium transition-all flex items-center justify-center gap-1
                   ${timeRange === range.value
-                    ? 'bg-secondary text-white'
+                    ? 'bg-secondary text-ink'
                     : 'bg-paper text-ink-soft'
                   }`}
               >

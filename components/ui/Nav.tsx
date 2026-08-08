@@ -17,7 +17,7 @@ export function Nav() {
       <div className="max-w-4xl mx-auto px-4">
         <div className="flex items-center justify-center h-14">
           {/* Logo */}
-          <Link href="/" className="flex items-center gap-2">
+          <Link href="/" className="flex items-center gap-2 min-h-[44px] px-2">
             <Image
               src="/images/mascot.svg"
               alt="Kiply"
