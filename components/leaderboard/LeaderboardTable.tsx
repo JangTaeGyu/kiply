@@ -28,7 +28,7 @@ const formatDate = (timestamp: number) => {
 export function LeaderboardTable({ entries, showGame = true }: LeaderboardTableProps) {
   if (entries.length === 0) {
     return (
-      <div className="text-center py-12 text-foreground/50">
+      <div className="text-center py-12 text-ink-faint">
         <div className="text-4xl mb-2">🏆</div>
         <p>아직 기록이 없어요</p>
         <p className="text-sm">게임을 플레이해서 첫 기록을 세워보세요!</p>
@@ -48,8 +48,8 @@ export function LeaderboardTable({ entries, showGame = true }: LeaderboardTableP
             initial={{ opacity: 0, x: -20 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ delay: index * 0.05 }}
-            className={`flex items-center gap-3 p-3 rounded-2xl ${
-              isTopThree ? 'bg-white shadow-md' : 'bg-white/60'
+            className={`chip-sticker flex items-center gap-3 p-3 ${
+              isTopThree ? '' : 'opacity-80'
             }`}
           >
             <RankBadge rank={index + 1} size={isTopThree ? 'lg' : 'md'} />
@@ -60,12 +60,12 @@ export function LeaderboardTable({ entries, showGame = true }: LeaderboardTableP
                   {entry.playerName}
                 </span>
                 {entry.maxCombo >= 5 && (
-                  <span className="text-xs bg-accent/20 text-accent px-1.5 py-0.5 rounded-full">
+                  <span className="text-xs bg-accent-light text-accent-deep px-1.5 py-0.5 rounded-full font-bold">
                     {entry.maxCombo}콤보
                   </span>
                 )}
               </div>
-              <div className="flex items-center gap-2 text-xs text-foreground/50">
+              <div className="flex items-center gap-2 text-xs text-ink-faint">
                 {showGame && game && (
                   <>
                     <span>{game.icon}</span>
@@ -77,9 +77,9 @@ export function LeaderboardTable({ entries, showGame = true }: LeaderboardTableP
               </div>
             </div>
 
-            <div className={`font-bold ${isTopThree ? 'text-xl text-primary' : 'text-foreground/70'}`}>
+            <div className={`font-display tabular-nums ${isTopThree ? 'text-xl text-primary-deep' : 'text-ink-soft'}`}>
               {entry.score}
-              <span className="text-xs text-foreground/40 ml-0.5">점</span>
+              <span className="text-xs text-ink-faint ml-0.5">점</span>
             </div>
           </motion.div>
         );

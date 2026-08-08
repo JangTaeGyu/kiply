@@ -35,7 +35,7 @@ export function RankBadge({ rank, size = 'md' }: RankBadgeProps) {
   }
 
   return (
-    <div className={`${SIZES[size]} rounded-full bg-gray-100 flex items-center justify-center font-bold text-foreground/60`}>
+    <div className={`${SIZES[size]} rounded-full bg-paper-raised border-2 border-line flex items-center justify-center font-display text-ink-soft`}>
       {rank}
     </div>
   );

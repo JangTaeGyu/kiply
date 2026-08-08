@@ -73,11 +73,11 @@ export default function ProfilePage() {
   return (
     <div className="flex-1 flex flex-col">
       {/* Header */}
-      <div className="bg-gradient-to-br from-teal-500 to-cyan-600 text-white px-6 pt-12 pb-8 rounded-b-[2rem]">
+      <div className="px-6 pt-12 pb-6">
         <motion.button
           whileTap={{ scale: 0.95 }}
           onClick={() => router.push('/')}
-          className="absolute top-12 left-4 w-10 h-10 rounded-full bg-white/20 flex items-center justify-center"
+          className="absolute top-12 left-4 w-10 h-10 rounded-full bg-paper-raised border-2 border-line shadow-[var(--shadow-sticker)] flex items-center justify-center text-ink"
         >
           <span className="text-xl">&larr;</span>
         </motion.button>
@@ -87,15 +87,9 @@ export default function ProfilePage() {
           animate={{ opacity: 1, y: 0 }}
           className="text-center"
         >
-          <motion.div
-            animate={{ y: [0, -5, 0] }}
-            transition={{ repeat: Infinity, duration: 2 }}
-            className="text-5xl mb-3"
-          >
-            👤
-          </motion.div>
-          <h1 className="text-2xl font-bold mb-1">프로필 관리</h1>
-          <p className="text-white/80 text-sm">
+          <div className="text-5xl mb-3">👤</div>
+          <h1 className="text-2xl mb-1 text-ink">프로필 관리</h1>
+          <p className="text-ink-soft text-sm">
             최대 {MAX_PROFILES}개의 프로필을 만들 수 있어요
           </p>
         </motion.div>
@@ -130,7 +124,7 @@ export default function ProfilePage() {
             transition={{ delay: profiles.length * 0.1 }}
             whileTap={{ scale: 0.98 }}
             onClick={() => setModalState('create')}
-            className="w-full p-4 rounded-2xl border-2 border-dashed border-gray-300 text-foreground/60 hover:border-primary hover:text-primary transition-colors"
+            className="w-full p-4 rounded-[var(--radius-card)] border-2 border-dashed border-line text-ink-soft hover:border-primary hover:text-primary-deep transition-colors"
           >
             <div className="flex items-center justify-center gap-2">
               <span className="text-2xl">+</span>
@@ -140,7 +134,7 @@ export default function ProfilePage() {
         )}
 
         {/* Info */}
-        <div className="text-center text-xs text-foreground/40 pt-4 pb-8">
+        <div className="text-center text-xs text-ink-faint pt-4 pb-8">
           <p>프로필마다 별도의 통계와 기록이 저장됩니다</p>
         </div>
       </div>
@@ -159,16 +153,16 @@ export default function ProfilePage() {
               initial={{ scale: 0.9, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.9, opacity: 0 }}
-              className="bg-white rounded-3xl p-6 max-w-sm w-full"
+              className="sticker shadow-[var(--shadow-lifted)]! p-6 max-w-sm w-full"
               onClick={(e) => e.stopPropagation()}
             >
-              <h2 className="text-xl font-bold text-foreground mb-4 text-center">
+              <h2 className="text-xl text-ink mb-4 text-center">
                 {modalState === 'create' ? '새 프로필 만들기' : '프로필 수정'}
               </h2>
 
               {/* Avatar Picker */}
               <div className="mb-4">
-                <label className="text-sm font-medium text-foreground/70 mb-2 block">
+                <label className="text-sm font-medium text-ink-soft mb-2 block">
                   아바타 선택
                 </label>
                 <AvatarPicker selected={avatar} onSelect={setAvatar} />
@@ -176,7 +170,7 @@ export default function ProfilePage() {
 
               {/* Name Input */}
               <div className="mb-6">
-                <label className="text-sm font-medium text-foreground/70 mb-2 block">
+                <label className="text-sm font-medium text-ink-soft mb-2 block">
                   이름
                 </label>
                 <input
@@ -185,7 +179,7 @@ export default function ProfilePage() {
                   onChange={(e) => setName(e.target.value)}
                   placeholder="이름을 입력하세요"
                   maxLength={10}
-                  className="w-full px-4 py-3 rounded-xl border-2 border-gray-200 outline-none focus:border-primary transition-colors"
+                  className="w-full px-4 py-3 rounded-[var(--radius-chip)] border-2 border-line outline-none focus:border-primary transition-colors"
                 />
               </div>
 
@@ -221,14 +215,14 @@ export default function ProfilePage() {
               initial={{ scale: 0.9, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.9, opacity: 0 }}
-              className="bg-white rounded-3xl p-6 max-w-sm w-full text-center"
+              className="sticker shadow-[var(--shadow-lifted)]! p-6 max-w-sm w-full text-center"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="text-5xl mb-4">{profileToDelete.avatar}</div>
-              <h2 className="text-xl font-bold text-foreground mb-2">
+              <h2 className="text-xl text-ink mb-2">
                 프로필을 삭제할까요?
               </h2>
-              <p className="text-foreground/60 text-sm mb-6">
+              <p className="text-ink-soft text-sm mb-6">
                 &apos;{profileToDelete.name}&apos;의 모든 게임 기록이 삭제됩니다.
                 <br />
                 이 작업은 되돌릴 수 없어요.

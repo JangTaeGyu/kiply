@@ -42,11 +42,11 @@ export default function LeaderboardPage() {
   return (
     <div className="flex-1 flex flex-col">
       {/* Header */}
-      <div className="bg-gradient-to-br from-yellow-400 to-orange-500 text-white px-6 pt-12 pb-8 rounded-b-[2rem]">
+      <div className="px-6 pt-12 pb-6">
         <motion.button
           whileTap={{ scale: 0.95 }}
           onClick={() => router.push('/')}
-          className="absolute top-12 left-4 w-10 h-10 rounded-full bg-white/20 flex items-center justify-center"
+          className="absolute top-12 left-4 w-10 h-10 rounded-full bg-paper-raised border-2 border-line shadow-[var(--shadow-sticker)] flex items-center justify-center text-ink"
         >
           <span className="text-xl">&larr;</span>
         </motion.button>
@@ -56,34 +56,28 @@ export default function LeaderboardPage() {
           animate={{ opacity: 1, y: 0 }}
           className="text-center"
         >
-          <motion.div
-            animate={{ y: [0, -5, 0] }}
-            transition={{ repeat: Infinity, duration: 2 }}
-            className="text-5xl mb-3"
-          >
-            🏆
-          </motion.div>
-          <h1 className="text-2xl font-bold mb-1">리더보드</h1>
-          <p className="text-white/80 text-sm">누가 제일 잘할까요?</p>
+          <div className="text-5xl mb-3">🏆</div>
+          <h1 className="text-2xl mb-1 text-ink">리더보드</h1>
+          <p className="text-ink-soft text-sm">누가 제일 잘할까요?</p>
         </motion.div>
       </div>
 
       {/* Filters */}
-      <div className="px-5 -mt-4">
+      <div className="px-5">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="bg-white rounded-2xl p-4 shadow-xl space-y-3"
+          className="sticker p-4 space-y-3"
         >
           {/* Game Filter */}
           <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
             <motion.button
               whileTap={{ scale: 0.95 }}
               onClick={() => setSelectedGame('all')}
-              className={`flex-shrink-0 px-4 py-2 rounded-xl text-sm font-medium transition-all
+              className={`flex-shrink-0 px-4 py-2 rounded-[var(--radius-btn)] text-sm font-medium transition-all
                 ${selectedGame === 'all'
                   ? 'bg-primary text-white'
-                  : 'bg-gray-100 text-foreground/60'
+                  : 'bg-paper text-ink-soft'
                 }`}
             >
               전체
@@ -93,10 +87,10 @@ export default function LeaderboardPage() {
                 key={game.id}
                 whileTap={{ scale: 0.95 }}
                 onClick={() => setSelectedGame(game.id)}
-                className={`flex-shrink-0 px-4 py-2 rounded-xl text-sm font-medium transition-all flex items-center gap-1
+                className={`flex-shrink-0 px-4 py-2 rounded-[var(--radius-btn)] text-sm font-medium transition-all flex items-center gap-1
                   ${selectedGame === game.id
                     ? 'bg-primary text-white'
-                    : 'bg-gray-100 text-foreground/60'
+                    : 'bg-paper text-ink-soft'
                   }`}
               >
                 <span>{game.icon}</span>
@@ -112,10 +106,10 @@ export default function LeaderboardPage() {
                 key={range.value}
                 whileTap={{ scale: 0.95 }}
                 onClick={() => setTimeRange(range.value)}
-                className={`flex-1 py-2 rounded-xl text-sm font-medium transition-all flex items-center justify-center gap-1
+                className={`flex-1 py-2 rounded-[var(--radius-btn)] text-sm font-medium transition-all flex items-center justify-center gap-1
                   ${timeRange === range.value
                     ? 'bg-secondary text-white'
-                    : 'bg-gray-100 text-foreground/60'
+                    : 'bg-paper text-ink-soft'
                   }`}
               >
                 <span className="text-xs">{range.icon}</span>
@@ -131,10 +125,10 @@ export default function LeaderboardPage() {
                 key={diff.value}
                 whileTap={{ scale: 0.95 }}
                 onClick={() => setSelectedDifficulty(diff.value)}
-                className={`flex-1 py-2 rounded-xl text-sm font-medium transition-all flex items-center justify-center gap-1
+                className={`flex-1 py-2 rounded-[var(--radius-btn)] text-sm font-medium transition-all flex items-center justify-center gap-1
                   ${selectedDifficulty === diff.value
-                    ? 'bg-accent text-white'
-                    : 'bg-gray-100 text-foreground/60'
+                    ? 'bg-accent text-ink'
+                    : 'bg-paper text-ink-soft'
                   }`}
               >
                 <span className="text-xs">{diff.icon}</span>

@@ -36,7 +36,7 @@ export default function SettingsPage() {
   if (!_hasHydrated) {
     return (
       <div className="flex-1 flex items-center justify-center">
-        <div className="text-4xl animate-pulse">⚙️</div>
+        <div className="text-4xl">⚙️</div>
       </div>
     );
   }
@@ -58,15 +58,15 @@ export default function SettingsPage() {
   return (
     <div className="flex-1 flex flex-col">
       {/* Header */}
-      <div className="bg-gradient-to-br from-primary to-primary/80 text-white px-6 pt-12 pb-8 rounded-b-[2rem]">
+      <div className="px-6 pt-12 pb-6">
         <motion.div
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
           className="text-center"
         >
           <div className="text-5xl mb-3">⚙️</div>
-          <h1 className="text-2xl font-bold">설정</h1>
-          <p className="text-white/80 text-sm mt-1">
+          <h1 className="text-2xl text-ink">설정</h1>
+          <p className="text-ink-soft text-sm mt-1">
             더 편하게 게임을 즐기세요
           </p>
         </motion.div>
@@ -80,7 +80,7 @@ export default function SettingsPage() {
           animate={{ opacity: 1, y: 0 }}
           className="mb-6"
         >
-          <h2 className="text-sm font-bold text-foreground/60 uppercase tracking-wide mb-3 px-1">
+          <h2 className="text-sm text-ink-soft uppercase tracking-wide mb-3 px-1">
             🔊 사운드 설정
           </h2>
           <div className="space-y-3">
@@ -97,11 +97,11 @@ export default function SettingsPage() {
                 initial={{ opacity: 0, height: 0 }}
                 animate={{ opacity: 1, height: 'auto' }}
                 exit={{ opacity: 0, height: 0 }}
-                className="bg-white rounded-2xl p-4 shadow-sm"
+                className="sticker p-4"
               >
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-sm font-medium text-foreground">볼륨</span>
-                  <span className="text-sm text-foreground/60">{Math.round(soundVolume * 100)}%</span>
+                  <span className="text-sm font-medium text-ink">볼륨</span>
+                  <span className="text-sm text-ink-soft tabular-nums">{Math.round(soundVolume * 100)}%</span>
                 </div>
                 <input
                   type="range"
@@ -112,7 +112,7 @@ export default function SettingsPage() {
                   onChange={handleVolumeChange}
                   className="w-full h-2 bg-primary/20 rounded-lg appearance-none cursor-pointer accent-primary"
                 />
-                <div className="flex justify-between text-xs text-foreground/40 mt-1">
+                <div className="flex justify-between text-xs text-ink-faint mt-1">
                   <span>🔈</span>
                   <span>🔊</span>
                 </div>
@@ -127,7 +127,7 @@ export default function SettingsPage() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.1 }}
         >
-          <h2 className="text-sm font-bold text-foreground/60 uppercase tracking-wide mb-3 px-1">
+          <h2 className="text-sm text-ink-soft uppercase tracking-wide mb-3 px-1">
             ♿ 접근성 설정
           </h2>
           <div className="space-y-3">
@@ -172,17 +172,17 @@ export default function SettingsPage() {
           transition={{ delay: 0.2 }}
           className="mt-6"
         >
-          <h2 className="text-sm font-bold text-foreground/60 uppercase tracking-wide mb-3 px-1">
+          <h2 className="text-sm text-ink-soft uppercase tracking-wide mb-3 px-1">
             🎮 게임 접근성 설정
           </h2>
           <div className="space-y-3">
             {/* Color Mode Selector */}
-            <div className="bg-white rounded-2xl p-4 shadow-sm">
+            <div className="sticker p-4">
               <div className="flex items-center gap-3 mb-3">
                 <span className="text-2xl">🎨</span>
                 <div>
-                  <h3 className="font-bold text-foreground">색상 모드</h3>
-                  <p className="text-sm text-foreground/60">색각 특성에 맞게 색상을 조정해요</p>
+                  <h3 className="text-ink">색상 모드</h3>
+                  <p className="text-sm text-ink-soft">색각 특성에 맞게 색상을 조정해요</p>
                 </div>
               </div>
               <div className="grid grid-cols-3 gap-2">
@@ -197,10 +197,10 @@ export default function SettingsPage() {
                       setColorMode(option.value);
                       playSound('click');
                     }}
-                    className={`p-3 rounded-xl border-2 transition-all ${
+                    className={`p-3 rounded-[var(--radius-chip)] border-2 transition-all ${
                       settings.colorMode === option.value
                         ? 'border-primary bg-primary/10'
-                        : 'border-transparent bg-gray-100 hover:bg-gray-200'
+                        : 'border-line bg-paper'
                     }`}
                   >
                     <div className="text-2xl mb-1">{option.icon}</div>
@@ -211,12 +211,12 @@ export default function SettingsPage() {
             </div>
 
             {/* Balloon Size Selector */}
-            <div className="bg-white rounded-2xl p-4 shadow-sm">
+            <div className="sticker p-4">
               <div className="flex items-center gap-3 mb-3">
                 <span className="text-2xl">🎈</span>
                 <div>
-                  <h3 className="font-bold text-foreground">풍선 크기</h3>
-                  <p className="text-sm text-foreground/60">풍선을 더 크게 또는 작게 해요</p>
+                  <h3 className="text-ink">풍선 크기</h3>
+                  <p className="text-sm text-ink-soft">풍선을 더 크게 또는 작게 해요</p>
                 </div>
               </div>
               <div className="grid grid-cols-3 gap-2">
@@ -231,10 +231,10 @@ export default function SettingsPage() {
                       setBalloonSize(option.value);
                       playSound('click');
                     }}
-                    className={`p-3 rounded-xl border-2 transition-all ${
+                    className={`p-3 rounded-[var(--radius-chip)] border-2 transition-all ${
                       settings.balloonSize === option.value
                         ? 'border-primary bg-primary/10'
-                        : 'border-transparent bg-gray-100 hover:bg-gray-200'
+                        : 'border-line bg-paper'
                     }`}
                   >
                     <div className={`mb-1 ${
@@ -248,12 +248,12 @@ export default function SettingsPage() {
             </div>
 
             {/* Balloon Speed Selector */}
-            <div className="bg-white rounded-2xl p-4 shadow-sm">
+            <div className="sticker p-4">
               <div className="flex items-center gap-3 mb-3">
                 <span className="text-2xl">💨</span>
                 <div>
-                  <h3 className="font-bold text-foreground">풍선 속도</h3>
-                  <p className="text-sm text-foreground/60">풍선이 떠오르는 속도를 조절해요</p>
+                  <h3 className="text-ink">풍선 속도</h3>
+                  <p className="text-sm text-ink-soft">풍선이 떠오르는 속도를 조절해요</p>
                 </div>
               </div>
               <div className="grid grid-cols-3 gap-2">
@@ -268,10 +268,10 @@ export default function SettingsPage() {
                       setBalloonSpeed(option.value);
                       playSound('click');
                     }}
-                    className={`p-3 rounded-xl border-2 transition-all ${
+                    className={`p-3 rounded-[var(--radius-chip)] border-2 transition-all ${
                       settings.balloonSpeed === option.value
                         ? 'border-primary bg-primary/10'
-                        : 'border-transparent bg-gray-100 hover:bg-gray-200'
+                        : 'border-line bg-paper'
                     }`}
                   >
                     <div className="text-2xl mb-1">{option.icon}</div>
@@ -306,10 +306,10 @@ export default function SettingsPage() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 0.3 }}
-          className="mt-6 bg-primary/10 rounded-2xl p-4"
+          className="mt-6 sticker p-4"
         >
-          <h3 className="font-bold text-foreground mb-2">💡 도움말</h3>
-          <ul className="text-sm text-text-secondary space-y-2">
+          <h3 className="text-ink mb-2">💡 도움말</h3>
+          <ul className="text-sm text-ink-soft space-y-2">
             <li>• <strong>효과음</strong>: 풍선 터뜨리기, 정답/오답 소리를 들을 수 있어요</li>
             <li>• <strong>음성 안내</strong>: 정답/오답 시 음성 피드백을 들을 수 있어요</li>
             <li>• <strong>색상 모드</strong>: 색각 특성에 맞게 풍선 색상을 변경해요</li>

@@ -68,20 +68,20 @@ export function ParentLock({ onUnlock }: ParentLockProps) {
   if (!problem) return null;
 
   return (
-    <div className="flex-1 flex flex-col items-center justify-center p-6 bg-gradient-to-b from-background to-primary/10">
+    <div className="flex-1 flex flex-col items-center justify-center p-6">
       <motion.div
         initial={{ scale: 0 }}
         animate={{ scale: 1 }}
-        className="bg-white rounded-3xl p-8 shadow-xl max-w-sm w-full text-center"
+        className="sticker shadow-[var(--shadow-lifted)]! p-8 max-w-sm w-full text-center"
       >
         <div className="text-5xl mb-4">🔒</div>
-        <h1 className="text-xl font-bold text-foreground mb-2">학부모 전용</h1>
-        <p className="text-foreground/60 text-sm mb-6">
+        <h1 className="text-xl text-ink mb-2">학부모 전용</h1>
+        <p className="text-ink-soft text-sm mb-6">
           아래 문제를 풀어서 잠금을 해제하세요
         </p>
 
-        <div className="bg-primary/10 rounded-2xl p-4 mb-4">
-          <p className="text-2xl font-bold text-primary">
+        <div className="chip-sticker p-4 mb-4">
+          <p className="text-2xl font-display tabular-nums text-primary-deep">
             {problem.question} = ?
           </p>
         </div>
@@ -93,8 +93,8 @@ export function ParentLock({ onUnlock }: ParentLockProps) {
             onChange={(e) => setInput(e.target.value)}
             onKeyPress={handleKeyPress}
             placeholder="답을 입력하세요"
-            className={`w-full text-center text-2xl py-4 rounded-xl border-2 outline-none transition-colors
-              ${error ? 'border-error bg-error/10' : 'border-gray-200 focus:border-primary'}
+            className={`w-full text-center text-2xl tabular-nums py-4 rounded-[var(--radius-chip)] border-2 outline-none transition-colors
+              ${error ? 'border-error bg-error/10' : 'border-line focus:border-primary'}
             `}
             autoFocus
           />
@@ -104,7 +104,7 @@ export function ParentLock({ onUnlock }: ParentLockProps) {
           확인
         </Button>
 
-        <p className="text-xs text-foreground/40 mt-4">
+        <p className="text-xs text-ink-faint mt-4">
           이 화면은 아이가 쉽게 접근하지 못하도록
           <br />
           간단한 수학 문제로 보호되고 있어요
