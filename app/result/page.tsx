@@ -36,12 +36,12 @@ const getResultMessage = (score: number): { message: string; emoji: string; subM
   };
 };
 
-const getScoreGrade = (score: number): { grade: string; color: string; bgColor: string } => {
-  if (score >= 91) return { grade: 'S', color: '#FFD700', bgColor: 'from-yellow-400 to-amber-500' };
-  if (score >= 71) return { grade: 'A', color: '#6BCB77', bgColor: 'from-green-400 to-emerald-500' };
-  if (score >= 51) return { grade: 'B', color: '#00D4FF', bgColor: 'from-cyan-400 to-blue-500' };
-  if (score >= 31) return { grade: 'C', color: '#B088F9', bgColor: 'from-purple-400 to-violet-500' };
-  return { grade: 'D', color: '#FF8C8C', bgColor: 'from-orange-400 to-rose-500' };
+const getScoreGrade = (score: number): { grade: string; bg: string } => {
+  if (score >= 91) return { grade: 'S', bg: 'var(--accent)' };
+  if (score >= 71) return { grade: 'A', bg: 'var(--success)' };
+  if (score >= 51) return { grade: 'B', bg: 'var(--secondary)' };
+  if (score >= 31) return { grade: 'C', bg: 'var(--game-memory-match)' };
+  return { grade: 'D', bg: 'var(--error)' };
 };
 
 const GAME_PATH_MAP: Record<string, string> = {
@@ -66,7 +66,7 @@ const GAME_ID_MAP: Record<string, string> = {
 
 // Confetti piece component
 function ConfettiPiece({ delay, x }: { delay: number; x: number }) {
-  const colors = ['#FF6B9D', '#00D4FF', '#FFD93D', '#6BCB77', '#B088F9', '#FF8C8C'];
+  const colors = ['#2DD4BF', '#38BDF8', '#FFB637', '#3ECF8E', '#A78BFA', '#FF6B6B'];
   const color = colors[Math.floor(Math.random() * colors.length)];
 
   return (
@@ -204,7 +204,10 @@ export default function ResultPage() {
   }
 
   const { message, emoji, subMessage } = getResultMessage(currentResult.score);
-  const { grade, bgColor } = getScoreGrade(currentResult.score);
+  const { grade, bg: gradeBg } = getScoreGrade(currentResult.score);
+  const baseGameName = currentResult.gameName.split(' (')[0];
+  const gameId = GAME_ID_MAP[baseGameName] || GAME_ID_MAP[currentResult.gameName] || '';
+  const gameAccent = gameId ? `var(--game-${gameId})` : 'var(--primary)';
 
   const handlePlayAgain = () => {
     const gamePath = GAME_PATH_MAP[currentResult.gameName] || '/';
@@ -221,14 +224,6 @@ export default function ResultPage() {
 
   return (
     <div className="flex-1 flex flex-col items-center justify-center p-6 gap-5 relative overflow-hidden">
-      {/* Background gradient */}
-      <div className="absolute inset-0 bg-gradient-to-b from-background via-primary-light/10 to-secondary-light/10" />
-
-      {/* Decorative circles */}
-      <div className="absolute top-20 left-10 w-32 h-32 rounded-full bg-primary/10 blur-3xl" />
-      <div className="absolute bottom-20 right-10 w-40 h-40 rounded-full bg-secondary/10 blur-3xl" />
-      <div className="absolute top-1/3 right-5 w-24 h-24 rounded-full bg-accent/10 blur-2xl" />
-
       {/* Confetti */}
       {showConfetti && (
         <div className="absolute inset-0 pointer-events-none overflow-hidden">
@@ -244,7 +239,7 @@ export default function ResultPage() {
         <motion.div
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="badge-fun badge-pink"
+          className="chip-sticker flex items-center gap-1.5 px-4 py-1.5 text-sm font-bold text-ink rounded-[var(--radius-pill)]!"
         >
           <span>🎮</span>
           <span>{currentResult.gameName}</span>
@@ -257,28 +252,7 @@ export default function ResultPage() {
           transition={{ type: 'spring', bounce: 0.6, delay: 0.2 }}
           className="relative"
         >
-          <motion.div
-            className="text-8xl"
-            animate={{ y: [0, -10, 0] }}
-            transition={{ duration: 2, repeat: Infinity }}
-          >
-            {emoji}
-          </motion.div>
-          {/* Sparkles around emoji */}
-          <motion.span
-            className="absolute -top-2 -right-2 text-2xl"
-            animate={{ scale: [1, 1.3, 1], rotate: [0, 15, 0] }}
-            transition={{ duration: 1.5, repeat: Infinity }}
-          >
-            ✨
-          </motion.span>
-          <motion.span
-            className="absolute -bottom-1 -left-3 text-xl"
-            animate={{ scale: [1, 1.2, 1] }}
-            transition={{ duration: 1.2, repeat: Infinity, delay: 0.5 }}
-          >
-            ⭐
-          </motion.span>
+          <div className="text-8xl">{emoji}</div>
         </motion.div>
 
         {/* Message */}
@@ -288,8 +262,8 @@ export default function ResultPage() {
           transition={{ delay: 0.4 }}
           className="text-center"
         >
-          <h1 className="text-3xl font-bold text-foreground mb-1">{message}</h1>
-          <p className="text-lg text-text-secondary">{subMessage}</p>
+          <h1 className="text-3xl text-ink mb-1">{message}</h1>
+          <p className="text-lg text-ink-soft">{subMessage}</p>
         </motion.div>
 
         {/* Score Card */}
@@ -299,16 +273,23 @@ export default function ResultPage() {
           transition={{ delay: 0.6, type: 'spring' }}
           className="relative w-full"
         >
-          <div className="bg-white rounded-[2rem] p-6 shadow-xl border-3 border-primary-light/30 flex flex-col items-center gap-3">
-            <span className="text-text-secondary text-sm font-medium">최종 점수</span>
+          <div
+            className="bg-paper-raised p-6 flex flex-col items-center gap-2"
+            style={{
+              border: `2px solid ${gameAccent}`,
+              borderRadius: 'var(--radius-card)',
+              boxShadow: `0 5px 0 color-mix(in srgb, ${gameAccent} 55%, var(--ink))`,
+            }}
+          >
+            <span className="text-ink-soft text-sm font-medium">최종 점수</span>
             <div className="flex items-baseline gap-2">
               <motion.span
-                className="text-6xl font-bold text-gradient-candy"
+                className="font-display text-[44px] leading-tight text-ink tabular-nums"
                 key={displayScore}
               >
                 {displayScore}
               </motion.span>
-              <span className="text-2xl text-text-muted mb-1">점</span>
+              <span className="text-2xl text-ink-soft mb-1">점</span>
             </div>
 
             {/* Grade Badge */}
@@ -316,9 +297,13 @@ export default function ResultPage() {
               initial={{ scale: 0, rotate: -30 }}
               animate={{ scale: 1, rotate: 0 }}
               transition={{ delay: 1.8, type: 'spring', bounce: 0.6 }}
-              className={`absolute -top-5 -right-3 w-16 h-16 rounded-2xl bg-gradient-to-br ${bgColor}
-                         flex items-center justify-center text-3xl font-bold text-white shadow-lg
-                         border-3 border-white`}
+              className="absolute -top-5 -right-3 w-16 h-16 flex items-center justify-center
+                         font-display text-3xl text-white border-2 border-ink"
+              style={{
+                background: gradeBg,
+                borderRadius: 'var(--radius-btn)',
+                boxShadow: 'var(--shadow-sticker)',
+              }}
             >
               {grade}
             </motion.div>
@@ -332,39 +317,23 @@ export default function ResultPage() {
           transition={{ delay: 0.8 }}
           className="grid grid-cols-3 gap-3 w-full"
         >
-          <div className="bg-success-light/30 rounded-2xl p-3 text-center border-2 border-success/30">
-            <motion.div
-              className="text-2xl font-bold text-success"
-              initial={{ scale: 0 }}
-              animate={{ scale: 1 }}
-              transition={{ delay: 1, type: 'spring' }}
-            >
-              {currentResult.correctCount}
-            </motion.div>
-            <div className="text-xs text-text-secondary font-medium">✓ 정답</div>
-          </div>
-          <div className="bg-accent-light/30 rounded-2xl p-3 text-center border-2 border-accent/30">
-            <motion.div
-              className="text-2xl font-bold text-accent-dark"
-              initial={{ scale: 0 }}
-              animate={{ scale: 1 }}
-              transition={{ delay: 1.1, type: 'spring' }}
-            >
-              {currentResult.maxCombo}
-            </motion.div>
-            <div className="text-xs text-text-secondary font-medium">🔥 콤보</div>
-          </div>
-          <div className="bg-secondary-light/30 rounded-2xl p-3 text-center border-2 border-secondary/30">
-            <motion.div
-              className="text-2xl font-bold text-secondary-dark"
-              initial={{ scale: 0 }}
-              animate={{ scale: 1 }}
-              transition={{ delay: 1.2, type: 'spring' }}
-            >
-              {currentResult.timeSpent}s
-            </motion.div>
-            <div className="text-xs text-text-secondary font-medium">⏱️ 시간</div>
-          </div>
+          {[
+            { value: currentResult.correctCount, label: '✓ 정답', delay: 1 },
+            { value: currentResult.maxCombo, label: '🔥 콤보', delay: 1.1 },
+            { value: `${currentResult.timeSpent}s`, label: '⏱️ 시간', delay: 1.2 },
+          ].map((stat) => (
+            <div key={stat.label} className="chip-sticker p-3 text-center">
+              <motion.div
+                className="font-display text-2xl text-ink tabular-nums"
+                initial={{ scale: 0 }}
+                animate={{ scale: 1 }}
+                transition={{ delay: stat.delay, type: 'spring' }}
+              >
+                {stat.value}
+              </motion.div>
+              <div className="text-xs text-ink-soft font-medium">{stat.label}</div>
+            </div>
+          ))}
         </motion.div>
 
         {/* Action Buttons */}
@@ -398,7 +367,7 @@ export default function ResultPage() {
               animate={{ scale: 1, opacity: 1, rotate: 0 }}
               exit={{ scale: 0.5, opacity: 0 }}
               transition={{ type: 'spring', bounce: 0.4 }}
-              className="bg-white rounded-[2rem] p-6 max-w-sm w-full text-center shadow-2xl border-3 border-accent-light"
+              className="sticker border-ink! shadow-[var(--shadow-lifted)]! p-6 max-w-sm w-full text-center"
               onClick={(e) => e.stopPropagation()}
             >
               <motion.div
@@ -408,8 +377,8 @@ export default function ResultPage() {
               >
                 🎊
               </motion.div>
-              <h2 className="text-2xl font-bold text-foreground mb-1">축하해요!</h2>
-              <p className="text-text-secondary mb-4">새 배지를 획득했어요!</p>
+              <h2 className="text-2xl text-ink mb-1">축하해요!</h2>
+              <p className="text-ink-soft mb-4">새 배지를 획득했어요!</p>
 
               <div className="space-y-3">
                 {earnedBadgeDetails.map((badge, index) => badge && (
@@ -418,19 +387,18 @@ export default function ResultPage() {
                     initial={{ x: -30, opacity: 0 }}
                     animate={{ x: 0, opacity: 1 }}
                     transition={{ delay: index * 0.15 }}
-                    className="flex items-center gap-3 bg-gradient-to-r from-primary-light/30 to-accent-light/30
-                               rounded-2xl p-4 border-2 border-primary-light/50"
+                    className="chip-sticker flex items-center gap-3 p-4"
                   >
                     <motion.div
                       className="text-4xl"
                       animate={{ scale: [1, 1.2, 1] }}
-                      transition={{ duration: 1, repeat: Infinity, delay: index * 0.2 }}
+                      transition={{ duration: 1, repeat: 2, delay: index * 0.2 }}
                     >
                       {badge.icon}
                     </motion.div>
                     <div className="text-left">
-                      <div className="font-bold text-foreground">{badge.name}</div>
-                      <div className="text-sm text-text-secondary">{badge.description}</div>
+                      <div className="font-bold text-ink">{badge.name}</div>
+                      <div className="text-sm text-ink-soft">{badge.description}</div>
                     </div>
                   </motion.div>
                 ))}
@@ -462,7 +430,7 @@ export default function ResultPage() {
               animate={{ scale: 1, opacity: 1, rotate: 0 }}
               exit={{ scale: 0.5, opacity: 0 }}
               transition={{ type: 'spring', bounce: 0.4 }}
-              className="bg-white rounded-[2rem] p-6 max-w-sm w-full text-center shadow-2xl border-3 border-yellow-400"
+              className="sticker border-accent! shadow-[var(--shadow-lifted)]! p-6 max-w-sm w-full text-center"
               onClick={(e) => e.stopPropagation()}
             >
               <motion.div
@@ -472,8 +440,8 @@ export default function ResultPage() {
               >
                 🏅
               </motion.div>
-              <h2 className="text-2xl font-bold text-foreground mb-1">도전 과제 달성!</h2>
-              <p className="text-text-secondary mb-4">새로운 도전 과제를 달성했어요!</p>
+              <h2 className="text-2xl text-ink mb-1">도전 과제 달성!</h2>
+              <p className="text-ink-soft mb-4">새로운 도전 과제를 달성했어요!</p>
 
               <div className="space-y-3">
                 {newAchievements.map((achievementId, index) => {
@@ -495,13 +463,13 @@ export default function ResultPage() {
                       <motion.div
                         className="text-4xl"
                         animate={{ scale: [1, 1.2, 1] }}
-                        transition={{ duration: 1, repeat: Infinity, delay: index * 0.2 }}
+                        transition={{ duration: 1, repeat: 2, delay: index * 0.2 }}
                       >
                         {achievement.icon}
                       </motion.div>
                       <div className="text-left flex-1">
-                        <div className="font-bold text-foreground">{achievement.title}</div>
-                        <div className="text-sm text-text-secondary">{achievement.description}</div>
+                        <div className="font-bold text-ink">{achievement.title}</div>
+                        <div className="text-sm text-ink-soft">{achievement.description}</div>
                       </div>
                       <span
                         className="text-xs font-bold px-2 py-1 rounded-full text-white"
