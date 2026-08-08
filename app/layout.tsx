@@ -6,6 +6,7 @@ import "./globals.css";
 import { PWARegister } from "./components/PWARegister";
 import { AccessibilityProvider } from "./components/AccessibilityProvider";
 import { Nav, Footer } from "../components/ui";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "../lib/siteMeta";
 
 // Display font for headings, scores, and buttons. Body text uses
 // Pretendard Variable (self-hosted via the pretendard package above).
@@ -15,14 +16,14 @@ const jua = Jua({
   subsets: ["latin"],
 });
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://kiply.jubrolab.dev";
+const siteUrl = SITE_URL;
 
 export const metadata: Metadata = {
   title: {
-    default: "Kiply - 놀면서 자라는 우리 아이",
-    template: "%s | Kiply",
+    default: SITE_TITLE,
+    template: `%s | ${SITE_NAME}`,
   },
-  description: "6~12세 어린이를 위한 교육용 미니게임 플랫폼. 수학, 언어, 기억력, 집중력을 재미있는 게임으로 키워보세요.",
+  description: SITE_DESCRIPTION,
   keywords: [
     "키플리",
     "Kiply",
@@ -51,13 +52,13 @@ export const metadata: Metadata = {
     type: "website",
     locale: "ko_KR",
     url: siteUrl,
-    siteName: "Kiply",
-    title: "Kiply - 놀면서 자라는 우리 아이",
-    description: "6~12세 어린이를 위한 교육용 미니게임 플랫폼. 수학, 언어, 기억력, 집중력을 재미있는 게임으로 키워보세요.",
+    siteName: SITE_NAME,
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
   },
   twitter: {
     card: "summary_large_image",
-    title: "Kiply - 놀면서 자라는 우리 아이",
+    title: SITE_TITLE,
     description: "6~12세 어린이를 위한 교육용 미니게임 플랫폼",
   },
   robots: {

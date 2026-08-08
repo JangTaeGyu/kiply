@@ -8,3 +8,4 @@ export { ComboBadge } from './ComboBadge';
 export { FloatingScores } from './FloatingScores';
 export { Nav } from './Nav';
 export { Footer } from './Footer';
+export { ShareCard } from './ShareCard';

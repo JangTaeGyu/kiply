@@ -3,7 +3,7 @@
 import { motion } from 'framer-motion';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { GameCard } from '@/components/ui';
+import { GameCard, ShareCard } from '@/components/ui';
 import { ProfileSwitcher } from '@/components/user';
 import { useUserStore } from '@/stores/userStore';
 import { GAMES } from '@/types/game';
@@ -149,12 +149,22 @@ export default function Home() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 0.8 }}
-          className="mt-6 text-center pb-8"
+          className="mt-6 text-center"
         >
           <div className="chip-sticker inline-flex items-center gap-2 px-5 py-3 rounded-[var(--radius-pill)]!">
             <span className="text-xl" aria-hidden="true">🚀</span>
             <span className="font-display text-sm text-ink">더 많은 게임이 곧 추가됩니다!</span>
           </div>
+        </motion.div>
+
+        {/* Share */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.9 }}
+          className="mt-6 pb-8"
+        >
+          <ShareCard />
         </motion.div>
       </div>
     </div>
