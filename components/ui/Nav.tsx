@@ -1,7 +1,6 @@
 'use client';
 
 import Link from 'next/link';
-import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 
 export function Nav() {
@@ -18,12 +17,7 @@ export function Nav() {
         <div className="flex items-center justify-center h-14">
           {/* Logo */}
           <Link href="/" className="flex items-center gap-2 min-h-[44px] px-2">
-            <Image
-              src="/images/mascot.svg"
-              alt="Kiply"
-              width={32}
-              height={32}
-            />
+            <span className="text-[28px] leading-none" aria-hidden="true">🦊</span>
             <span className="font-display text-lg text-primary-deep">Kiply</span>
           </Link>
         </div>

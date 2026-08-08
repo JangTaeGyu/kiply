@@ -1,7 +1,6 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import Image from 'next/image';
 import Link from 'next/link';
 
 export default function AboutPage() {
@@ -13,13 +12,7 @@ export default function AboutPage() {
           animate={{ opacity: 1, y: 0 }}
           className="text-center mb-10"
         >
-          <Image
-            src="/images/mascot.svg"
-            alt="Kiply 마스코트"
-            width={100}
-            height={100}
-            className="mx-auto mb-4"
-          />
+          <div className="text-[80px] leading-none mb-4" role="img" aria-label="Kiply 마스코트">🦊</div>
           <h1 className="text-3xl text-ink mb-2">Kiply 소개</h1>
           <p className="text-ink-soft">놀면서 자라는 우리 아이</p>
         </motion.div>

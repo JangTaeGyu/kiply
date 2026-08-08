@@ -1,7 +1,6 @@
 'use client';
 
 import Link from 'next/link';
-import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 
 const footerLinks = [
@@ -26,13 +25,7 @@ export function Footer() {
         <div className="flex flex-col md:flex-row items-center justify-between gap-4">
           {/* Logo & Copyright */}
           <div className="flex items-center gap-3">
-            <Image
-              src="/images/mascot.svg"
-              alt="Kiply"
-              width={28}
-              height={28}
-              className="opacity-70"
-            />
+            <span className="text-2xl leading-none opacity-70" aria-hidden="true">🦊</span>
             <div className="text-sm text-ink-soft">
               <span className="font-display text-primary-deep">Kiply</span>
               <span className="mx-2">·</span>

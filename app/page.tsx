@@ -2,7 +2,6 @@
 
 import { motion } from 'framer-motion';
 import Link from 'next/link';
-import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { GameCard } from '@/components/ui';
 import { ProfileSwitcher } from '@/components/user';
@@ -81,13 +80,7 @@ export default function Home() {
             {currentProfile ? (
               <span className="text-6xl inline-block">{currentProfile.avatar}</span>
             ) : (
-              <Image
-                src="/images/mascot.svg"
-                alt="Kiply 마스코트"
-                width={80}
-                height={80}
-                className="drop-shadow-lg"
-              />
+              <span className="text-6xl inline-block" role="img" aria-label="Kiply 마스코트">🦊</span>
             )}
           </motion.div>
 
@@ -136,7 +129,7 @@ export default function Home() {
         >
           {/* Section header */}
           <div className="flex items-center gap-3 mb-5 px-1">
-            <Image src="/images/mascot.svg" alt="" width={40} height={40} />
+            <span className="text-4xl leading-none" aria-hidden="true">🦊</span>
             <div>
               <h2 className="text-xl text-ink">게임 선택</h2>
               <p className="text-sm text-ink-soft">어떤 게임을 해볼까요?</p>
