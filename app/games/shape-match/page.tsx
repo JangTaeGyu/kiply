@@ -2,12 +2,25 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useRouter } from 'next/navigation';
 import Image from 'next/image';
-import { GameHeader, Button } from '@/components/ui';
-import { useGameStore } from '@/stores/gameStore';
-import { Difficulty, DIFFICULTIES } from '@/types/game';
-import { useSound } from '@/hooks';
+import {
+  GameHeader,
+  Button,
+  DifficultySelector,
+  ModeSelector,
+  ComboBadge,
+  PowerUpTray,
+  FloatingScores,
+} from '@/components/ui';
+import { Difficulty, GAME_MODES } from '@/types/game';
+import { describeMode } from '@/types/gameMode';
+import { PowerUpId } from '@/types/powerup';
+import { ColorMode } from '@/types/accessibility';
+import { useAccessibilityStore } from '@/stores/accessibilityStore';
+import { useGameSession, usePowerUps, useGameEffects } from '@/hooks';
+
+const GAME_ID = 'shape-match';
+const GAME_NAME = '도형 맞추기';
 
 interface Shape {
   type: 'circle' | 'square' | 'triangle' | 'star' | 'hexagon';
@@ -22,10 +35,10 @@ interface Option {
 
 const SHAPES: Shape['type'][] = ['circle', 'square', 'triangle', 'star', 'hexagon'];
 
-const COLORS = {
-  easy: ['#FF6B6B'], // Red only
-  medium: ['#FF6B6B', '#4ECDC4', '#FFE66D', '#95E1D3', '#F38181'], // Multiple colors
-  hard: ['#FF6B6B', '#4ECDC4', '#FFE66D', '#95E1D3', '#F38181'],
+const PALETTES: Record<ColorMode, string[]> = {
+  default: ['#FF6B6B', '#4ECDC4', '#FFE66D', '#95E1D3', '#F38181'],
+  colorblind: ['#CC3311', '#0077BB', '#EECC66', '#009988', '#EE7733'],
+  highContrast: ['#FF0000', '#0000FF', '#FFFF00', '#00AA00', '#FF00FF'],
 };
 
 const ROTATIONS = {
@@ -55,68 +68,49 @@ const looksIdentical = (type: Shape['type'], a: number, b: number): boolean => {
 const isSameShape = (a: Shape, b: Shape): boolean =>
   a.type === b.type && a.color === b.color && looksIdentical(a.type, a.rotation, b.rotation);
 
-const GAME_DURATION = 60;
-const QUESTIONS_PER_GAME = 15;
+const getRandomItem = <T,>(array: T[]): T => array[Math.floor(Math.random() * array.length)];
 
-const getRandomItem = <T,>(array: T[]): T => {
-  return array[Math.floor(Math.random() * array.length)];
-};
-
-const generateQuestion = (difficulty: Difficulty): { target: Shape; options: Option[] } => {
-  const colors = COLORS[difficulty];
+const generateQuestion = (
+  difficulty: Difficulty,
+  optionCount: number,
+  palette: string[]
+): { target: Shape; options: Option[] } => {
+  // Easy keeps a single colour so only the silhouette matters
+  const colors = difficulty === 'easy' ? [palette[0]] : palette;
   const rotations = ROTATIONS[difficulty];
 
-  // Generate target shape
   const target: Shape = {
     type: getRandomItem(SHAPES),
     color: getRandomItem(colors),
     rotation: getRandomItem(rotations),
   };
 
-  // Generate options (including one correct answer)
-  const options: Option[] = [];
-
-  // Add correct answer
-  options.push({ shape: { ...target }, isCorrect: true });
+  const options: Option[] = [{ shape: { ...target }, isCorrect: true }];
 
   // Rotations that are actually distinguishable from the target's rotation
   const distinctRotations = rotations.filter(
     (r) => !looksIdentical(target.type, r, target.rotation)
   );
 
-  // Add wrong answers. The guard keeps a shape with few variants (a circle in
-  // hard mode has no usable rotation) from spinning forever.
+  // The guard keeps a shape with few variants (a circle in hard mode has no
+  // usable rotation) from spinning forever.
   let guard = 0;
-  while (options.length < 4 && guard < 200) {
+  while (options.length < optionCount && guard < 400) {
     guard++;
     let newShape: Shape;
 
     if (difficulty === 'easy') {
-      // Easy: only shape changes
       newShape = {
         type: getRandomItem(SHAPES.filter((s) => s !== target.type)),
         color: target.color,
         rotation: 0,
       };
     } else if (difficulty === 'medium') {
-      // Medium: shape or color can change
-      const changeType = Math.random() > 0.5;
-      if (changeType) {
-        newShape = {
-          type: getRandomItem(SHAPES.filter((s) => s !== target.type)),
-          color: target.color,
-          rotation: 0,
-        };
-      } else {
-        newShape = {
-          type: target.type,
-          color: getRandomItem(colors.filter((c) => c !== target.color)),
-          rotation: 0,
-        };
-      }
+      newShape = Math.random() > 0.5
+        ? { type: getRandomItem(SHAPES.filter((s) => s !== target.type)), color: target.color, rotation: 0 }
+        : { type: target.type, color: getRandomItem(colors.filter((c) => c !== target.color)), rotation: 0 };
     } else {
-      // Hard: shape, color, or rotation can change. Rotation is only usable when
-      // the target shape actually looks different when turned.
+      // Rotation is only usable when the target shape looks different when turned
       const changeType = distinctRotations.length > 0
         ? Math.floor(Math.random() * 3)
         : Math.floor(Math.random() * 2);
@@ -134,11 +128,7 @@ const generateQuestion = (difficulty: Difficulty): { target: Shape; options: Opt
           rotation: target.rotation,
         };
       } else {
-        newShape = {
-          type: target.type,
-          color: target.color,
-          rotation: getRandomItem(distinctRotations),
-        };
+        newShape = { type: target.type, color: target.color, rotation: getRandomItem(distinctRotations) };
       }
     }
 
@@ -150,14 +140,15 @@ const generateQuestion = (difficulty: Difficulty): { target: Shape; options: Opt
 
   // Deterministic fallback in case the random pass ran out of distinct variants
   for (const type of SHAPES) {
-    if (options.length >= 4) break;
-    const candidate: Shape = { type, color: target.color, rotation: target.rotation };
-    if (!options.some((o) => isSameShape(o.shape, candidate))) {
-      options.push({ shape: candidate, isCorrect: false });
+    for (const color of colors) {
+      if (options.length >= optionCount) break;
+      const candidate: Shape = { type, color, rotation: target.rotation };
+      if (!options.some((o) => isSameShape(o.shape, candidate))) {
+        options.push({ shape: candidate, isCorrect: false });
+      }
     }
   }
 
-  // Shuffle options
   for (let i = options.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [options[i], options[j]] = [options[j], options[i]];
@@ -178,199 +169,173 @@ const ShapeSVG = ({ shape, size = 80 }: { shape: Shape; size?: number }) => {
       case 'triangle':
         return <polygon points="50,10 90,90 10,90" fill={color} />;
       case 'star':
-        return (
-          <polygon
-            points="50,5 61,40 98,40 68,62 79,97 50,75 21,97 32,62 2,40 39,40"
-            fill={color}
-          />
-        );
+        return <polygon points="50,5 61,40 98,40 68,62 79,97 50,75 21,97 32,62 2,40 39,40" fill={color} />;
       case 'hexagon':
-        return (
-          <polygon
-            points="50,5 90,27 90,73 50,95 10,73 10,27"
-            fill={color}
-          />
-        );
+        return <polygon points="50,5 90,27 90,73 50,95 10,73 10,27" fill={color} />;
     }
   };
 
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 100 100"
-      style={{ transform: `rotate(${rotation}deg)` }}
-    >
+    <svg width={size} height={size} viewBox="0 0 100 100" style={{ transform: `rotate(${rotation}deg)` }}>
       {renderShape()}
     </svg>
   );
 };
 
 export default function ShapeMatchGame() {
-  const router = useRouter();
-  const { setResult } = useGameStore();
-  const { playSound } = useSound();
-  const [gameState, setGameState] = useState<'ready' | 'playing' | 'ended'>('ready');
-  const [difficulty, setDifficulty] = useState<Difficulty>('easy');
+  const { settings: a11y } = useAccessibilityStore();
+  const effects = useGameEffects();
+
   const [question, setQuestion] = useState<{ target: Shape; options: Option[] } | null>(null);
-  const [score, setScore] = useState(0);
-  const [combo, setCombo] = useState(0);
-  const [maxCombo, setMaxCombo] = useState(0);
-  const [correctCount, setCorrectCount] = useState(0);
-  const [wrongCount, setWrongCount] = useState(0);
-  const [questionCount, setQuestionCount] = useState(0);
-  const [timeLeft, setTimeLeft] = useState(GAME_DURATION);
   const [feedback, setFeedback] = useState<{ type: 'correct' | 'wrong'; key: number } | null>(null);
-  const startTimeRef = useRef<number>(0);
-  const isAnsweringRef = useRef<boolean>(false);
+  const answeringRef = useRef(false);
+  const advanceTimerRef = useRef<NodeJS.Timeout | null>(null);
+
+  const session = useGameSession({ gameId: GAME_ID, gameName: GAME_NAME });
+  const sessionRef = useRef(session);
+  sessionRef.current = session;
+
+  const palette = PALETTES[a11y.colorMode];
+  const shapeSize = a11y.enlargedTouchArea ? 96 : 80;
 
   const nextQuestion = useCallback(() => {
-    if (questionCount >= QUESTIONS_PER_GAME) {
-      endGame();
-      return;
-    }
-    setQuestion(generateQuestion(difficulty));
-    setQuestionCount((prev) => prev + 1);
-  }, [difficulty, questionCount]);
+    const current = sessionRef.current;
+    // Stage mode ramps the difficulty itself
+    const difficulty: Difficulty = current.isStageMode
+      ? current.stage <= 2 ? 'easy' : current.stage <= 5 ? 'medium' : 'hard'
+      : current.difficulty;
+    // More choices appear once the child is on a run. Easy uses one colour, so
+    // it only has five visually distinct shapes to draw from.
+    const ceiling = difficulty === 'easy' ? 5 : 6;
+    const optionCount = Math.min(ceiling, 4 + Math.max(0, current.dynamicLevel));
 
-  const endGame = useCallback(() => {
-    setGameState('ended');
-    // Clearing all 15 questions is a win; running out of time is not
-    playSound(questionCount >= QUESTIONS_PER_GAME ? 'complete' : 'gameOver');
-    const timeSpent = Math.floor((Date.now() - startTimeRef.current) / 1000);
+    answeringRef.current = false;
+    setQuestion(generateQuestion(difficulty, optionCount, PALETTES[a11y.colorMode]));
+  }, [a11y.colorMode]);
 
-    setResult({
-      gameName: '도형 맞추기',
-      score,
-      maxCombo,
-      correctCount,
-      wrongCount,
-      timeSpent,
-    });
-
-    router.push('/result');
-  }, [score, maxCombo, correctCount, wrongCount, questionCount, setResult, router, playSound]);
+  const powerUps = usePowerUps({
+    gameId: GAME_ID,
+    combo: session.combo,
+    onActivate: (id: PowerUpId) => {
+      if (id === 'double') session.setScoreMultiplier(2);
+      // A free pass on a question the child cannot read — no penalty either way
+      if (id === 'skip') nextQuestion();
+    },
+    onExpire: (id) => {
+      if (id === 'double') session.setScoreMultiplier(1);
+    },
+  });
 
   const startGame = () => {
-    playSound('click');
-    setGameState('playing');
-    setScore(0);
-    setCombo(0);
-    setMaxCombo(0);
-    setCorrectCount(0);
-    setWrongCount(0);
-    setQuestionCount(0);
-    setTimeLeft(GAME_DURATION);
-    startTimeRef.current = Date.now();
-    isAnsweringRef.current = false;
-    setQuestion(generateQuestion(difficulty));
-    setQuestionCount(1);
+    powerUps.reset();
+    session.start();
   };
 
-  // Timer. Keeping `endGame` out of the deps matters: it changes on every score
-  // update, which used to restart the interval and stall the countdown.
   useEffect(() => {
-    if (gameState !== 'playing') return;
-
-    const timer = setInterval(() => {
-      setTimeLeft((prev) => Math.max(0, prev - 1));
-    }, 1000);
-
-    return () => clearInterval(timer);
-  }, [gameState]);
+    if (session.state === 'playing' && !question) nextQuestion();
+  }, [session.state, question, nextQuestion]);
 
   useEffect(() => {
-    if (gameState === 'playing' && timeLeft === 0) {
-      endGame();
-    }
-  }, [timeLeft, gameState, endGame]);
+    if (session.state === 'ready') setQuestion(null);
+  }, [session.state]);
 
-  const handleAnswer = (option: Option) => {
+  useEffect(() => () => {
+    if (advanceTimerRef.current) clearTimeout(advanceTimerRef.current);
+  }, []);
+
+  const handleAnswer = (option: Option, element?: Element | null) => {
     // One answer per question — rapid double taps used to score twice
-    if (isAnsweringRef.current) return;
-    isAnsweringRef.current = true;
+    if (session.state !== 'playing' || answeringRef.current) return;
+    answeringRef.current = true;
 
     if (option.isCorrect) {
-      const newCombo = combo + 1;
-      setCombo(newCombo);
-      setMaxCombo((max) => Math.max(max, newCombo));
-      setCorrectCount((prev) => prev + 1);
-
-      // Score: 10 base + 5 combo bonus for combo >= 3
-      const comboBonus = newCombo >= 3 ? 5 : 0;
-      setScore((prev) => prev + 10 + comboBonus);
+      const earned = session.registerCorrect();
       setFeedback({ type: 'correct', key: Date.now() });
-      playSound('correct');
-      if (newCombo >= 3) {
-        playSound('combo', { comboLevel: newCombo });
+
+      if (element) {
+        const rect = element.getBoundingClientRect();
+        effects.burst(rect.left + rect.width / 2, rect.top + rect.height / 2, option.shape.color);
+        effects.addFloatingScore(earned, rect.left + rect.width / 2 - 12, rect.top);
       }
     } else {
-      setCombo(0);
-      setWrongCount((prev) => prev + 1);
+      session.registerWrong();
       setFeedback({ type: 'wrong', key: Date.now() });
-      playSound('wrong');
+      effects.shake();
     }
 
-    setTimeout(() => {
+    if (advanceTimerRef.current) clearTimeout(advanceTimerRef.current);
+    advanceTimerRef.current = setTimeout(() => {
       setFeedback(null);
-      isAnsweringRef.current = false;
-      if (questionCount < QUESTIONS_PER_GAME) {
-        nextQuestion();
-      } else {
-        endGame();
-      }
+      nextQuestion();
     }, 500);
   };
 
-  if (gameState === 'ready') {
+  // Keyboard play: 1-6 pick an option
+  useEffect(() => {
+    if (!a11y.keyboardEnabled || session.state !== 'playing' || !question) return;
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      const index = parseInt(event.key, 10) - 1;
+      const option = question.options[index];
+      if (option) handleAnswer(option, document.getElementById(`option-${index}`));
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  });
+
+  if (session.state === 'ready') {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center p-6 gap-6">
-        <div className="sticker p-6 w-full max-w-xs flex flex-col items-center gap-3">
-          <motion.div
-            initial={{ scale: 0 }}
-            animate={{ scale: 1 }}
-          >
-            <Image
-              src="/images/games/shape-match.svg"
-              alt="도형 맞추기"
-              width={96}
-              height={96}
+      <div className="flex-1 flex flex-col items-center justify-center p-6 gap-4 overflow-auto">
+        <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }}>
+          <Image src="/images/games/shape-match.svg" alt={GAME_NAME} width={80} height={80} />
+        </motion.div>
+        <h1 className="text-2xl text-ink">{GAME_NAME}</h1>
+        <p className="text-ink-soft text-center text-sm">위에 있는 도형과 똑같은 도형을 찾아요!</p>
+
+        <div className="w-full max-w-xs sticker p-6 space-y-4">
+          <div>
+            <h3 className="text-sm text-ink-soft mb-2 px-1">게임 모드</h3>
+            <ModeSelector
+              selected={session.mode}
+              onSelect={session.setMode}
+              modes={session.supportedModes}
             />
-          </motion.div>
-          <h1 className="text-2xl text-ink">도형 맞추기</h1>
-          <p className="text-ink-soft text-center">
-            위에 있는 도형과 똑같은 도형을 찾아요!
-          </p>
-        </div>
+          </div>
 
-        <div className="w-full max-w-xs space-y-4">
-          <div className="space-y-2">
-            <label className="text-sm font-medium text-ink-soft">난이도</label>
-            <div className="flex gap-2">
-              {(Object.keys(DIFFICULTIES) as Difficulty[]).map((d) => (
-                <button
-                  key={d}
-                  onClick={() => setDifficulty(d)}
-                  style={{ '--g': 'var(--game-shape-match)' } as React.CSSProperties}
-                  className={`press-tile touch-target flex-1 py-3 px-3 text-sm font-medium flex flex-col items-center gap-1
-                    ${difficulty === d ? 'press-tile-selected text-ink' : 'text-ink-soft'}`}
-                >
-                  <div className="flex gap-0.5">
-                    {Array.from({ length: DIFFICULTIES[d].stars }).map((_, i) => (
-                      <span key={i}>⭐</span>
-                    ))}
-                  </div>
-                  <span>{DIFFICULTIES[d].label}</span>
-                </button>
-              ))}
+          {!session.isStageMode && (
+            <div>
+              <h3 className="text-sm text-ink-soft mb-2 px-1">난이도</h3>
+              <DifficultySelector
+                selected={session.difficulty}
+                onSelect={session.setDifficulty}
+                color="var(--game-shape-match)"
+              />
             </div>
-          </div>
+          )}
 
-          <div className="sticker p-4 text-center text-sm text-ink-soft">
-            {difficulty === 'easy' && '기본 도형만 나와요'}
-            {difficulty === 'medium' && '색깔이 추가돼요'}
-            {difficulty === 'hard' && '회전까지 구분해야 해요'}
-          </div>
+          <motion.div
+            key={`${session.mode}-${session.difficulty}`}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="rounded-[var(--radius-btn)] border-2 border-line p-3 text-sm"
+            style={{ background: 'color-mix(in srgb, var(--game-shape-match) 12%, white)' }}
+          >
+            <div className="flex items-center gap-2 mb-1">
+              <span className="text-lg" aria-hidden="true">{GAME_MODES[session.mode].icon}</span>
+              <span className="font-display text-ink">{GAME_MODES[session.mode].label}</span>
+            </div>
+            <p className="text-ink-soft text-xs">{describeMode(GAME_ID, session.mode)}</p>
+            <p className="text-ink-soft text-xs mt-1">
+              {session.isStageMode
+                ? '스테이지가 오를수록 색깔과 회전이 더해져요'
+                : session.difficulty === 'easy'
+                  ? '기본 도형만 나와요'
+                  : session.difficulty === 'medium'
+                    ? '색깔이 추가돼요'
+                    : '회전까지 구분해야 해요'}
+            </p>
+          </motion.div>
 
           <Button onClick={startGame} fullWidth size="lg">
             게임 시작
@@ -382,33 +347,26 @@ export default function ShapeMatchGame() {
 
   return (
     <div className="flex-1 flex flex-col">
-      <GameHeader title="도형 맞추기" score={score} />
+      <GameHeader {...session.headerProps} />
 
-      {/* Stats */}
-      <div className="bg-paper-raised border-b-2 border-line py-2 px-4 flex justify-center gap-6 text-sm">
+      <div className="bg-paper-raised border-b-2 border-line py-2 px-4 flex items-center justify-center gap-6 text-sm min-h-[40px]">
         <div className="text-ink-soft">
-          시간: <span className="font-display tabular-nums text-ink">{timeLeft}초</span>
+          맞힌 개수: <span className="font-display tabular-nums text-success">{session.correctCount}</span>
         </div>
-        <div className="text-ink-soft">
-          문제: <span className="font-display tabular-nums text-success">{questionCount}/{QUESTIONS_PER_GAME}</span>
-        </div>
-        {combo >= 2 && (
-          <motion.div
-            initial={{ scale: 0 }}
-            animate={{ scale: 1 }}
-            className="text-accent font-display"
-          >
-            🔥 {combo} 콤보!
-          </motion.div>
-        )}
+        <ComboBadge combo={session.combo} threshold={2} />
       </div>
 
+      <PowerUpTray held={powerUps.held} active={powerUps.active} onActivate={powerUps.activate} />
+
       {question && (
-        <div className="flex-1 flex flex-col items-center justify-center p-4 gap-8">
-          {/* Target Shape */}
+        <motion.div
+          animate={effects.shakeControls}
+          className="flex-1 flex flex-col items-center justify-center p-4 gap-6"
+        >
+          {/* Target */}
           <motion.div
-            key={questionCount}
-            initial={{ scale: 0, rotate: -180 }}
+            key={session.correctCount + session.wrongCount}
+            initial={effects.reducedMotion ? false : { scale: 0, rotate: -180 }}
             animate={{ scale: 1, rotate: 0 }}
             transition={{ type: 'spring', bounce: 0.4 }}
             className="sticker p-6"
@@ -420,24 +378,39 @@ export default function ShapeMatchGame() {
           </motion.div>
 
           {/* Options */}
-          <div className="grid grid-cols-2 gap-4 w-full max-w-xs">
+          <div
+            className={`grid gap-3 w-full max-w-xs ${
+              question.options.length > 4 ? 'grid-cols-3' : 'grid-cols-2'
+            }`}
+          >
             {question.options.map((option, index) => (
               <motion.button
                 key={index}
-                initial={{ opacity: 0, scale: 0.8 }}
+                id={`option-${index}`}
+                initial={effects.reducedMotion ? false : { opacity: 0, scale: 0.8 }}
                 animate={{ opacity: 1, scale: 1 }}
-                transition={{ delay: index * 0.1 }}
-                onClick={() => handleAnswer(option)}
-                className="chip-sticker p-4 flex items-center justify-center aspect-square touch-target transition-[transform,box-shadow] duration-75 active:translate-y-[3px] active:shadow-[0_1px_0_var(--line)]"
+                transition={{ delay: index * 0.08 }}
+                onClick={(event) => handleAnswer(option, event.currentTarget)}
+                className="chip-sticker p-3 flex items-center justify-center aspect-square touch-target transition-[transform,box-shadow] duration-75 active:translate-y-[3px] active:shadow-[0_1px_0_var(--line)] relative"
+                aria-label={`보기 ${index + 1}`}
               >
-                <ShapeSVG shape={option.shape} size={80} />
+                <ShapeSVG
+                  shape={option.shape}
+                  size={question.options.length > 4 ? shapeSize * 0.75 : shapeSize}
+                />
+                {a11y.keyboardEnabled && (
+                  <span className="absolute top-1 left-1 w-5 h-5 bg-black/60 text-white text-xs font-bold rounded-full flex items-center justify-center">
+                    {index + 1}
+                  </span>
+                )}
               </motion.button>
             ))}
           </div>
-        </div>
+        </motion.div>
       )}
 
-      {/* Feedback */}
+      <FloatingScores scores={effects.floatingScores} />
+
       <AnimatePresence>
         {feedback && (
           <motion.div

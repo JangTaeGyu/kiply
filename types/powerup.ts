@@ -64,7 +64,9 @@ export const POWER_UPS: Record<PowerUpId, PowerUpConfig> = {
     id: 'peek',
     icon: '👀',
     label: '미리보기',
-    description: '카드를 잠깐 보여줘요',
+    // Wording stays generic: memory-match reveals the board, sequence replays
+    // the pattern
+    description: '잠깐 다시 보여줘요',
     color: '#8B5CF6',
     glowColor: 'rgba(139, 92, 246, 0.5)',
     duration: 2,

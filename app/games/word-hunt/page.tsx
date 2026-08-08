@@ -2,12 +2,24 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useRouter } from 'next/navigation';
 import Image from 'next/image';
-import { GameHeader, Button } from '@/components/ui';
-import { Difficulty, DIFFICULTIES } from '@/types/game';
-import { useGameStore } from '@/stores/gameStore';
-import { useSound } from '@/hooks';
+import {
+  GameHeader,
+  Button,
+  DifficultySelector,
+  ModeSelector,
+  ComboBadge,
+  PowerUpTray,
+  FloatingScores,
+} from '@/components/ui';
+import { Difficulty, GAME_MODES } from '@/types/game';
+import { describeMode } from '@/types/gameMode';
+import { PowerUpId } from '@/types/powerup';
+import { useAccessibilityStore } from '@/stores/accessibilityStore';
+import { useGameSession, usePowerUps, useGameEffects, useSound } from '@/hooks';
+
+const GAME_ID = 'word-hunt';
+const GAME_NAME = '단어 퍼즐';
 
 interface WordData {
   word: string;
@@ -59,22 +71,19 @@ const shuffleArray = <T,>(array: T[]): T[] => {
   return shuffled;
 };
 
-// Decoy pools, one per script. The old code keyed the pool off word length, so
-// any Korean word longer than three characters got A/B/C/X/Y/Z decoys mixed in —
-// obvious to spot and confusing to read.
+// Decoy pools, one per script. Keying the pool off word length instead meant any
+// Korean word longer than three characters got A/B/C/X/Y/Z decoys mixed in.
 const KOREAN_DECOYS = ['가', '누', '리', '무', '보', '소', '자', '초', '터', '피', '하', '주'];
 const ENGLISH_DECOYS = ['B', 'C', 'D', 'F', 'G', 'K', 'M', 'P', 'R', 'T', 'V', 'Z'];
 
 const isKorean = (text: string): boolean => /[가-힣]/.test(text);
 
-const generateLetters = (word: string): { letter: string; id: number }[] => {
-  const letters = word.split('').map((letter, index) => ({
-    letter,
-    id: index,
-  }));
+/** `extraDecoys` comes from the dynamic difficulty, so a child on a streak gets
+ *  a busier tile rack without the words themselves getting harder. */
+const generateLetters = (word: string, extraDecoys = 0): { letter: string; id: number }[] => {
+  const letters = word.split('').map((letter, index) => ({ letter, id: index }));
 
-  // Add some decoy letters, never one that already appears in the word
-  const decoyCount = Math.min(3, Math.max(1, Math.floor(word.length / 2)));
+  const decoyCount = Math.min(5, Math.max(1, Math.floor(word.length / 2)) + extraDecoys);
   const wordLetters = new Set(word.split(''));
   const pool = shuffleArray(
     (isKorean(word) ? KOREAN_DECOYS : ENGLISH_DECOYS).filter((d) => !wordLetters.has(d))
@@ -88,135 +97,143 @@ const generateLetters = (word: string): { letter: string; id: number }[] => {
 };
 
 export default function WordHuntGame() {
-  const router = useRouter();
-  const { setResult } = useGameStore();
+  const { settings: a11y } = useAccessibilityStore();
   const { playSound } = useSound();
-  const [gameState, setGameState] = useState<'ready' | 'playing' | 'ended'>('ready');
-  const [difficulty, setDifficulty] = useState<Difficulty>('easy');
-  const [score, setScore] = useState(0);
-  const [round, setRound] = useState(0);
-  const [combo, setCombo] = useState(0);
-  const [maxCombo, setMaxCombo] = useState(0);
-  const [correctCount, setCorrectCount] = useState(0);
-  const [wrongCount, setWrongCount] = useState(0);
+  const effects = useGameEffects();
+
   const [currentWord, setCurrentWord] = useState<WordData | null>(null);
   const [letters, setLetters] = useState<{ letter: string; id: number; used: boolean }[]>([]);
   const [selectedLetters, setSelectedLetters] = useState<{ letter: string; id: number }[]>([]);
   const [feedback, setFeedback] = useState<{ type: 'correct' | 'wrong'; key: number } | null>(null);
-  const [hintsUsed, setHintsUsed] = useState(0);
-  const startTimeRef = useRef<number>(0);
-  // Shuffled queue instead of a "used words" Set — the Set was read from a stale
-  // closure and never received round 1's word, so words repeated within a game.
-  const wordQueueRef = useRef<WordData[]>([]);
-  const isResolvingRef = useRef<boolean>(false);
-  const totalRounds = 5;
+  const [freeHintUsed, setFreeHintUsed] = useState(false);
 
-  const takeNextWord = useCallback((): WordData => {
+  // Shuffled queue instead of a "used words" Set — the Set was read from a stale
+  // closure and never received round one's word, so words repeated in a game.
+  const wordQueueRef = useRef<WordData[]>([]);
+  const isResolvingRef = useRef(false);
+  const advanceTimerRef = useRef<NodeJS.Timeout | null>(null);
+
+  const session = useGameSession({ gameId: GAME_ID, gameName: GAME_NAME });
+  const sessionRef = useRef(session);
+  sessionRef.current = session;
+
+  const tileSize = a11y.enlargedTouchArea ? 'w-14 h-14 text-2xl' : 'w-12 h-12 text-xl';
+
+  const takeNextWord = useCallback((difficulty: Difficulty): WordData => {
     if (wordQueueRef.current.length === 0) {
       wordQueueRef.current = shuffleArray(WORDS[difficulty]);
     }
     return wordQueueRef.current.shift() as WordData;
-  }, [difficulty]);
-
-  const startGame = () => {
-    playSound('click');
-    setGameState('playing');
-    setScore(0);
-    setRound(1);
-    setCombo(0);
-    setMaxCombo(0);
-    setCorrectCount(0);
-    setWrongCount(0);
-    setHintsUsed(0);
-    startTimeRef.current = Date.now();
-    isResolvingRef.current = false;
-    wordQueueRef.current = shuffleArray(WORDS[difficulty]);
-
-    const word = takeNextWord();
-    setCurrentWord(word);
-    setLetters(generateLetters(word.word).map(l => ({ ...l, used: false })));
-    setSelectedLetters([]);
-  };
-
-  const endGame = useCallback(() => {
-    setGameState('ended');
-    // Always reached by finishing all five rounds — there is no losing condition
-    playSound('complete');
-    const timeSpent = Math.floor((Date.now() - startTimeRef.current) / 1000);
-
-    setResult({
-      gameName: '단어 퍼즐',
-      score,
-      maxCombo,
-      correctCount,
-      wrongCount,
-      timeSpent,
-    });
-
-    router.push('/result');
-  }, [score, maxCombo, correctCount, wrongCount, setResult, router, playSound]);
+  }, []);
 
   const nextRound = useCallback(() => {
-    if (round >= totalRounds) {
-      endGame();
-      return;
-    }
+    const current = sessionRef.current;
+    // Stage mode climbs from Korean pictures to English spelling
+    const difficulty: Difficulty = current.isStageMode
+      ? current.stage <= 2 ? 'easy' : current.stage <= 4 ? 'medium' : 'hard'
+      : current.difficulty;
 
-    const word = takeNextWord();
+    const word = takeNextWord(difficulty);
     setCurrentWord(word);
-    setLetters(generateLetters(word.word).map(l => ({ ...l, used: false })));
+    setLetters(
+      generateLetters(word.word, Math.max(0, current.dynamicLevel)).map((l) => ({ ...l, used: false }))
+    );
     setSelectedLetters([]);
-    setRound(prev => prev + 1);
-    // Hints refresh each round — two per game left a stuck child with no way out
-    setHintsUsed(0);
-  }, [round, takeNextWord, endGame]);
+    setFreeHintUsed(false);
+    isResolvingRef.current = false;
+  }, [takeNextWord]);
 
-  const handleLetterClick = (letter: { letter: string; id: number }) => {
-    if (!currentWord || isResolvingRef.current) return;
+  /** Fill in the next letter of the word for the child. */
+  const solveOneLetter = useCallback(() => {
+    if (!currentWord || isResolvingRef.current) return false;
+
+    const nextIndex = selectedLetters.length;
+    if (nextIndex >= currentWord.word.length) return false;
+
+    const target = currentWord.word[nextIndex];
+    const tile = letters.find((l) => l.letter === target && !l.used);
+    if (!tile) return false;
+
+    playSound('pop');
+    setSelectedLetters((prev) => [...prev, { letter: tile.letter, id: tile.id }]);
+    setLetters((prev) => prev.map((l) => (l.id === tile.id ? { ...l, used: true } : l)));
+    return true;
+  }, [currentWord, selectedLetters.length, letters, playSound]);
+
+  const powerUps = usePowerUps({
+    gameId: GAME_ID,
+    combo: session.combo,
+    onActivate: (id: PowerUpId) => {
+      if (id === 'hint') solveOneLetter();
+      // A word the child cannot read should not end the run
+      if (id === 'skip') nextRound();
+    },
+  });
+
+  const startGame = () => {
+    powerUps.reset();
+    wordQueueRef.current = [];
+    session.start();
+  };
+
+  useEffect(() => {
+    if (session.state === 'playing' && !currentWord) nextRound();
+  }, [session.state, currentWord, nextRound]);
+
+  useEffect(() => {
+    if (session.state === 'ready') setCurrentWord(null);
+  }, [session.state]);
+
+  useEffect(() => () => {
+    if (advanceTimerRef.current) clearTimeout(advanceTimerRef.current);
+  }, []);
+
+  const handleLetterClick = (
+    letter: { letter: string; id: number },
+    element?: Element | null
+  ) => {
+    if (session.state !== 'playing' || !currentWord || isResolvingRef.current) return;
 
     const newSelected = [...selectedLetters, letter];
     setSelectedLetters(newSelected);
-    setLetters(prev => prev.map(l => l.id === letter.id ? { ...l, used: true } : l));
+    setLetters((prev) => prev.map((l) => (l.id === letter.id ? { ...l, used: true } : l)));
     playSound('pop');
 
-    const currentInput = newSelected.map(l => l.letter).join('');
+    const currentInput = newSelected.map((l) => l.letter).join('');
 
     if (currentInput === currentWord.word) {
-      // Correct!
       isResolvingRef.current = true;
-      const comboBonus = combo >= 3 ? 5 : 0;
-      setScore(prev => prev + 10 + comboBonus);
-      setCombo(prev => {
-        const newCombo = prev + 1;
-        setMaxCombo(max => Math.max(max, newCombo));
-        if (newCombo >= 3) {
-          playSound('combo', { comboLevel: newCombo });
-        }
-        return newCombo;
-      });
-      setCorrectCount(prev => prev + 1);
+      const earned = session.registerCorrect({ points: 10 + currentWord.word.length * 2 });
       setFeedback({ type: 'correct', key: Date.now() });
-      playSound('correct');
 
-      setTimeout(() => {
+      if (element) {
+        const rect = element.getBoundingClientRect();
+        effects.burst(rect.left + rect.width / 2, rect.top + rect.height / 2, '#4ADE80');
+        effects.addFloatingScore(earned, rect.left + rect.width / 2 - 12, rect.top);
+      }
+
+      if (advanceTimerRef.current) clearTimeout(advanceTimerRef.current);
+      advanceTimerRef.current = setTimeout(() => {
         setFeedback(null);
-        isResolvingRef.current = false;
         nextRound();
       }, 1000);
-    } else if (!currentWord.word.startsWith(currentInput)) {
-      // Wrong letter — the prefix can never grow into the word, so reset.
-      // This is the only failure path (a full-length input that still matches
-      // every prefix is by definition the word itself), which is why the
-      // wrong-answer counter has to live here.
-      isResolvingRef.current = true;
-      setCombo(0);
-      setWrongCount(prev => prev + 1);
-      setFeedback({ type: 'wrong', key: Date.now() });
-      playSound('wrong');
+      return;
+    }
 
-      setTimeout(() => {
+    if (!currentWord.word.startsWith(currentInput)) {
+      // Wrong letter — the prefix can never grow into the word, so reset. This is
+      // the only failure path (a full-length input that still matches every
+      // prefix is by definition the word itself), which is why the wrong-answer
+      // counter has to live here.
+      isResolvingRef.current = true;
+      session.registerWrong();
+      setFeedback({ type: 'wrong', key: Date.now() });
+      effects.shake();
+
+      if (advanceTimerRef.current) clearTimeout(advanceTimerRef.current);
+      advanceTimerRef.current = setTimeout(() => {
         setFeedback(null);
-        setLetters(prev => prev.map(l => ({ ...l, used: false })));
+        setLetters((prev) => prev.map((l) => ({ ...l, used: false })));
         setSelectedLetters([]);
         isResolvingRef.current = false;
       }, 500);
@@ -224,70 +241,69 @@ export default function WordHuntGame() {
   };
 
   const handleUndo = () => {
-    if (selectedLetters.length === 0) return;
+    if (selectedLetters.length === 0 || isResolvingRef.current) return;
 
-    const lastLetter = selectedLetters[selectedLetters.length - 1];
-    setSelectedLetters(prev => prev.slice(0, -1));
-    setLetters(prev => prev.map(l => l.id === lastLetter.id ? { ...l, used: false } : l));
+    const last = selectedLetters[selectedLetters.length - 1];
+    setSelectedLetters((prev) => prev.slice(0, -1));
+    setLetters((prev) => prev.map((l) => (l.id === last.id ? { ...l, used: false } : l)));
   };
 
-  const handleHint = () => {
-    if (!currentWord || hintsUsed >= 2) return;
-
-    const nextIndex = selectedLetters.length;
-    if (nextIndex >= currentWord.word.length) return;
-
-    const nextLetter = currentWord.word[nextIndex];
-    const letterToSelect = letters.find(l => l.letter === nextLetter && !l.used);
-
-    if (letterToSelect) {
-      handleLetterClick(letterToSelect);
-      setHintsUsed(prev => prev + 1);
-    }
+  /** One free hint per word, so a stuck child is never blocked on having a
+   *  combo going. Power-up hints stack on top of it. */
+  const handleFreeHint = () => {
+    if (freeHintUsed) return;
+    if (solveOneLetter()) setFreeHintUsed(true);
   };
 
-  if (gameState === 'ready') {
+  if (session.state === 'ready') {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center p-6 gap-6">
-        <div className="sticker p-6 w-full max-w-xs flex flex-col items-center gap-3">
-          <motion.div
-            initial={{ scale: 0 }}
-            animate={{ scale: 1 }}
-          >
-            <Image
-              src="/images/games/word-hunt.svg"
-              alt="단어 퍼즐"
-              width={96}
-              height={96}
-            />
-          </motion.div>
-          <h1 className="text-2xl text-ink">단어 퍼즐</h1>
-          <p className="text-ink-soft text-center">
-            흩어진 글자를 모아 단어를 완성해요!
-          </p>
-        </div>
+      <div className="flex-1 flex flex-col items-center justify-center p-6 gap-4 overflow-auto">
+        <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }}>
+          <Image src="/images/games/word-hunt.svg" alt={GAME_NAME} width={80} height={80} />
+        </motion.div>
+        <h1 className="text-2xl text-ink">{GAME_NAME}</h1>
+        <p className="text-ink-soft text-center text-sm">흩어진 글자를 모아 단어를 완성해요!</p>
 
-        <div className="w-full max-w-xs space-y-4">
-          <div className="flex gap-2">
-            {(Object.keys(DIFFICULTIES) as Difficulty[]).map((diff) => {
-              const config = DIFFICULTIES[diff];
-              const isSelected = difficulty === diff;
-              return (
-                <button
-                  key={diff}
-                  onClick={() => setDifficulty(diff)}
-                  style={{ '--g': 'var(--game-word-hunt)' } as React.CSSProperties}
-                  className={`press-tile touch-target flex-1 py-2 px-3 text-sm font-medium
-                    ${isSelected ? 'press-tile-selected text-ink' : 'text-ink-soft'}`}
-                >
-                  <div className="flex flex-col items-center gap-0.5">
-                    <span className="text-xs">{'⭐'.repeat(config.stars)}</span>
-                    <span>{config.label}</span>
-                  </div>
-                </button>
-              );
-            })}
+        <div className="w-full max-w-xs sticker p-6 space-y-4">
+          <div>
+            <h3 className="text-sm text-ink-soft mb-2 px-1">게임 모드</h3>
+            <ModeSelector
+              selected={session.mode}
+              onSelect={session.setMode}
+              modes={session.supportedModes}
+            />
           </div>
+
+          {!session.isStageMode && (
+            <div>
+              <h3 className="text-sm text-ink-soft mb-2 px-1">난이도</h3>
+              <DifficultySelector
+                selected={session.difficulty}
+                onSelect={session.setDifficulty}
+                color="var(--game-word-hunt)"
+              />
+            </div>
+          )}
+
+          <motion.div
+            key={session.mode}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="rounded-[var(--radius-btn)] border-2 border-line p-3 text-sm"
+            style={{ background: 'color-mix(in srgb, var(--game-word-hunt) 12%, white)' }}
+          >
+            <div className="flex items-center gap-2 mb-1">
+              <span className="text-lg" aria-hidden="true">{GAME_MODES[session.mode].icon}</span>
+              <span className="font-display text-ink">{GAME_MODES[session.mode].label}</span>
+            </div>
+            <p className="text-ink-soft text-xs">{describeMode(GAME_ID, session.mode)}</p>
+            {session.isStageMode && (
+              <p className="text-ink-soft text-xs mt-1">
+                스테이지가 오를수록 긴 단어와 영어가 나와요
+              </p>
+            )}
+          </motion.div>
+
           <Button onClick={startGame} fullWidth size="lg">
             게임 시작
           </Button>
@@ -298,51 +314,42 @@ export default function WordHuntGame() {
 
   return (
     <div className="flex-1 flex flex-col">
-      <GameHeader title="단어 퍼즐" score={score} />
+      <GameHeader {...session.headerProps} />
 
-      {/* Round Info */}
-      <div className="bg-paper-raised border-b-2 border-line py-2 px-4 flex justify-center gap-6 text-sm">
+      <div className="bg-paper-raised border-b-2 border-line py-2 px-4 flex items-center justify-center gap-6 text-sm min-h-[40px]">
         <div className="text-ink-soft">
-          라운드: <span className="font-display tabular-nums text-ink">{round}/{totalRounds}</span>
+          맞힌 단어: <span className="font-display tabular-nums text-ink">{session.correctCount}</span>
         </div>
-        {combo >= 2 && (
-          <motion.div
-            initial={{ scale: 0 }}
-            animate={{ scale: 1 }}
-            className="text-accent font-display"
-          >
-            🔥 {combo} 콤보!
-          </motion.div>
-        )}
+        <ComboBadge combo={session.combo} threshold={2} />
       </div>
 
-      {/* Game Content */}
-      <div className="flex-1 flex flex-col items-center justify-center p-6 gap-6">
-        {/* Image Hint */}
+      <PowerUpTray held={powerUps.held} active={powerUps.active} onActivate={powerUps.activate} />
+
+      <motion.div
+        animate={effects.shakeControls}
+        className="flex-1 flex flex-col items-center justify-center p-6 gap-5"
+      >
+        {/* Picture clue */}
         <motion.div
           key={currentWord?.word}
-          initial={{ scale: 0 }}
+          initial={effects.reducedMotion ? false : { scale: 0 }}
           animate={{ scale: 1 }}
-          className="text-8xl"
+          className="text-7xl"
         >
           {currentWord?.image}
         </motion.div>
 
-        {/* Text Hint */}
         <p className="text-ink-soft text-sm">힌트: {currentWord?.hint}</p>
 
-        {/* Selected Letters */}
-        <div className="flex gap-2 min-h-[56px] items-center">
+        {/* Answer slots */}
+        <div className="flex flex-wrap justify-center gap-2 min-h-[56px] items-center">
           {currentWord?.word.split('').map((_, index) => (
             <motion.div
               key={index}
               initial={{ scale: 0.8 }}
               animate={{ scale: 1 }}
-              className={`w-12 h-12 rounded-[var(--radius-btn)] flex items-center justify-center text-xl font-display
-                ${selectedLetters[index]
-                  ? 'text-ink'
-                  : 'bg-white border-2 border-dashed border-line'
-                }`}
+              className={`${tileSize} rounded-[var(--radius-btn)] flex items-center justify-center font-display
+                ${selectedLetters[index] ? 'text-ink' : 'bg-white border-2 border-dashed border-line'}`}
               style={
                 selectedLetters[index]
                   ? {
@@ -358,14 +365,14 @@ export default function WordHuntGame() {
           ))}
         </div>
 
-        {/* Available Letters */}
+        {/* Letter rack */}
         <div className="flex flex-wrap justify-center gap-2 max-w-xs">
           {letters.map((item) => (
             <button
               key={item.id}
-              onClick={() => !item.used && handleLetterClick(item)}
+              onClick={(event) => !item.used && handleLetterClick(item, event.currentTarget)}
               disabled={item.used}
-              className={`w-12 h-12 rounded-[var(--radius-btn)] flex items-center justify-center text-xl font-display
+              className={`${tileSize} rounded-[var(--radius-btn)] flex items-center justify-center font-display
                 transition-all touch-target border-2
                 ${item.used
                   ? 'bg-paper text-ink-faint border-line translate-y-[3px] shadow-[0_1px_0_var(--line)]'
@@ -377,26 +384,18 @@ export default function WordHuntGame() {
           ))}
         </div>
 
-        {/* Action Buttons */}
-        <div className="flex gap-3 mt-4">
-          <Button
-            variant="ghost"
-            onClick={handleUndo}
-            disabled={selectedLetters.length === 0}
-          >
+        <div className="flex gap-3">
+          <Button variant="ghost" onClick={handleUndo} disabled={selectedLetters.length === 0}>
             ↩️ 되돌리기
           </Button>
-          <Button
-            variant="accent"
-            onClick={handleHint}
-            disabled={hintsUsed >= 2}
-          >
-            💡 힌트 ({2 - hintsUsed})
+          <Button variant="accent" onClick={handleFreeHint} disabled={freeHintUsed}>
+            💡 힌트
           </Button>
         </div>
-      </div>
+      </motion.div>
 
-      {/* Feedback */}
+      <FloatingScores scores={effects.floatingScores} />
+
       <AnimatePresence>
         {feedback && (
           <motion.div
