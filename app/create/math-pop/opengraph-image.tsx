@@ -1,10 +1,12 @@
-import { gameOgAlt, gameOgImage, OG_CONTENT_TYPE, OG_SIZE } from '@/lib/gameMetadata';
+import { gameOgImage } from '@/lib/gameMetadata';
+import { creativeImageMetadata } from '../creativeMeta';
 
-export const alt = gameOgAlt('math-pop', 'create');
-export const size = OG_SIZE;
-export const contentType = OG_CONTENT_TYPE;
+// No image metadata without the release flag (creativeImageMetadata), and
+// the image answers 404 then, like the page
+export function generateImageMetadata() {
+  return creativeImageMetadata('math-pop');
+}
 
-// 404 without the release flag, like the page
 export default function Image() {
   return gameOgImage('math-pop', 'create');
 }

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { CREATIVE_MODE_RELEASED } from '@/lib/creativeFlag';
+import { gameOgAlt, OG_CONTENT_TYPE, OG_SIZE } from '@/lib/gameMetadata';
 import { CREATIVE_GAMES, CreativeGameId } from '@/types/creative';
 
 /**
@@ -36,4 +37,15 @@ export function creativeMetadata(gameId: CreativeGameId): Metadata {
       description,
     },
   };
+}
+
+/**
+ * Image metadata of a route's share card (generateImageMetadata of
+ * app/create/<id>/opengraph-image.tsx and twitter-image.tsx). Without the
+ * release flag there is none, so the route's 404 names no creative image URL,
+ * not even in its RSC payload; the image itself answers 404 too.
+ */
+export function creativeImageMetadata(gameId: CreativeGameId) {
+  if (!CREATIVE_MODE_RELEASED) return [];
+  return [{ id: 'card', alt: gameOgAlt(gameId, 'create'), size: OG_SIZE, contentType: OG_CONTENT_TYPE }];
 }
