@@ -11,7 +11,7 @@ import { useReportStore } from '@/stores/reportStore';
 import { useUserStore } from '@/stores/userStore';
 import { useAchievementStore } from '@/stores/achievementStore';
 import { BADGES } from '@/types/badge';
-import { ACHIEVEMENTS, getAchievement, RARITY_COLORS, AchievementId } from '@/types/achievement';
+import { getAchievement, RARITY_COLORS, AchievementId } from '@/types/achievement';
 
 const getResultMessage = (score: number): { message: string; emoji: string; subMessage: string } => {
   if (score >= 91) return {
@@ -64,6 +64,10 @@ const GAME_ID_MAP: Record<string, string> = {
   '도형 맞추기': 'shape-match',
 };
 
+// Games send their name with a mode suffix, e.g. "숫자 팡팡 (클래식)"; the maps
+// above are keyed by the bare name.
+const getBaseGameName = (gameName: string) => gameName.split(' (')[0];
+
 // Confetti piece component
 function ConfettiPiece({ delay, x }: { delay: number; x: number }) {
   const colors = ['#2DD4BF', '#38BDF8', '#FFB637', '#3ECF8E', '#A78BFA', '#FF6B6B'];
@@ -94,7 +98,9 @@ function ConfettiPiece({ delay, x }: { delay: number; x: number }) {
 
 export default function ResultPage() {
   const router = useRouter();
-  const { currentResult, clearResult } = useGameStore();
+  const currentResult = useGameStore((s) => s.currentResult);
+  const clearResult = useGameStore((s) => s.clearResult);
+  const claimSave = useGameStore((s) => s.claimSave);
   const { addGameResult } = usePlayerStore();
   const { addEntry } = useLeaderboardStore();
   const { addHistoryEntry } = useReportStore();
@@ -106,10 +112,9 @@ export default function ResultPage() {
   const [showBadgeModal, setShowBadgeModal] = useState(false);
   const [showAchievementModal, setShowAchievementModal] = useState(false);
   const [showConfetti, setShowConfetti] = useState(true);
-  // A ref, not state: React runs effects twice in StrictMode, and both passes
-  // read the same render's state, so a `useState` guard let every result be
-  // written to the leaderboard, report and stats twice.
-  const hasSavedRef = useRef(false);
+  // Set by the buttons before they clear the result, so the redirect below
+  // does not fire on the re-render and overtake their own navigation.
+  const isLeavingRef = useRef(false);
 
   // Generate confetti pieces
   const confettiPieces = useMemo(() =>
@@ -119,17 +124,20 @@ export default function ResultPage() {
       x: Math.random() * 100,
     })), []);
 
+  // Nothing to show (direct visit or reload): go home. replace, not push, so
+  // browser back does not return here and bounce home again.
   useEffect(() => {
-    if (!currentResult) {
-      router.push('/');
-      return;
-    }
+    if (!currentResult && !isLeavingRef.current) router.replace('/');
+  }, [currentResult, router]);
 
-    if (hasSavedRef.current) return;
-    hasSavedRef.current = true;
+  // Save the result. The guard lives in gameStore, not in this component:
+  // a ref resets on every mount, so leaving /result and coming back with
+  // browser back used to save the same result again. claimSave also covers
+  // StrictMode's double-invoked effects in development.
+  useEffect(() => {
+    if (!currentResult || !claimSave(currentResult.resultId)) return;
 
-    // Extract base game name (remove mode suffix like "(클래식)")
-    const baseGameName = currentResult.gameName.split(' (')[0];
+    const baseGameName = getBaseGameName(currentResult.gameName);
     const gameId = GAME_ID_MAP[baseGameName] || GAME_ID_MAP[currentResult.gameName] || '';
 
     if (gameId) {
@@ -182,9 +190,19 @@ export default function ResultPage() {
         timeSpent: currentResult.timeSpent,
       });
     }
+    // The modal timeouts above are deliberately not cleared: under StrictMode
+    // the cleanup would cancel them and claimSave stops the re-run from
+    // scheduling them again.
+  }, [currentResult, claimSave, addGameResult, addEntry, addHistoryEntry, getCurrentProfile, checkAndUnlockAchievements, recordPlayDate]);
 
-    // Animate score
-    const targetScore = currentResult.score;
+  // Score count-up and confetti. Kept apart from the save effect so that it
+  // restarts after StrictMode's cleanup instead of being skipped by the save
+  // guard, which left the score stuck at 0 in development.
+  const resultId = currentResult?.resultId;
+  const targetScore = currentResult?.score ?? 0;
+  useEffect(() => {
+    if (!resultId) return;
+
     const duration = 1500;
     const steps = 60;
     const increment = targetScore / steps;
@@ -196,11 +214,13 @@ export default function ResultPage() {
       if (step >= steps) clearInterval(timer);
     }, duration / steps);
 
-    // Hide confetti after animation
-    setTimeout(() => setShowConfetti(false), 4000);
+    const confettiTimer = setTimeout(() => setShowConfetti(false), 4000);
 
-    return () => clearInterval(timer);
-  }, [currentResult, router, addGameResult, addEntry, addHistoryEntry, getCurrentProfile, checkAndUnlockAchievements, recordPlayDate]);
+    return () => {
+      clearInterval(timer);
+      clearTimeout(confettiTimer);
+    };
+  }, [resultId, targetScore]);
 
   if (!currentResult) {
     return null;
@@ -208,19 +228,22 @@ export default function ResultPage() {
 
   const { message, emoji, subMessage } = getResultMessage(currentResult.score);
   const { grade, bg: gradeBg } = getScoreGrade(currentResult.score);
-  const baseGameName = currentResult.gameName.split(' (')[0];
+  const baseGameName = getBaseGameName(currentResult.gameName);
   const gameId = GAME_ID_MAP[baseGameName] || GAME_ID_MAP[currentResult.gameName] || '';
   const gameAccent = gameId ? `var(--game-${gameId})` : 'var(--primary)';
 
-  const handlePlayAgain = () => {
-    const gamePath = GAME_PATH_MAP[currentResult.gameName] || '/';
+  const leaveTo = (path: string) => {
+    isLeavingRef.current = true;
+    router.push(path);
     clearResult();
-    router.push(gamePath);
+  };
+
+  const handlePlayAgain = () => {
+    leaveTo(GAME_PATH_MAP[baseGameName] || '/');
   };
 
   const handleGoHome = () => {
-    clearResult();
-    router.push('/');
+    leaveTo('/');
   };
 
   const earnedBadgeDetails = newBadges.map(id => BADGES.find(b => b.id === id)).filter(Boolean);
