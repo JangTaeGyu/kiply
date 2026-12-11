@@ -2,18 +2,10 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import Image from 'next/image';
-import {
-  GameHeader,
-  Button,
-  DifficultySelector,
-  ModeSelector,
-  ComboBadge,
-  PowerUpTray,
-  FloatingScores,
-} from '@/components/ui';
-import { Difficulty, GAME_MODES } from '@/types/game';
-import { describeMode } from '@/types/gameMode';
+import { GameHeader, PowerUpTray, FloatingScores } from '@/components/ui';
+import { GameReadyScreen, GamePlayArea, QuestionBlock } from '@/components/game';
+import { CheckIcon, CloseIcon } from '@/components/icons';
+import { Difficulty } from '@/types/game';
 import { PowerUpId } from '@/types/powerup';
 import { ColorMode } from '@/types/accessibility';
 import { useAccessibilityStore } from '@/stores/accessibilityStore';
@@ -22,9 +14,12 @@ import { useGameSession, usePowerUps, useGameEffects } from '@/hooks';
 const GAME_ID = 'shape-match';
 const GAME_NAME = '도형 맞추기';
 
+/** Block colors (spec §2.2) a shape can be painted in, as var(--block-*) */
+type ShapeColor = 'red' | 'cobalt' | 'yellow' | 'green' | 'sky' | 'lavender' | 'teal' | 'pink';
+
 interface Shape {
   type: 'circle' | 'square' | 'triangle' | 'star' | 'hexagon';
-  color: string;
+  color: ShapeColor;
   rotation: number;
 }
 
@@ -35,11 +30,26 @@ interface Option {
 
 const SHAPES: Shape['type'][] = ['circle', 'square', 'triangle', 'star', 'hexagon'];
 
-const PALETTES: Record<ColorMode, string[]> = {
-  default: ['#FF6B6B', '#4ECDC4', '#FFE66D', '#95E1D3', '#F38181'],
-  colorblind: ['#CC3311', '#0077BB', '#EECC66', '#009988', '#EE7733'],
-  highContrast: ['#FF0000', '#0000FF', '#FFFF00', '#00AA00', '#FF00FF'],
+/**
+ * Shape colors per color mode, as block tokens so the app's high contrast
+ * mode reaches them too. Easy mode only uses the first one. Closest pair
+ * (ΔE76, Machado 2009 simulation):
+ * - default: 68.6 for normal vision.
+ * - colorblind: red/sky give way to lavender/teal — 36.6 deutan, 34.1 protan
+ *   (the default set is 7.9 red/green for a deuteranope).
+ * - highContrast: 71.5 normal, 26.9 deutan, 24.7 protan; every shape also
+ *   gets an ink outline, since the light fills are ~2:1 on the white tile.
+ */
+const PALETTES: Record<ColorMode, ShapeColor[]> = {
+  default: ['red', 'cobalt', 'yellow', 'green', 'sky'],
+  colorblind: ['cobalt', 'yellow', 'lavender', 'green', 'teal'],
+  highContrast: ['cobalt', 'yellow', 'pink', 'sky', 'green'],
 };
+
+/** A block color as the hex canvas-confetti needs, read from the stylesheet
+ *  so the palette is not repeated here (and high contrast's cobalt applies). */
+const blockHex = (block: ShapeColor): string =>
+  getComputedStyle(document.body).getPropertyValue(`--block-${block}`).trim();
 
 const ROTATIONS = {
   easy: [0],
@@ -73,7 +83,7 @@ const getRandomItem = <T,>(array: T[]): T => array[Math.floor(Math.random() * ar
 const generateQuestion = (
   difficulty: Difficulty,
   optionCount: number,
-  palette: string[]
+  palette: ShapeColor[]
 ): { target: Shape; options: Option[] } => {
   // Easy keeps a single colour so only the silhouette matters
   const colors = difficulty === 'easy' ? [palette[0]] : palette;
@@ -157,26 +167,48 @@ const generateQuestion = (
   return { target, options };
 };
 
-const ShapeSVG = ({ shape, size = 80 }: { shape: Shape; size?: number }) => {
+/** Flat shape in a block color; `outlined` adds an ink edge (high contrast). */
+const ShapeSVG = ({
+  shape,
+  size = 80,
+  outlined = false,
+}: {
+  shape: Shape;
+  size?: number;
+  outlined?: boolean;
+}) => {
   const { type, color, rotation } = shape;
+  // style, not the fill attribute: var() is only reliable in CSS
+  const paint = {
+    style: {
+      fill: `var(--block-${color})`,
+      ...(outlined ? { stroke: 'var(--ink)', strokeWidth: 4, strokeLinejoin: 'round' as const } : {}),
+    },
+  };
 
   const renderShape = () => {
     switch (type) {
       case 'circle':
-        return <circle cx="50" cy="50" r="40" fill={color} />;
+        return <circle cx="50" cy="50" r="40" {...paint} />;
       case 'square':
-        return <rect x="15" y="15" width="70" height="70" fill={color} />;
+        return <rect x="15" y="15" width="70" height="70" {...paint} />;
       case 'triangle':
-        return <polygon points="50,10 90,90 10,90" fill={color} />;
+        return <polygon points="50,10 90,90 10,90" {...paint} />;
       case 'star':
-        return <polygon points="50,5 61,40 98,40 68,62 79,97 50,75 21,97 32,62 2,40 39,40" fill={color} />;
+        return <polygon points="50,5 61,40 98,40 68,62 79,97 50,75 21,97 32,62 2,40 39,40" {...paint} />;
       case 'hexagon':
-        return <polygon points="50,5 90,27 90,73 50,95 10,73 10,27" fill={color} />;
+        return <polygon points="50,5 90,27 90,73 50,95 10,73 10,27" {...paint} />;
     }
   };
 
   return (
-    <svg width={size} height={size} viewBox="0 0 100 100" style={{ transform: `rotate(${rotation}deg)` }}>
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 100 100"
+      aria-hidden="true"
+      style={{ transform: `rotate(${rotation}deg)` }}
+    >
       {renderShape()}
     </svg>
   );
@@ -195,7 +227,6 @@ export default function ShapeMatchGame() {
   const sessionRef = useRef(session);
   sessionRef.current = session;
 
-  const palette = PALETTES[a11y.colorMode];
   const shapeSize = a11y.enlargedTouchArea ? 96 : 80;
 
   const nextQuestion = useCallback(() => {
@@ -254,7 +285,11 @@ export default function ShapeMatchGame() {
 
       if (element) {
         const rect = element.getBoundingClientRect();
-        effects.burst(rect.left + rect.width / 2, rect.top + rect.height / 2, option.shape.color);
+        effects.burst(
+          rect.left + rect.width / 2,
+          rect.top + rect.height / 2,
+          blockHex(option.shape.color)
+        );
         effects.addFloatingScore(earned, rect.left + rect.width / 2 - 12, rect.top);
       }
     } else {
@@ -286,146 +321,124 @@ export default function ShapeMatchGame() {
 
   if (session.state === 'ready') {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center p-6 gap-4 overflow-auto">
-        <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }}>
-          <Image src="/images/games/shape-match.svg" alt={GAME_NAME} width={80} height={80} />
-        </motion.div>
-        <h1 className="text-2xl text-ink">{GAME_NAME}</h1>
-        <p className="text-ink-soft text-center text-sm">위에 있는 도형과 똑같은 도형을 찾아요!</p>
-
-        <div className="w-full max-w-xs sticker p-6 space-y-4">
-          <div>
-            <h3 className="text-sm text-ink-soft mb-2 px-1">게임 모드</h3>
-            <ModeSelector
-              selected={session.mode}
-              onSelect={session.setMode}
-              modes={session.supportedModes}
-            />
-          </div>
-
-          {!session.isStageMode && (
-            <div>
-              <h3 className="text-sm text-ink-soft mb-2 px-1">난이도</h3>
-              <DifficultySelector
-                selected={session.difficulty}
-                onSelect={session.setDifficulty}
-                color="var(--game-shape-match)"
-              />
-            </div>
-          )}
-
-          <motion.div
-            key={`${session.mode}-${session.difficulty}`}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="rounded-[var(--radius-btn)] border-2 border-line p-3 text-sm"
-            style={{ background: 'color-mix(in srgb, var(--game-shape-match) 12%, white)' }}
-          >
-            <div className="flex items-center gap-2 mb-1">
-              <span className="text-lg" aria-hidden="true">{GAME_MODES[session.mode].icon}</span>
-              <span className="font-display text-ink">{GAME_MODES[session.mode].label}</span>
-            </div>
-            <p className="text-ink-soft text-xs">{describeMode(GAME_ID, session.mode)}</p>
-            <p className="text-ink-soft text-xs mt-1">
-              {session.isStageMode
-                ? '스테이지가 오를수록 색깔과 회전이 더해져요'
-                : session.difficulty === 'easy'
-                  ? '기본 도형만 나와요'
-                  : session.difficulty === 'medium'
-                    ? '색깔이 추가돼요'
-                    : '회전까지 구분해야 해요'}
-            </p>
-          </motion.div>
-
-          <Button onClick={startGame} fullWidth size="lg">
-            게임 시작
-          </Button>
-        </div>
-      </div>
+      <GameReadyScreen
+        gameId={GAME_ID}
+        description="위에 있는 도형과 똑같은 도형을 찾아요!"
+        modes={session.supportedModes}
+        mode={session.mode}
+        onModeChange={session.setMode}
+        difficulty={session.isStageMode ? undefined : session.difficulty}
+        onDifficultyChange={session.setDifficulty}
+        modeNote={
+          session.isStageMode
+            ? '스테이지가 오를수록 색깔과 회전이 더해져요'
+            : session.difficulty === 'easy'
+              ? '기본 도형만 나와요'
+              : session.difficulty === 'medium'
+                ? '색깔이 추가돼요'
+                : '회전까지 구분해야 해요'
+        }
+        onStart={startGame}
+      />
     );
   }
 
+  // Ink edge on every shape: the high-contrast color mode's light fills, and
+  // the app's high contrast mode, are both about telling shapes apart at a glance
+  const outlined = a11y.colorMode === 'highContrast' || a11y.highContrast;
+  const optionShapeSize = question && question.options.length > 4 ? shapeSize * 0.75 : shapeSize;
+
   return (
-    <div className="flex-1 flex flex-col">
+    <div className="flex flex-1 flex-col">
       <GameHeader {...session.headerProps} />
 
-      <div className="bg-paper-raised border-b-2 border-line py-2 px-4 flex items-center justify-center gap-6 text-sm min-h-[40px]">
-        <div className="text-ink-soft">
-          맞힌 개수: <span className="font-display tabular-nums text-success">{session.correctCount}</span>
-        </div>
-        <ComboBadge combo={session.combo} threshold={2} />
-      </div>
+      <QuestionBlock
+        label={`이 도형을 찾아요! · 맞힌 개수: ${session.correctCount}`}
+        contentKey={session.correctCount + session.wrongCount}
+        combo={session.combo}
+        comboThreshold={2}
+      >
+        {question && (
+          <div className="flex justify-center">
+            <div className="bg-surface p-3">
+              <ShapeSVG shape={question.target} size={100} outlined={outlined} />
+            </div>
+          </div>
+        )}
+      </QuestionBlock>
+
+      <GamePlayArea gameId={GAME_ID} flash={feedback?.type ?? null}>
+        <motion.div
+          animate={effects.shakeControls}
+          className="flex flex-1 flex-col items-center justify-center gap-4 px-5 pt-6 pb-5"
+        >
+          {/* Correct / wrong mark above the options. The row is always
+              reserved, so the grid never jumps and the mark never covers a
+              tile or the floating score. */}
+          <div aria-hidden="true" className="flex h-16 items-center justify-center">
+            <AnimatePresence>
+              {feedback && (
+                <motion.div
+                  key={feedback.key}
+                  initial={{ scale: 0.5, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  exit={{ scale: 0.5, opacity: 0 }}
+                  className="flex h-16 w-16 items-center justify-center rounded-round bg-ink text-on-dark"
+                >
+                  {feedback.type === 'correct' ? (
+                    <CheckIcon size={36} strokeWidth={3} />
+                  ) : (
+                    <CloseIcon size={36} strokeWidth={3} />
+                  )}
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+
+          {question && (
+            <div
+              className={`grid w-full max-w-xs gap-3 ${
+                question.options.length > 4 ? 'grid-cols-3' : 'grid-cols-2'
+              }`}
+            >
+              {question.options.map((option, index) => (
+                <motion.div
+                  key={index}
+                  initial={effects.reducedMotion ? false : { opacity: 0, scale: 0.8 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ delay: index * 0.08 }}
+                >
+                  <button
+                    type="button"
+                    id={`option-${index}`}
+                    onClick={(event) => handleAnswer(option, event.currentTarget)}
+                    className="press touch-target-lg relative flex aspect-square w-full items-center justify-center bg-surface p-3"
+                    aria-label={`보기 ${index + 1}`}
+                  >
+                    <ShapeSVG shape={option.shape} size={optionShapeSize} outlined={outlined} />
+                    {a11y.keyboardEnabled && (
+                      <div
+                        aria-hidden="true"
+                        className="absolute top-1 left-1 flex h-6 w-6 items-center justify-center rounded-round bg-ink font-display text-sm leading-none text-on-dark"
+                      >
+                        {index + 1}
+                      </div>
+                    )}
+                  </button>
+                </motion.div>
+              ))}
+            </div>
+          )}
+        </motion.div>
+      </GamePlayArea>
+
+      <p role="status" className="sr-only">
+        {feedback ? (feedback.type === 'correct' ? '잘했어요!' : '다시 도전!') : ''}
+      </p>
 
       <PowerUpTray held={powerUps.held} active={powerUps.active} onActivate={powerUps.activate} />
 
-      {question && (
-        <motion.div
-          animate={effects.shakeControls}
-          className="flex-1 flex flex-col items-center justify-center p-4 gap-6"
-        >
-          {/* Target */}
-          <motion.div
-            key={session.correctCount + session.wrongCount}
-            initial={effects.reducedMotion ? false : { scale: 0, rotate: -180 }}
-            animate={{ scale: 1, rotate: 0 }}
-            transition={{ type: 'spring', bounce: 0.4 }}
-            className="sticker p-6"
-          >
-            <p className="text-center text-ink-soft text-sm mb-3">이 도형을 찾아요!</p>
-            <div className="flex justify-center">
-              <ShapeSVG shape={question.target} size={100} />
-            </div>
-          </motion.div>
-
-          {/* Options */}
-          <div
-            className={`grid gap-3 w-full max-w-xs ${
-              question.options.length > 4 ? 'grid-cols-3' : 'grid-cols-2'
-            }`}
-          >
-            {question.options.map((option, index) => (
-              <motion.button
-                key={index}
-                id={`option-${index}`}
-                initial={effects.reducedMotion ? false : { opacity: 0, scale: 0.8 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ delay: index * 0.08 }}
-                onClick={(event) => handleAnswer(option, event.currentTarget)}
-                className="chip-sticker p-3 flex items-center justify-center aspect-square touch-target transition-[transform,box-shadow] duration-75 active:translate-y-[3px] active:shadow-[0_1px_0_var(--line)] relative"
-                aria-label={`보기 ${index + 1}`}
-              >
-                <ShapeSVG
-                  shape={option.shape}
-                  size={question.options.length > 4 ? shapeSize * 0.75 : shapeSize}
-                />
-                {a11y.keyboardEnabled && (
-                  <span className="absolute top-1 left-1 w-5 h-5 bg-black/60 text-white text-xs font-bold rounded-full flex items-center justify-center">
-                    {index + 1}
-                  </span>
-                )}
-              </motion.button>
-            ))}
-          </div>
-        </motion.div>
-      )}
-
       <FloatingScores scores={effects.floatingScores} />
-
-      <AnimatePresence>
-        {feedback && (
-          <motion.div
-            key={feedback.key}
-            initial={{ scale: 0, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            exit={{ scale: 0, opacity: 0 }}
-            className="fixed inset-0 flex items-center justify-center pointer-events-none z-50"
-          >
-            <div className={`text-6xl ${feedback.type === 'correct' ? 'text-success' : 'text-error'}`}>
-              {feedback.type === 'correct' ? '👍' : '😢'}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
     </div>
   );
 }
