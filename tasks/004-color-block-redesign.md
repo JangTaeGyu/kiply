@@ -375,6 +375,7 @@
 - **아이템 시간 막대가 다시 가득 참**: `usePowerUps`의 `active`에 `startedAt`·`seconds`(표시용)를 실었고, 막대는 남은 비율에서 시작한다. 막대는 `PowerUpTimeBar`(`@/components/ui`)로 `PowerUpTray`와 math-pop `PowerUpBar`가 함께 쓴다.
 - **프로필 대화상자 포커스**: `useModalFocus(panelRef, onClose, fallbackRef?)`(`@/hooks`) — 열 때 `[data-autofocus]` 또는 패널, Tab/Shift+Tab 순환, Escape, 닫을 때 원래 버튼으로(삭제로 버튼이 사라졌으면 `fallbackRef` = 프로필 목록). 결과 화면 `ResultModal`도 같은 훅으로.
 - **320px에서 "아이템" 라벨 겹침**: 보유 3 + 사용 중 1(칸 4개)일 때 400px 미만에서 라벨을 `sr-only`로.
+- **320px 스테이지 띠·아이템 안내**(Phase 5 작업자 제보): `GameHeader` 스테이지 띠에서 "스테이지 N"과 "n/N"은 줄지도 줄바꿈되지도 않고, 진행 칸이 정사각형을 유지한 채 줄어든다(`aspect-square` + `min-w-0`; 320px에서 12칸이 9.3px, 큰 글씨 7.6px). 띠 높이 40은 그대로. `PowerUpTray`는 400px 미만에서 좌우 여백 16·칸 간격 6으로 좁혀 빈 트레이 안내가 세 줄 대신 두 줄(큰 글씨는 세 줄).
 
 ### 13.6 고대비 · 모션 감소 점검
 - **고대비**: 모든 화면·상태(모달, 대화상자, 스위처, 잠금, 각 게임 준비·플레이)를 계산으로 검사(글자 7:1, 외곽선이 배경과 같은 색인지, 잘림). 걸린 것은 이모지 글리프(대비 계산 대상 아님)와 의도된 가로 스크롤 칩뿐.

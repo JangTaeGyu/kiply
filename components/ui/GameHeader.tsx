@@ -164,6 +164,9 @@ export function GameHeader({
         </div>
       </div>
 
+      {/* Stage strip, fixed at 40px (math-pop's field top depends on it). On a
+          narrow phone the label stays on one line and the progress squares
+          shrink, staying square, rather than the label wrapping. */}
       {hasStage && (
         <div className="flex h-10 items-center justify-between gap-3 bg-block-yellow px-4 text-ink">
           {stage !== undefined ? (
@@ -171,7 +174,7 @@ export function GameHeader({
               key={stage}
               initial={{ scale: 1.15 }}
               animate={{ scale: 1 }}
-              className="font-display text-lg leading-none"
+              className="shrink-0 whitespace-nowrap font-display text-lg leading-none"
             >
               스테이지 {stage}
             </motion.div>
@@ -183,17 +186,17 @@ export function GameHeader({
             <div
               role="img"
               aria-label={`이번 스테이지 ${stageProgress.total}문제 중 ${stageProgress.current}문제`}
-              className="flex items-center gap-2"
+              className="flex min-w-0 items-center gap-2"
             >
-              <div className="flex items-center gap-1">
+              <div className="flex min-w-0 items-center gap-1">
                 {Array.from({ length: stageProgress.total }).map((_, i) => (
                   <div
                     key={i}
-                    className={`h-2.5 w-2.5 ${i < stageProgress.current ? 'bg-ink' : 'bg-ground'}`}
+                    className={`aspect-square w-2.5 min-w-0 ${i < stageProgress.current ? 'bg-ink' : 'bg-ground'}`}
                   />
                 ))}
               </div>
-              <div className="font-display text-base leading-none tabular-nums">
+              <div className="shrink-0 font-display text-base leading-none tabular-nums">
                 {stageProgress.current}/{stageProgress.total}
               </div>
             </div>

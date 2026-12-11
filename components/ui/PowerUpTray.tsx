@@ -45,7 +45,9 @@ export function PowerUpTray({ held, active, onActivate, slots = 3 }: PowerUpTray
   const activeConfig = active ? POWER_UPS[active.id] : null;
   // A full tray plus a running one is four 64px slots: 280px of a 320px
   // phone. Below 400px the label then has no room and would run onto the
-  // first slot, so it goes screen-reader only.
+  // first slot, so it goes screen-reader only. Below 400px the tray also
+  // tightens its sides and gaps, so the empty-tray hint takes two lines
+  // instead of three.
   const crowded = filled > slots;
   // Reduced motion: a new slot just appears (Framer would still fade it)
   const reduceMotion = useReducedMotionConfig();
@@ -53,7 +55,7 @@ export function PowerUpTray({ held, active, onActivate, slots = 3 }: PowerUpTray
   return (
     <section
       aria-label="아이템"
-      className="flex min-h-[calc(100px+env(safe-area-inset-bottom))] items-center justify-end gap-2 bg-ground px-5 pb-[env(safe-area-inset-bottom)] text-ink"
+      className="flex min-h-[calc(100px+env(safe-area-inset-bottom))] items-center justify-end gap-2 bg-ground px-5 pb-[env(safe-area-inset-bottom)] text-ink max-[400px]:gap-1.5 max-[400px]:px-4"
     >
       <div className={`min-w-0 flex-1 ${crowded ? 'max-[400px]:sr-only' : ''}`}>
         <div className="font-display text-xl leading-tight">아이템</div>
