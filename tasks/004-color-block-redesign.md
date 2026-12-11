@@ -191,3 +191,54 @@
 - 하드코딩 hex 0건(§2.7 예외 제외), Tailwind 기본 팔레트 유틸 0건, `box-shadow`/`border-radius`(0·999 외)/`gradient` 신규 0건.
 - 터치 타깃 48 이상, 포커스 링 보임, 대비 기준 충족.
 - 커밋 메시지 영어, `feat:`/`fix:`/`style:`/`chore:` 프리픽스(CLAUDE.md).
+
+---
+
+## 11. 구현 노트 — Phase 1
+
+### 토큰 (`app/globals.css`)
+- 역할: `--ground` `--surface` `--ink` `--ink-soft` `--on-dark` `--focus` `--focus-gap`(포커스 링 안쪽 틈 색)
+- 블록: `--block-{cobalt,yellow,pink,orange,sky,lavender,green,teal,blue,red}`
+- 게임: `--game-{math-pop,memory-match,word-hunt,color-touch,mole-math,sequence,shape-match}` (= 블록 토큰 참조)
+- 반경: `--radius-none`(0) `--radius-round`(999px). 레이아웃: `--tabbar-height`(76px) `--app-column-width`(560px)
+- 폰트: `--font-display-stack`(Black Han Sans, `next/font` 변수 `--font-black-han-sans`), `--font-body-stack`(Pretendard)
+- Tailwind 유틸: `bg-/text-` + `ground` `surface` `ink` `ink-soft` `on-dark` `focus` `block-*` `game-*`, `rounded-round`, `font-display`
+- `.high-contrast`: `--ink:#000` `--ink-soft:#1F2A3D` `--block-cobalt:#1E33C4`. 파생 토큰(게임색·포커스·레거시)은 `:root, .high-contrast`에 함께 선언 — body에 붙는 고대비 클래스에서 다시 계산되게.
+- 레거시(Phase 4에서 삭제, 전부 `/* legacy: removed in Phase 4 */`): `--paper` `--paper-raised` `--ink-faint` `--line` `--primary(-light/-deep)` `--secondary(…)` `--accent(…)` `--success(…)` `--error(…)` `--radius-{chip,btn,card,pill}` `--shadow-{sticker,lifted}`(none) `--gradient-candy`(코발트 단색) 와 클래스 `.sticker` `.game-sticker` `.press-tile` `.press-tile-selected` `.chip-sticker` `.btn-press` `.bg-gradient-candy` — 테두리·그림자 없이 평평하게, 모서리 0. `-deep` 계열은 전부 `--ink`.
+
+### 유틸리티
+- `press` — `transform 80ms`, `:active` 2px 내려감, `:disabled`/`[aria-disabled=true]` opacity .45. 모든 탭 가능한 블록에.
+- 포커스 — 전역 `:focus-visible { outline 3px var(--focus); offset 2px; box-shadow 0 0 0 2px var(--focus-gap) }`.
+- `on-dark` — 남색·코발트 면 컨테이너에 붙이면 안쪽 포커스 링이 크림으로 바뀜(TabBar, 어두운 PageHeader는 자동).
+- `app-column` — 폭 100%, 640px 이상에서 560px 가운데.
+- `touch-target`(48) / `touch-target-lg`(64) 유지. 고대비에서 `button`, `[role=button|radio|switch|tab]`, 입력칸, `.press` 등에 2px 검정 외곽선이 자동으로 붙음.
+
+### 컴포넌트
+- **`Button`** (`@/components/ui`): `variant` `'primary'`(남색+크림) `'accent'`(노랑) `'surface'`(흰) `'danger'`(빨강) `'game'`(+`gameId` → `var(--game-<id>)`); 레거시 `secondary`/`ghost`→surface, `candy`→primary, `success`→accent. `size` `'sm'|'md'|'lg'` = 최소 높이 48/56/64, 글자 Black Han Sans 18/22/28. `fullWidth`, `icon?: ReactNode`, 그 밖의 `<button>` 속성 전부(`aria-*`, `disabled`, `onClick`…).
+- **`TabBar`** (`@/components/ui`, 레이아웃이 이미 렌더함 — 페이지에서 쓰지 말 것): props 없음. 홈 `/` · 랭킹 `/leaderboard` · 리포트 `/report` · 나 `/profile`(`/settings`에서도 켜짐, `aria-current="true"`). 현재 페이지는 `aria-current="page"`. `/games/*`·`/result`에서는 안 보임(`lib/appChrome.ts`의 `hidesAppChrome`).
+- **`PageHeader`** (`@/components/ui`): `title: ReactNode`, `subtitle?`, `tone?: 'cobalt'|'ink'|'yellow'|'pink'|'orange'|'sky'|'lavender'|'green'|'teal'|'blue'|'red'`(기본 yellow, cobalt·ink는 크림 글자+`on-dark`), `gameId?`(게임색 띠, tone 무시), `backHref?: string|null`(기본 `/`, null이면 버튼 없음), `onBack?`(있으면 `<button>`), `backLabel?`(기본 '뒤로 가기'), `action?: ReactNode`(오른쪽 위), `decoration?: ReactNode`(글자 뒤 절대 배치, aria-hidden), `className?`. 제목은 `<h1>` `clamp(34px,10vw,44px)`.
+- **`Footer`**: 레이아웃이 렌더, 게임·결과에서 숨김. 앱 셸은 `app/components/AppShell.tsx`(열 폭, 탭바 높이+safe-area만큼 하단 여백).
+- **`GameArt`** (`@/components/art`): `gameId`, `size?`(너비 px, 기본 140, 높이 = 너비×104/140), `className?`, `label?`(주면 `role="img"`, 없으면 aria-hidden), `palette?: 'css'|'hex'`(기본 css = 토큰 색이라 고대비 반영; hex는 CSS 변수 없는 렌더러용 — OG 이미지). `GAME_ART_WIDTH`/`GAME_ART_HEIGHT` 상수.
+- **아이콘** (`@/components/icons`): `HomeIcon` `TrophyIcon` `ChartIcon` `UserIcon` `SettingsIcon` `BackIcon` `ArrowRightIcon` `PauseIcon` `PlayIcon` `HelpIcon` `CheckIcon` `CloseIcon` `ShareIcon` `LinkIcon` `LockIcon` `HeartIcon` `StarIcon` `ClockIcon` `InfinityIcon` `FlagIcon` `SnowflakeIcon` `BombIcon` `EyeIcon` `BulbIcon` `SkipIcon` `DoubleIcon`(×2 글자). 공통 props `IconProps`: `size?`(기본 24), `label?`(주면 `role="img"`+`aria-label`, 없으면 `aria-hidden`), `strokeWidth?`(기본 2.4), 그 밖의 SVG 속성(`className`, `fill="currentColor"`로 채운 하트 등). 색은 `currentColor`.
+- **`ModeIcon`**: `mode: GameMode` + `IconProps`. classic→하트, timeAttack→스톱워치, endless→∞, stage→깃발. 표 `MODE_ICONS`.
+- **`PowerUpIcon`**: `powerUp: PowerUpId | null | undefined`(null이면 렌더 안 함) + `IconProps`. freeze→눈송이, bomb→폭탄, heart→하트, double→×2, peek→눈, hint→전구, skip→건너뛰기. math-pop의 `PowerUpType`도 같은 id라 그대로 넘기면 됨. 표 `POWER_UP_ICONS`.
+
+### 데이터 (`types/game.ts`)
+- `GAMES[].color` = §2.3 hex(OG·캔버스용 리터럴 — 컴포넌트는 `var(--game-<id>)`), `GAMES[].category` = §2.3 분류 라벨.
+- `GAME_MODES[].color` = `var(--block-green|pink|lavender|yellow)`(CSS 값). 기존 필드(`icon` 이모지 포함)는 그대로.
+
+### 모션
+- `AccessibilityProvider`가 `<MotionConfig reducedMotion>`로 감쌈: 앱 설정 켜짐 → `'always'`, 아니면 `'user'`(OS 설정). hydration 전에는 `'user'`.
+
+### 대비 (WCAG, 계산값)
+| 글자 / 바탕 | 기본 | 고대비 |
+|---|---|---|
+| ink / ground · surface | 14.73 · 16.15 | 19.16 · 21.00 |
+| ink-soft / ground · surface | 6.98 · 7.65 | 13.15 · 14.41 |
+| on-dark / ink | 14.73 | 19.16 |
+| block-yellow / ink (현재 탭·점수) | 10.44 | 13.58 |
+| on-dark / block-cobalt | 6.19 | 8.24 |
+| ink / yellow · pink · orange · sky · lavender | 10.44 · 7.59 · 6.88 · 8.12 · 7.55 | 13.58 · 9.87 · 8.95 · 10.56 · 9.82 |
+| ink / green · teal · blue · red | 8.38 · 6.29 · 7.47 · 5.82 | 10.90 · 8.18 · 9.71 · 7.57 |
+
+기본 모드에서 7 미만인 쌍(ink/teal·orange·red)은 명세 §2.2가 허용한 값이고, 고대비에서는 모두 7 이상. ink-soft를 색 블록 위에 쓰면 2.98~4.95로 떨어지므로 금지(§2.1) — 레거시 `.game-sticker`는 그래서 옅은 색(18%)을 유지한다.
