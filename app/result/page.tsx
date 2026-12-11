@@ -17,7 +17,7 @@ import { BADGES } from '@/types/badge';
 import { getAchievement, RARITY_LABELS, Achievement, AchievementId } from '@/types/achievement';
 import { DIFFICULTIES, GAME_MODES } from '@/types/game';
 import { CREATIVE_GAMES, CreativeGameId, CreativeResultDetail, isCreativeGameId } from '@/types/creative';
-import { ArtworkView, CREATIVE_RECORD_BLOCKS, RhythmView, describeArtwork, useProfileArtworks } from '@/components/creative';
+import { ArtworkView, CREATIVE_RECORD_BLOCKS, IdeaLabel, RhythmView, describeArtwork, useProfileArtworks } from '@/components/creative';
 import type { StoredGameResult } from '@/stores/gameStore';
 
 const getResultMessage = (score: number): { message: string; subMessage: string } => {
@@ -444,7 +444,7 @@ function CreativeResultBody({
                 key={`${label}-${i}`}
                 className={`flex h-10 items-center gap-1.5 px-3 text-ink ${flags[i] ? 'bg-block-yellow' : 'bg-surface'}`}
               >
-                <div className="whitespace-nowrap font-display text-xl leading-none tabular-nums">{label}</div>
+                <IdeaLabel label={label} className="whitespace-nowrap font-display text-xl leading-none tabular-nums" />
                 {flags[i] && (
                   <span className="bg-ink px-1 py-px text-2xs font-extrabold leading-tight text-on-dark">새</span>
                 )}

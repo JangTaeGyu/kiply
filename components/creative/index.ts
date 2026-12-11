@@ -3,6 +3,8 @@ export type { CreativeReadyScreenProps, CreativeRecord } from './CreativeReadySc
 export { IdeaHeader } from './IdeaHeader';
 export type { IdeaHeaderProps, IdeaHeaderAction } from './IdeaHeader';
 export { IdeaTray } from './IdeaTray';
+export { IdeaLabel } from './IdeaLabel';
+export { OpGlyph } from './OpGlyph';
 export type { IdeaTrayProps, IdeaTrayItem } from './IdeaTray';
 export { CreativeComingSoon } from './CreativeComingSoon';
 export { CREATIVE_RECORD_BLOCKS } from './recordBlocks';

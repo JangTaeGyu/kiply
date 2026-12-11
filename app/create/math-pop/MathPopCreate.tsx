@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import { GamePlayArea, QuestionBlock, type PlayFlash } from '@/components/game';
-import { CreativeReadyScreen, IdeaHeader, IdeaTray, josa } from '@/components/creative';
+import { CreativeReadyScreen, IdeaHeader, IdeaTray, OpGlyph, josa } from '@/components/creative';
 import { CloseIcon } from '@/components/icons';
 import { useCreativeSession, useGameEffects, useSound } from '@/hooks';
 import { useAccessibilityStore } from '@/stores/accessibilityStore';
@@ -17,7 +17,6 @@ import {
   type MathOp,
 } from '@/types/creative-content/math';
 import { BalloonButton } from '@/app/games/math-pop/Balloon';
-import { OpGlyph } from './OpGlyph';
 import {
   allExpressions,
   evaluate,

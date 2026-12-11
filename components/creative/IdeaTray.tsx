@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, type ReactNode } from 'react';
 import { motion, useReducedMotionConfig } from 'framer-motion';
+import { IdeaLabel } from './IdeaLabel';
 import { josa } from './korean';
 
 /** What the tray needs of an idea (CreativeIdea from useCreativeSession fits). */
@@ -88,7 +89,7 @@ export function IdeaTray({
                 idea.isNew ? 'bg-block-yellow' : 'bg-surface'
               }`}
             >
-              <div className="whitespace-nowrap font-display text-xl leading-none tabular-nums">{idea.label}</div>
+              <IdeaLabel label={idea.label} className="whitespace-nowrap font-display text-xl leading-none tabular-nums" />
               {idea.isNew && (
                 <span className="bg-ink px-1 py-px text-2xs font-extrabold leading-tight text-on-dark">새</span>
               )}
