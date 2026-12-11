@@ -13,10 +13,22 @@ interface ReportState {
   getGameProgress: (gameId: string, profileId?: string) => GameProgress | null;
   getAllGameProgress: (profileId?: string) => GameProgress[];
   getInsights: (profileId?: string) => LearningInsight[];
+  /** Creative rounds (kind: 'creative') of a profile, oldest first. Read-only. */
+  getCreativeHistory: (profileId?: string) => GameHistoryEntry[];
+  /** Creative rounds of the last 7 days — the same days as the weekly chart. */
+  getWeeklyCreativeHistory: (profileId?: string) => GameHistoryEntry[];
   clearHistory: () => void;
   clearProfile: (profileId: string) => void;
   transferProfile: (from: string, to: string) => void;
 }
+
+/**
+ * Classic-game entries: the ones whose score is a game score. Creative rounds
+ * (kind: 'creative') count as plays but their score is an idea count, so the
+ * score views leave them out. Entries saved before creativity mode have no
+ * kind and stay classic.
+ */
+const isScored = (entry: GameHistoryEntry) => entry.kind !== 'creative';
 
 const formatDate = (timestamp: number): string => {
   const date = new Date(timestamp);
@@ -80,7 +92,7 @@ export const useReportStore = create<ReportState>()(
           const activity = activityMap.get(date);
           if (activity) {
             activity.gamesPlayed += 1;
-            activity.totalScore += entry.score;
+            if (isScored(entry)) activity.totalScore += entry.score;
             activity.totalTime += entry.timeSpent;
           }
         });
@@ -91,7 +103,7 @@ export const useReportStore = create<ReportState>()(
       getGameProgress: (gameId, profileId) => {
         const gameHistory = get()
           .getProfileHistory(profileId)
-          .filter((e) => e.gameId === gameId);
+          .filter((e) => e.gameId === gameId && isScored(e));
 
         if (gameHistory.length === 0) return null;
 
@@ -187,7 +199,7 @@ export const useReportStore = create<ReportState>()(
         }
 
         // Suggestions
-        const playedGameIds = new Set(history.map((e) => e.gameId));
+        const playedGameIds = new Set(history.filter(isScored).map((e) => e.gameId));
         const unplayedGames = GAMES.filter((g) => !playedGameIds.has(g.id));
         if (unplayedGames.length > 0 && playedGameIds.size > 0) {
           insights.push({
@@ -214,6 +226,18 @@ export const useReportStore = create<ReportState>()(
         }
 
         return insights.slice(0, 4); // Return max 4 insights
+      },
+
+      getCreativeHistory: (profileId) =>
+        get()
+          .getProfileHistory(profileId)
+          .filter((e) => !isScored(e)),
+
+      getWeeklyCreativeHistory: (profileId) => {
+        const days = new Set(getRecentDays(7));
+        return get()
+          .getCreativeHistory(profileId)
+          .filter((e) => days.has(formatDate(e.date)));
       },
 
       clearHistory: () => {

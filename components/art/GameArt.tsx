@@ -93,6 +93,83 @@ const ART: Record<string, (p: Painter) => ReactNode> = {
   ),
 };
 
+// Creativity-mode art (docs/planning/creative-mode.html §3), drawn on the same
+// 140×104 box. Copied from the home-on board in
+// docs/planning/creative-mode-mockups.html.
+const CREATIVE_ART: Record<string, (p: Painter) => ReactNode> = {
+  'math-pop': (p) => (
+    <g>
+      <circle cx="92" cy="52" r="34" {...p.fill('cream')} />
+      <rect x="22" y="18" width="28" height="28" {...p.fill('ink')} />
+      <rect x="22" y="58" width="28" height="28" {...p.fill('yellow')} />
+    </g>
+  ),
+  'memory-match': (p) => (
+    <g>
+      <rect x="22" y="24" width="40" height="56" transform="rotate(-8 42 52)" {...p.fill('cream')} />
+      <rect x="92" y="24" width="40" height="56" transform="rotate(8 112 52)" {...p.fill('cream')} />
+      <rect x="58" y="48" width="38" height="8" {...p.fill('ink')} />
+      <circle cx="77" cy="52" r="12" {...p.fill('yellow')} />
+    </g>
+  ),
+  'word-hunt': (p) => (
+    <g>
+      <rect x="16" y="40" width="38" height="38" {...p.fill('cream')} />
+      <rect x="58" y="20" width="38" height="38" {...p.fill('ink')} />
+      <rect x="100" y="46" width="38" height="38" {...p.fill('cream')} />
+    </g>
+  ),
+  'color-touch': (p) => (
+    <g>
+      <path d="M40 50l34-34 34 34z" {...p.fill('pink')} />
+      <rect x="46" y="50" width="56" height="44" {...p.fill('yellow')} />
+      <rect x="66" y="66" width="16" height="28" {...p.fill('ink')} />
+      <circle cx="122" cy="22" r="12" {...p.fill('cream')} />
+    </g>
+  ),
+  'mole-math': (p) => (
+    <g>
+      <path d="M60 104a40 40 0 0 1 80 0z" {...p.fill('ink')} />
+      <circle cx="86" cy="70" r="4" {...p.fill('cream')} />
+      <circle cx="114" cy="70" r="4" {...p.fill('cream')} />
+      <rect x="74" y="76" width="52" height="24" {...p.fill('cream')} />
+    </g>
+  ),
+  sequence: (p) => (
+    <g>
+      <rect x="30" y="58" width="16" height="46" {...p.fill('ink')} />
+      <rect x="50" y="34" width="16" height="70" {...p.fill('orange')} />
+      <rect x="70" y="70" width="16" height="34" {...p.fill('cream')} />
+      <rect x="90" y="22" width="16" height="82" {...p.fill('ink')} />
+      <rect x="110" y="48" width="16" height="56" {...p.fill('pink')} />
+    </g>
+  ),
+  'shape-match': (p) => (
+    <g>
+      <path d="M66 30l20-24 20 24z" {...p.fill('yellow')} />
+      <rect x="64" y="30" width="44" height="34" {...p.fill('cream')} />
+      <circle cx="78" cy="46" r="5" {...p.fill('ink')} />
+      <circle cx="94" cy="46" r="5" {...p.fill('ink')} />
+      <rect x="58" y="66" width="56" height="38" {...p.fill('ink')} />
+      <circle cx="128" cy="84" r="9" {...p.fill('pink')} />
+    </g>
+  ),
+};
+
+const CREATIVE_GLYPHS: Partial<Record<string, Glyph[]>> = {
+  'math-pop': [
+    { char: '12', x: 92, y: 64, size: 32, paint: 'ink' },
+    { char: '+', x: 36, y: 41, size: 24, paint: 'cream' },
+    { char: '×', x: 36, y: 81, size: 24, paint: 'ink' },
+  ],
+  'word-hunt': [
+    { char: '나', x: 35, y: 68, size: 26, paint: 'ink' },
+    { char: '무', x: 77, y: 48, size: 26, paint: 'cream' },
+    { char: '가', x: 119, y: 74, size: 26, paint: 'ink' },
+  ],
+  'mole-math': [{ char: '10', x: 100, y: 96, size: 22, paint: 'ink' }],
+};
+
 /** Letters drawn over the shapes, in the display face */
 const GLYPHS: Partial<Record<string, Glyph[]>> = {
   'math-pop': [{ char: '7', x: 86, y: 66, size: 40, paint: 'ink' }],
@@ -112,9 +189,19 @@ const HEX_PAINTER: Painter = {
 
 export const GAME_ART_IDS = Object.keys(ART);
 
+/** Which drawing to use: the game itself, or its creativity-mode version */
+export type GameArtVariant = 'play' | 'create';
+
+// The release flag is compared inline so that flag-off bundles drop the
+// creative art (only /create/* and the creative home draw it, both flag-on only)
+const artFor = (variant: GameArtVariant) =>
+  process.env.NEXT_PUBLIC_CREATIVE_MODE === 'on' && variant === 'create' ? CREATIVE_ART : ART;
+const glyphsFor = (variant: GameArtVariant) =>
+  process.env.NEXT_PUBLIC_CREATIVE_MODE === 'on' && variant === 'create' ? CREATIVE_GLYPHS : GLYPHS;
+
 /** The letters a game's art draws, e.g. to subset a font for it */
-export function gameArtText(gameId: string): string {
-  return (GLYPHS[gameId] ?? []).map((glyph) => glyph.char).join('');
+export function gameArtText(gameId: string, variant: GameArtVariant = 'play'): string {
+  return (glyphsFor(variant)[gameId] ?? []).map((glyph) => glyph.char).join('');
 }
 
 /** Baseline of the display face below the top of a 1em line box (next/og) */
@@ -135,17 +222,26 @@ export interface GameArtProps {
    * set in a font named 'Black Han Sans' that the renderer must load.
    */
   palette?: 'css' | 'hex';
+  /** 'play' (default) draws the game; 'create' draws its creativity-mode version */
+  variant?: GameArtVariant;
 }
 
-export function GameArt({ gameId, size = GAME_ART_WIDTH, className, label, palette = 'css' }: GameArtProps) {
-  const draw = ART[gameId];
+export function GameArt({
+  gameId,
+  size = GAME_ART_WIDTH,
+  className,
+  label,
+  palette = 'css',
+  variant = 'play',
+}: GameArtProps) {
+  const draw = artFor(variant)[gameId];
   if (!draw) return null;
 
   const a11y = label
     ? { role: 'img' as const, 'aria-label': label }
     : { 'aria-hidden': true as const };
   const height = (size * GAME_ART_HEIGHT) / GAME_ART_WIDTH;
-  const glyphs = GLYPHS[gameId] ?? [];
+  const glyphs = glyphsFor(variant)[gameId] ?? [];
 
   if (palette === 'hex') {
     const scale = size / GAME_ART_WIDTH;

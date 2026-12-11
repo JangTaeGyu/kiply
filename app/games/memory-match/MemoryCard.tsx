@@ -14,6 +14,10 @@ interface MemoryCardProps {
   /** App "모션 줄이기": the card swaps sides instead of turning over */
   reducedMotion: boolean;
   onFlip: (element: HTMLButtonElement) => void;
+  /** Picked (creative 나만의 짝꿍): an ink face with a yellow check, aria-pressed. Default: not a toggle. */
+  selected?: boolean;
+  /** Accessible name instead of "<emoji> 카드" (e.g. the picture's Korean name) */
+  label?: string;
 }
 
 const FLIP = { duration: 0.3, ease: 'easeOut' } as const;
@@ -33,8 +37,11 @@ export function MemoryCard({
   disabled,
   reducedMotion,
   onFlip,
+  selected,
+  label: name,
 }: MemoryCardProps) {
-  const label = !faceUp ? '뒤집힌 카드' : matched ? `${emoji} 카드, 맞춤` : `${emoji} 카드`;
+  const picture = name ?? `${emoji} 카드`;
+  const label = !faceUp ? '뒤집힌 카드' : matched ? `${picture}, 맞춤` : picture;
 
   return (
     <button
@@ -42,6 +49,7 @@ export function MemoryCard({
       onClick={(event) => onFlip(event.currentTarget)}
       disabled={disabled}
       aria-label={label}
+      aria-pressed={selected}
       className="relative h-full w-full touch-target transition-transform duration-75 [container-type:size] [perspective:600px] enabled:active:translate-y-[2px] disabled:cursor-default"
     >
       <motion.div
@@ -56,13 +64,20 @@ export function MemoryCard({
           <div className="h-[30cqw] w-[30cqw] rounded-round bg-block-yellow" />
         </div>
 
-        {/* Face: the picture on cream, on green once matched */}
+        {/* Face: the picture on cream, on green once matched, on ink when picked */}
         <div
           className={`absolute inset-0 flex items-center justify-center transition-colors duration-150 [backface-visibility:hidden] [transform:rotateY(180deg)] ${
-            matched ? 'bg-block-green' : 'bg-ground'
+            matched ? 'bg-block-green' : selected ? 'bg-ink' : 'bg-ground'
           }`}
         >
           <div className="text-[56cqw] leading-none">{emoji}</div>
+
+          {/* Picked: a yellow check in the corner, so the state is not color only */}
+          {selected && !matched && !missed && (
+            <div className="absolute right-0 top-0 flex h-[32cqw] min-h-4 w-[32cqw] min-w-4 items-center justify-center bg-block-yellow text-ink">
+              <CheckIcon size="78%" strokeWidth={3.4} />
+            </div>
+          )}
 
           {/* Matched / missed tag in the corner, so the state is not color only */}
           {(matched || missed) && (

@@ -24,6 +24,11 @@ interface MoleHoleProps {
   /** App "모션 줄이기": the mole snaps up and down instead of sliding */
   reducedMotion: boolean;
   onHit: (element: HTMLButtonElement) => void;
+  /**
+   * Toggle-style picking (10 만들기 두더지): the sign turns yellow and the hole
+   * reports aria-pressed. Leave undefined for the classic tap-to-answer game.
+   */
+  selected?: boolean;
 }
 
 // Mole of the home band art (spec §2.3): an ink dome with cream eyes. The
@@ -38,14 +43,16 @@ const POP = { type: 'spring', stiffness: 500, damping: 30 } as const;
  * whole cell is the tap target. Sizes are in container units of the cell,
  * so the field scales to whatever height the play area has.
  */
-export function MoleHole({ mole, moleWidth, frozen, mark, keyHint, reducedMotion, onHit }: MoleHoleProps) {
+export function MoleHole({ mole, moleWidth, frozen, mark, keyHint, reducedMotion, onHit, selected }: MoleHoleProps) {
   // A caught mole stays up under its check mark until the next problem
   const up = mole.isVisible;
   const label = !up
     ? '빈 구멍'
     : mole.isHit
       ? `두더지 ${mole.value}, 정답`
-      : `두더지 ${mole.value}`;
+      : selected
+        ? `두더지 ${mole.value}, 골랐어요`
+        : `두더지 ${mole.value}`;
 
   return (
     <button
@@ -53,6 +60,7 @@ export function MoleHole({ mole, moleWidth, frozen, mark, keyHint, reducedMotion
       id={`mole-${mole.id}`}
       onClick={(event) => onHit(event.currentTarget)}
       aria-label={label}
+      aria-pressed={selected === undefined ? undefined : up && selected}
       className="relative h-full w-full touch-target overflow-hidden transition-transform duration-75 [container-type:size] active:translate-y-[2px]"
       style={
         {
@@ -104,7 +112,9 @@ export function MoleHole({ mole, moleWidth, frozen, mark, keyHint, reducedMotion
               </svg>
               {/* The answer sign: ink on cream, display type */}
               <div
-                className="absolute inset-x-[12%] top-[50%] bottom-[8%] flex items-center justify-center bg-ground font-display leading-none tabular-nums text-ink"
+                className={`absolute inset-x-[12%] top-[50%] bottom-[8%] flex items-center justify-center font-display leading-none tabular-nums text-ink ${
+                  selected ? 'bg-block-yellow' : 'bg-ground'
+                }`}
                 style={{ fontSize: 'calc(var(--m) * 0.42)' }}
               >
                 {mole.value}

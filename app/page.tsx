@@ -1,14 +1,17 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { HeroShapes } from '@/components/home';
 import { UserIcon } from '@/components/icons';
 import { GameCard, ShareCard } from '@/components/ui';
 import { ProfileSwitcher } from '@/components/user';
 import { useActiveProfileId } from '@/lib/profileScope';
 import { useAchievementStore } from '@/stores/achievementStore';
 import { useUserStore } from '@/stores/userStore';
+import { CREATIVE_GAME_IDS } from '@/types/creative';
 import { GAMES } from '@/types/game';
 
 const HANGUL_FIRST = 0xac00;
@@ -38,30 +41,26 @@ function useMounted() {
   return mounted;
 }
 
+/**
+ * Creativity-mode hero and bands, in their own chunk, only in a build with the
+ * release flag. The flag is compared inline (not CREATIVE_MODE_RELEASED from
+ * lib/creativeFlag.ts) at every use on this page: webpack folds the literal
+ * comparison while parsing, so a flag-off build has no CreativeHomeTop chunk
+ * and no creative strings — the home is what it was, and the creative store
+ * is never evaluated or written.
+ */
+const CreativeHomeTop =
+  process.env.NEXT_PUBLIC_CREATIVE_MODE === 'on' ? dynamic(() => import('@/components/home/CreativeHomeTop')) : null;
+
 const AVATAR_BUTTON =
   'press touch-target flex h-12 w-12 items-center justify-center rounded-round bg-ground text-ink';
-
-/** Hero shapes (mockup C-Block). Two pieces so the triangle stays on the bottom edge when the hero grows. */
-function HeroShapes() {
-  return (
-    <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-      <svg width="200" height="160" viewBox="0 0 200 160" className="absolute top-0 right-0">
-        <circle cx="170" cy="80" r="70" className="fill-block-yellow" />
-        <rect x="30" y="20" width="22" height="22" className="fill-block-sky" />
-      </svg>
-      <svg width="80" height="70" viewBox="120 190 80 70" className="absolute right-0 bottom-0">
-        <path d="M120 260l40-70 40 70z" className="fill-block-pink" />
-      </svg>
-    </div>
-  );
-}
 
 export default function Home() {
   const router = useRouter();
   const mounted = useMounted();
   const { profiles, currentProfileId, switchProfile, getCurrentProfile, _hasHydrated } = useUserStore();
-  // Re-render on profile switch: the streak is read for the active profile
-  useActiveProfileId();
+  // Re-render on profile switch: the streak and the creativity toggle are per profile
+  const activeProfileId = useActiveProfileId();
   const playStreak = useAchievementStore((s) => s.getPlayStreak());
 
   // Until mounted, render exactly what the server did: no profile, no streak
@@ -72,47 +71,71 @@ export default function Home() {
 
   const subtitle = `게임 ${GAMES.length}개${streak >= 1 ? ` · ${streak}일째 연속 플레이 중` : ''}`;
 
+  // Wordmark row, title and subtitle. The creative home passes its state in.
+  const heroContent = (creativeOn = false, ideaCount = 0) => (
+    <>
+      <div className="relative z-10 flex min-h-12 items-center justify-between">
+        <div className="font-display text-2xl leading-none">Kiply</div>
+        {hasProfiles ? (
+          <ProfileSwitcher
+            profiles={profiles}
+            currentProfileId={currentProfileId}
+            onSwitch={switchProfile}
+            onManage={() => router.push('/profile')}
+          />
+        ) : (
+          <Link href="/profile" aria-label="프로필 만들기" className={AVATAR_BUTTON}>
+            <UserIcon size={24} strokeWidth={2.6} />
+          </Link>
+        )}
+      </div>
+
+      {/* pr keeps both lines clear of the yellow circle; the name may wrap */}
+      <h1 className="relative mt-7 pr-[72px] text-[clamp(32px,11.3vw,44px)] leading-[1.14] break-keep [overflow-wrap:anywhere]">
+        {currentProfile ? greetingLine(currentProfile.name) : '오늘은'}
+        <br />
+        {process.env.NEXT_PUBLIC_CREATIVE_MODE === 'on' && creativeOn ? (
+          // Kept on one line: at 320px it reaches ~7px into the right padding,
+          // still well clear of the triangle beside it
+          <span className="whitespace-nowrap">뭐 만들어 볼까?</span>
+        ) : (
+          '뭐하고 놀까?'
+        )}
+      </h1>
+      <p className="relative mt-2.5 pr-[72px] text-sm font-extrabold break-keep">
+        {process.env.NEXT_PUBLIC_CREATIVE_MODE === 'on' && creativeOn
+          ? `만들기 놀이 ${CREATIVE_GAME_IDS.length}개${ideaCount > 0 ? ` · 모은 아이디어 ${ideaCount}개` : ''}`
+          : subtitle}
+      </p>
+    </>
+  );
+
   return (
     <div className="flex flex-1 flex-col">
-      {/* Cobalt hero — cream text, cream focus rings (on-dark) */}
-      <header className="on-dark relative flex min-h-[260px] flex-col bg-block-cobalt px-5 pt-5 pb-7 text-on-dark">
-        <HeroShapes />
+      {/* Two slots, hero then bands, so the children keep their places (and
+          ShareCard its useId) whether or not the creative home is built in */}
+      {process.env.NEXT_PUBLIC_CREATIVE_MODE === 'on' && CreativeHomeTop ? (
+        <CreativeHomeTop profileId={activeProfileId} ready={hydrated} renderHero={heroContent} />
+      ) : (
+        /* Cobalt hero — cream text, cream focus rings (on-dark) */
+        <header className="on-dark relative flex min-h-[260px] flex-col bg-block-cobalt px-5 pt-5 pb-7 text-on-dark">
+          <HeroShapes />
+          {heroContent()}
+        </header>
+      )}
 
-        <div className="relative z-10 flex min-h-12 items-center justify-between">
-          <div className="font-display text-2xl leading-none">Kiply</div>
-          {hasProfiles ? (
-            <ProfileSwitcher
-              profiles={profiles}
-              currentProfileId={currentProfileId}
-              onSwitch={switchProfile}
-              onManage={() => router.push('/profile')}
-            />
-          ) : (
-            <Link href="/profile" aria-label="프로필 만들기" className={AVATAR_BUTTON}>
-              <UserIcon size={24} strokeWidth={2.6} />
-            </Link>
-          )}
-        </div>
-
-        {/* pr keeps both lines clear of the yellow circle; the name may wrap */}
-        <h1 className="relative mt-7 pr-[72px] text-[clamp(32px,11.3vw,44px)] leading-[1.14] break-keep [overflow-wrap:anywhere]">
-          {currentProfile ? greetingLine(currentProfile.name) : '오늘은'}
-          <br />
-          뭐하고 놀까?
-        </h1>
-        <p className="relative mt-2.5 pr-[72px] text-sm font-extrabold break-keep">{subtitle}</p>
-      </header>
-
-      {/* One full-width band per game, edge to edge */}
-      <nav aria-label="게임 목록">
-        <ul className="flex flex-col">
-          {GAMES.map((game, index) => (
-            <li key={game.id} className="flex flex-col">
-              <GameCard game={game} index={index} />
-            </li>
-          ))}
-        </ul>
-      </nav>
+      {/* One full-width band per game, edge to edge (the creative home draws its own) */}
+      {process.env.NEXT_PUBLIC_CREATIVE_MODE === 'on' ? null : (
+        <nav aria-label="게임 목록">
+          <ul className="flex flex-col">
+            {GAMES.map((game, index) => (
+              <li key={game.id} className="flex flex-col">
+                <GameCard game={game} index={index} />
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
 
       <ShareCard />
     </div>

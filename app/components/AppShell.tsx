@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import { Footer, TabBar } from '@/components/ui';
-import { hidesAppChrome } from '@/lib/appChrome';
+import { hidesAppChrome, isPlayRoute } from '@/lib/appChrome';
 
 /**
  * Pathname-dependent app chrome (spec §6). The root layout is a server
@@ -19,7 +19,7 @@ import { hidesAppChrome } from '@/lib/appChrome';
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const chromeless = hidesAppChrome(pathname);
-  const isGame = pathname?.startsWith('/games/') ?? false;
+  const isGame = isPlayRoute(pathname);
 
   return (
     <div

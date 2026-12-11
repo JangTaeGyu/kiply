@@ -1,3 +1,5 @@
+import type { CreativeResultDetail } from './creative';
+
 export interface GameResult {
   gameName: string;
   score: number;
@@ -7,6 +9,15 @@ export interface GameResult {
   timeSpent: number;
   difficulty?: Difficulty;
   gameMode?: GameMode;
+  /**
+   * Set by the creativity-mode games (app/create/*). A creative result is
+   * saved differently: no leaderboard entry and no score stats
+   * (docs/planning/creative-mode.html §6). Classic games leave it unset.
+   */
+  kind?: 'creative';
+  /** Game id, set by creative results so the result screen needs no name lookup. */
+  gameId?: string;
+  creative?: CreativeResultDetail;
 }
 
 export interface GameConfig {
