@@ -192,8 +192,12 @@ export const GAME_ART_IDS = Object.keys(ART);
 /** Which drawing to use: the game itself, or its creativity-mode version */
 export type GameArtVariant = 'play' | 'create';
 
-const artFor = (variant: GameArtVariant) => (variant === 'create' ? CREATIVE_ART : ART);
-const glyphsFor = (variant: GameArtVariant) => (variant === 'create' ? CREATIVE_GLYPHS : GLYPHS);
+// The release flag is compared inline so that flag-off bundles drop the
+// creative art (only /create/* and the creative home draw it, both flag-on only)
+const artFor = (variant: GameArtVariant) =>
+  process.env.NEXT_PUBLIC_CREATIVE_MODE === 'on' && variant === 'create' ? CREATIVE_ART : ART;
+const glyphsFor = (variant: GameArtVariant) =>
+  process.env.NEXT_PUBLIC_CREATIVE_MODE === 'on' && variant === 'create' ? CREATIVE_GLYPHS : GLYPHS;
 
 /** The letters a game's art draws, e.g. to subset a font for it */
 export function gameArtText(gameId: string, variant: GameArtVariant = 'play'): string {

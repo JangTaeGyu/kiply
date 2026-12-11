@@ -9,8 +9,17 @@
  * or `NEXT_PUBLIC_CREATIVE_MODE=on npx next dev`). Next.js inlines the value at
  * build time, so the production build on Vercel stays hidden until the
  * variable is set there (or this default flips at release). next.config.ts
- * defines it as 'off' when unset, so this is a build-time constant either way
- * and flag-off bundles lose the creative branches.
+ * defines it as 'off' when unset, so the variable is a build-time constant
+ * either way.
+ *
+ * Client modules shared with classic screens (home, app chrome, result,
+ * profile, report, GameCard, GameArt) compare
+ * `process.env.NEXT_PUBLIC_CREATIVE_MODE === 'on'` inline instead of importing
+ * this constant: webpack folds the literal comparison while parsing and drops
+ * the dead branch with its imports, but an imported constant from a shared
+ * module stays a runtime value, so the creative branches would ship in
+ * flag-off bundles. Server code (the /create pages, metadata, stores) uses
+ * this constant.
  *
  * In flag-off builds the creative store never hydrates (stores/creativeStore.ts)
  * and nothing writes to it, so no `kiply-creative` key appears; code that

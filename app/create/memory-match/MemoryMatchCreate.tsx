@@ -4,7 +4,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { GamePlayArea, QuestionBlock, type PlayFlash } from '@/components/game';
 import { CreativeReadyScreen, IdeaHeader, IdeaTray, josa } from '@/components/creative';
 import { CheckIcon, CloseIcon } from '@/components/icons';
-import { useCreativeSession, useGameEffects, useSound } from '@/hooks';
+import { useGameEffects, useSound } from '@/hooks';
+import { useCreativeSession } from '@/hooks/useCreativeSession';
 import { PAIR_REASON_FAMILIES, type PairCard } from '@/types/creative-content/pairs';
 import { MemoryCard } from '@/app/games/memory-match/MemoryCard';
 import {

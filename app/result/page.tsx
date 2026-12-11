@@ -17,7 +17,13 @@ import { BADGES } from '@/types/badge';
 import { getAchievement, RARITY_LABELS, Achievement, AchievementId } from '@/types/achievement';
 import { DIFFICULTIES, GAME_MODES } from '@/types/game';
 import { CREATIVE_GAMES, CreativeGameId, CreativeResultDetail, isCreativeGameId } from '@/types/creative';
-import { ArtworkView, CREATIVE_RECORD_BLOCKS, IdeaLabel, RhythmView, describeArtwork, useProfileArtworks } from '@/components/creative';
+// The few creative pieces this page draws, imported one by one: the
+// @/components/creative barrel is one concatenated module that would bring
+// every creative screen part into this chunk
+import { ArtworkView, describeArtwork, useProfileArtworks } from '@/components/creative/ArtworkView';
+import { IdeaLabel } from '@/components/creative/IdeaLabel';
+import { CREATIVE_RECORD_BLOCKS } from '@/components/creative/recordBlocks';
+import { RhythmView } from '@/components/creative/RhythmView';
 import type { StoredGameResult } from '@/stores/gameStore';
 
 const getResultMessage = (score: number): { message: string; subMessage: string } => {
@@ -521,8 +527,9 @@ export default function ResultPage() {
 
     // Creativity mode (plan §6): counts as a play and a play day, never as a
     // score — no leaderboard entry, no score stats, and a report entry marked
-    // creative so the report's score views leave it out.
-    if (currentResult.kind === 'creative') {
+    // creative so the report's score views leave it out. The release flag is
+    // compared inline (lib/creativeFlag.ts) so flag-off bundles drop this branch.
+    if (process.env.NEXT_PUBLIC_CREATIVE_MODE === 'on' && currentResult.kind === 'creative') {
       const gameId = currentResult.gameId;
       if (!gameId) return;
 
@@ -686,7 +693,10 @@ export default function ResultPage() {
 
   // Creative results carry their game id (plan §6), no name lookup
   const creativeId =
-    currentResult.kind === 'creative' && currentResult.gameId && isCreativeGameId(currentResult.gameId)
+    process.env.NEXT_PUBLIC_CREATIVE_MODE === 'on' &&
+    currentResult.kind === 'creative' &&
+    currentResult.gameId &&
+    isCreativeGameId(currentResult.gameId)
       ? currentResult.gameId
       : null;
 
@@ -730,7 +740,7 @@ export default function ResultPage() {
         </div>
       )}
 
-      {creativeId ? (
+      {process.env.NEXT_PUBLIC_CREATIVE_MODE === 'on' && creativeId ? (
         <CreativeResultBody
           result={currentResult}
           gameId={creativeId}

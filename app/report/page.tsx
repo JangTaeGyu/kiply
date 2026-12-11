@@ -12,7 +12,6 @@ import {
 import { useReportStore } from '@/stores/reportStore';
 import { useUserStore } from '@/stores/userStore';
 import { useActiveProfileId } from '@/lib/profileScope';
-import { CREATIVE_MODE_RELEASED } from '@/lib/creativeFlag';
 
 /** Yellow circle, pink triangle, sky square — the home hero's shapes */
 function EmptyShapes() {
@@ -62,8 +61,10 @@ export default function ReportPage() {
   const weeklyActivity = getWeeklyActivity(profileId);
   const gameProgress = getAllGameProgress(profileId);
   const insights = getInsights(profileId);
-  // Creativity mode rounds: their own section, and they make the report non-empty
-  const hasCreative = CREATIVE_MODE_RELEASED && getCreativeHistory(profileId).length > 0;
+  // Creativity mode rounds: their own section, and they make the report
+  // non-empty. The release flag inline (lib/creativeFlag.ts) so flag-off
+  // bundles fold it away.
+  const hasCreative = process.env.NEXT_PUBLIC_CREATIVE_MODE === 'on' && getCreativeHistory(profileId).length > 0;
 
   return (
     <div className="flex flex-1 flex-col">
@@ -88,7 +89,7 @@ export default function ReportPage() {
           </section>
         )}
 
-        {hasCreative && <CreativeReportSection profileId={profileId} />}
+        {process.env.NEXT_PUBLIC_CREATIVE_MODE === 'on' && hasCreative && <CreativeReportSection profileId={profileId} />}
 
         {/* Game Progress */}
         {gameProgress.length > 0 && (

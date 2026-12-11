@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useReducedMotionConfig } from 'framer-motion';
 import { useSound } from '@/hooks';
-import { CREATIVE_MODE_RELEASED } from '@/lib/creativeFlag';
 import { useCreativeStore, type CreativeProfile } from '@/stores/creativeStore';
 
 /** Pad notes (useSound's pentatonic) for the toggle chime: rising when on, falling when off */
@@ -42,7 +41,8 @@ export function useCreativeHome(profileId: string, ready: boolean): CreativeHome
   const reduceMotion = useReducedMotionConfig();
   const { playSound } = useSound();
 
-  const on = CREATIVE_MODE_RELEASED && ready && storeHydrated && enabled;
+  // The release flag inline (lib/creativeFlag.ts), so flag-off bundles fold it away
+  const on = process.env.NEXT_PUBLIC_CREATIVE_MODE === 'on' && ready && storeHydrated && enabled;
 
   // What the toggle last set, and for whom. A profile switch forgets it, so
   // switching back to this profile later restores without motion.

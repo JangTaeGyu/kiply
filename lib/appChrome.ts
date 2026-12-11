@@ -1,5 +1,3 @@
-import { CREATIVE_MODE_RELEASED } from './creativeFlag';
-
 /**
  * Play routes: every game page, and the creativity-mode games while the mode
  * is released (docs/planning/creative-mode.html §7). The column is exactly one
@@ -9,7 +7,8 @@ export function isPlayRoute(pathname: string | null): boolean {
   if (!pathname) return false;
   return (
     pathname.startsWith('/games/') ||
-    (CREATIVE_MODE_RELEASED && pathname.startsWith('/create/'))
+    // The release flag inline (lib/creativeFlag.ts), so flag-off bundles fold it away
+    (process.env.NEXT_PUBLIC_CREATIVE_MODE === 'on' && pathname.startsWith('/create/'))
   );
 }
 

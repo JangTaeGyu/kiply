@@ -14,7 +14,8 @@ import {
   type CreativeRecord,
 } from '@/components/creative';
 import { CloseIcon, PauseIcon, PlayIcon } from '@/components/icons';
-import { useCreativeSession, useGameEffects, useSound } from '@/hooks';
+import { useGameEffects, useSound } from '@/hooks';
+import { useCreativeSession } from '@/hooks/useCreativeSession';
 import { useAccessibilityStore } from '@/stores/accessibilityStore';
 import { useCreativeStore } from '@/stores/creativeStore';
 import { useUserStore } from '@/stores/userStore';

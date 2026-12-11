@@ -5,7 +5,8 @@ import { motion } from 'framer-motion';
 import { QuestionBlock, GamePlayArea } from '@/components/game';
 import { CreativeReadyScreen, IdeaHeader, IdeaTray, josa } from '@/components/creative';
 import { CheckIcon, SkipIcon, createIcon } from '@/components/icons';
-import { useCreativeSession, useGameEffects, useSound } from '@/hooks';
+import { useGameEffects, useSound } from '@/hooks';
+import { useCreativeSession } from '@/hooks/useCreativeSession';
 import { useAccessibilityStore } from '@/stores/accessibilityStore';
 import { Difficulty } from '@/types/game';
 import {

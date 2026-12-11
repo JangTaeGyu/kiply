@@ -39,7 +39,12 @@ const BAND_BG: Record<string, string> = {
  */
 export function GameCard({ game, index, variant = 'play' }: GameCardProps) {
   const number = String(index + 1).padStart(2, '0');
-  const creative = variant === 'create' && isCreativeGameId(game.id) ? CREATIVE_GAMES[game.id] : null;
+  // The release flag is compared inline (not CREATIVE_MODE_RELEASED) so that
+  // webpack folds it and flag-off bundles lose the creative catalog
+  const creative =
+    process.env.NEXT_PUBLIC_CREATIVE_MODE === 'on' && variant === 'create' && isCreativeGameId(game.id)
+      ? CREATIVE_GAMES[game.id]
+      : null;
 
   return (
     <Link

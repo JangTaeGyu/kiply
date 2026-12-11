@@ -5,7 +5,7 @@ import { Button } from '@/components/ui';
 import { GamePlayArea, QuestionBlock } from '@/components/game';
 import { GameArt } from '@/components/art';
 import { BackIcon } from '@/components/icons';
-import { useCreativeSession } from '@/hooks';
+import { useCreativeSession } from '@/hooks/useCreativeSession';
 import { CreativeReadyScreen } from './CreativeReadyScreen';
 import { IdeaHeader } from './IdeaHeader';
 import { IdeaTray } from './IdeaTray';

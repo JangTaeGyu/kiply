@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { GamePlayArea, QuestionBlock, type PlayFlash } from '@/components/game';
 import { CreativeReadyScreen, IdeaHeader, IdeaTray, josa } from '@/components/creative';
-import { useCreativeSession, useGameEffects, useSound } from '@/hooks';
+import { useGameEffects, useSound } from '@/hooks';
+import { useCreativeSession } from '@/hooks/useCreativeSession';
 import { useAccessibilityStore } from '@/stores/accessibilityStore';
 import { BalloonSize } from '@/types/accessibility';
 import { Difficulty } from '@/types/game';

@@ -8,7 +8,6 @@ import { HeroShapes } from '@/components/home';
 import { UserIcon } from '@/components/icons';
 import { GameCard, ShareCard } from '@/components/ui';
 import { ProfileSwitcher } from '@/components/user';
-import { CREATIVE_MODE_RELEASED } from '@/lib/creativeFlag';
 import { useActiveProfileId } from '@/lib/profileScope';
 import { useAchievementStore } from '@/stores/achievementStore';
 import { useUserStore } from '@/stores/userStore';
@@ -43,11 +42,15 @@ function useMounted() {
 }
 
 /**
- * Creativity-mode hero and bands, in their own chunk: only a build with the
- * release flag renders (and so loads) it. A flag-off home stays what it was —
- * same JS, and the creative store is never evaluated or written.
+ * Creativity-mode hero and bands, in their own chunk, only in a build with the
+ * release flag. The flag is compared inline (not CREATIVE_MODE_RELEASED from
+ * lib/creativeFlag.ts) at every use on this page: webpack folds the literal
+ * comparison while parsing, so a flag-off build has no CreativeHomeTop chunk
+ * and no creative strings — the home is what it was, and the creative store
+ * is never evaluated or written.
  */
-const CreativeHomeTop = dynamic(() => import('@/components/home/CreativeHomeTop'));
+const CreativeHomeTop =
+  process.env.NEXT_PUBLIC_CREATIVE_MODE === 'on' ? dynamic(() => import('@/components/home/CreativeHomeTop')) : null;
 
 const AVATAR_BUTTON =
   'press touch-target flex h-12 w-12 items-center justify-center rounded-round bg-ground text-ink';
@@ -91,7 +94,7 @@ export default function Home() {
       <h1 className="relative mt-7 pr-[72px] text-[clamp(32px,11.3vw,44px)] leading-[1.14] break-keep [overflow-wrap:anywhere]">
         {currentProfile ? greetingLine(currentProfile.name) : '오늘은'}
         <br />
-        {creativeOn ? (
+        {process.env.NEXT_PUBLIC_CREATIVE_MODE === 'on' && creativeOn ? (
           // Kept on one line: at 320px it reaches ~7px into the right padding,
           // still well clear of the triangle beside it
           <span className="whitespace-nowrap">뭐 만들어 볼까?</span>
@@ -100,7 +103,7 @@ export default function Home() {
         )}
       </h1>
       <p className="relative mt-2.5 pr-[72px] text-sm font-extrabold break-keep">
-        {creativeOn
+        {process.env.NEXT_PUBLIC_CREATIVE_MODE === 'on' && creativeOn
           ? `만들기 놀이 ${CREATIVE_GAME_IDS.length}개${ideaCount > 0 ? ` · 모은 아이디어 ${ideaCount}개` : ''}`
           : subtitle}
       </p>
@@ -111,7 +114,7 @@ export default function Home() {
     <div className="flex flex-1 flex-col">
       {/* Two slots, hero then bands, so the children keep their places (and
           ShareCard its useId) whether or not the creative home is built in */}
-      {CREATIVE_MODE_RELEASED ? (
+      {process.env.NEXT_PUBLIC_CREATIVE_MODE === 'on' && CreativeHomeTop ? (
         <CreativeHomeTop profileId={activeProfileId} ready={hydrated} renderHero={heroContent} />
       ) : (
         /* Cobalt hero — cream text, cream focus rings (on-dark) */
@@ -122,7 +125,7 @@ export default function Home() {
       )}
 
       {/* One full-width band per game, edge to edge (the creative home draws its own) */}
-      {CREATIVE_MODE_RELEASED ? null : (
+      {process.env.NEXT_PUBLIC_CREATIVE_MODE === 'on' ? null : (
         <nav aria-label="게임 목록">
           <ul className="flex flex-col">
             {GAMES.map((game, index) => (

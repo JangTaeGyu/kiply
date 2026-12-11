@@ -14,7 +14,8 @@ import {
   useProfileArtworks,
 } from '@/components/creative';
 import { createIcon } from '@/components/icons';
-import { useCreativeSession, useSound } from '@/hooks';
+import { useSound } from '@/hooks';
+import { useCreativeSession } from '@/hooks/useCreativeSession';
 import { useCreativeStore } from '@/stores/creativeStore';
 import { useActiveProfileId } from '@/lib/profileScope';
 import {
