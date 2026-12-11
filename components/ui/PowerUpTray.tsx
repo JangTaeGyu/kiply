@@ -1,13 +1,16 @@
 'use client';
 
+import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { POWER_UPS, PowerUpId } from '@/types/powerup';
-import { HeldPowerUp } from '@/hooks/usePowerUps';
+import type { ActivePowerUp, HeldPowerUp } from '@/hooks/usePowerUps';
 import { PowerUpIcon } from '@/components/icons';
 
 interface PowerUpTrayProps {
   held: HeldPowerUp[];
-  active: { id: PowerUpId; key: number } | null;
+  /** usePowerUps().active. Without startedAt/seconds the bar runs the
+   *  power-up's full duration from the moment the chip appears. */
+  active: (Pick<ActivePowerUp, 'id' | 'key'> & Partial<ActivePowerUp>) | null;
   onActivate: (uid: number) => void;
   /** Slots drawn, held + empty. Default 3, the most usePowerUps lets a child hold. */
   slots?: number;
@@ -30,21 +33,49 @@ const INSTANT_SECONDS = 1;
 const SLOT = 'flex h-16 w-16 shrink-0 flex-col items-center justify-center gap-0.5';
 
 /**
+ * Remaining-time bar of the active chip. usePowerUps shows an older power-up
+ * again when a newer one ends first, which re-mounts the chip: the bar picks
+ * up from the time actually left instead of starting from full. Width, not
+ * scaleX: reduced motion still shows it run down.
+ */
+function TimeBar({ startedAt, seconds }: { startedAt?: number; seconds: number }) {
+  // Read once per mount; re-renders must not move the starting point
+  const [left] = useState(() =>
+    startedAt === undefined ? seconds : Math.max(0, seconds - (Date.now() - startedAt) / 1000)
+  );
+
+  return (
+    <motion.div
+      aria-hidden="true"
+      className="absolute bottom-0 left-0 h-1.5 bg-block-yellow"
+      initial={{ width: `${(left / seconds) * 100}%` }}
+      animate={{ width: '0%' }}
+      transition={{ duration: left, ease: 'linear' }}
+    />
+  );
+}
+
+/**
  * Bottom cream bar (spec §7.3): "아이템" label, 64×64 square slots in each
  * power-up's block color, dashed ink outlines for empty slots, and the
  * running power-up as an ink block with a remaining-time bar. Kept in the
  * same place for the whole run so a child never has to hunt for it.
  */
 export function PowerUpTray({ held, active, onActivate, slots = 3 }: PowerUpTrayProps) {
-  const empty = Math.max(0, slots - held.length - (active ? 1 : 0));
+  const filled = held.length + (active ? 1 : 0);
+  const empty = Math.max(0, slots - filled);
   const activeConfig = active ? POWER_UPS[active.id] : null;
+  // A full tray plus a running one is four 64px slots: 280px of a 320px
+  // phone. Below 400px the label then has no room and would run onto the
+  // first slot, so it goes screen-reader only.
+  const crowded = filled > slots;
 
   return (
     <section
       aria-label="아이템"
-      className="flex min-h-[calc(100px+env(safe-area-inset-bottom))] items-center gap-2 bg-ground px-5 pb-[env(safe-area-inset-bottom)] text-ink"
+      className="flex min-h-[calc(100px+env(safe-area-inset-bottom))] items-center justify-end gap-2 bg-ground px-5 pb-[env(safe-area-inset-bottom)] text-ink"
     >
-      <div className="min-w-0 flex-1">
+      <div className={`min-w-0 flex-1 ${crowded ? 'max-[400px]:sr-only' : ''}`}>
         <div className="font-display text-xl leading-tight">아이템</div>
         {held.length === 0 && !active && (
           <p className="mt-0.5 break-keep text-2xs font-extrabold leading-snug text-ink-soft">
@@ -68,13 +99,9 @@ export function PowerUpTray({ held, active, onActivate, slots = 3 }: PowerUpTray
           >
             <PowerUpIcon powerUp={active.id} size={24} strokeWidth={2.6} />
             <div className="text-3xs font-extrabold leading-tight">{activeConfig.label}</div>
-            {/* Remaining time. Width, not scaleX: reduced motion still shows it run down. */}
-            <motion.div
-              aria-hidden="true"
-              className="absolute bottom-0 left-0 h-1.5 bg-block-yellow"
-              initial={{ width: '100%' }}
-              animate={{ width: '0%' }}
-              transition={{ duration: activeConfig.duration ?? INSTANT_SECONDS, ease: 'linear' }}
+            <TimeBar
+              startedAt={active.startedAt}
+              seconds={active.seconds ?? activeConfig.duration ?? INSTANT_SECONDS}
             />
           </motion.div>
         )}
