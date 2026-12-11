@@ -1,21 +1,18 @@
 'use client';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import Image from 'next/image';
+import { motion } from 'framer-motion';
+import { GameHeader, PowerUpTray, FloatingScores } from '@/components/ui';
 import {
-  GameHeader,
-  Button,
-  ModeSelector,
-  ComboBadge,
-  PowerUpTray,
-  FloatingScores,
-} from '@/components/ui';
-import { GAME_MODES } from '@/types/game';
-import { describeMode } from '@/types/gameMode';
+  GameReadyScreen,
+  GamePlayArea,
+  QuestionBlock,
+  ReadyOptionGroup,
+  type ReadyOption,
+} from '@/components/game';
 import { PowerUpId } from '@/types/powerup';
-import { useAccessibilityStore } from '@/stores/accessibilityStore';
 import { useGameSession, usePowerUps, useGameEffects, useSound } from '@/hooks';
+import { MemoryCard } from './MemoryCard';
 
 const GAME_ID = 'memory-match';
 const GAME_NAME = '짝꿍 찾기';
@@ -44,6 +41,35 @@ const GRID_CONFIGS: Record<GridSize, { cols: number; rows: number; pairs: number
 /** Boards grow as the child clears stages or builds a streak. */
 const GRID_LADDER: GridSize[] = ['4x3', '4x4', '5x4'];
 
+type Theme = keyof typeof EMOJI_SETS;
+
+const CARD_COUNT_OPTIONS: ReadyOption<GridSize>[] = (Object.keys(GRID_CONFIGS) as GridSize[]).map(
+  (size) => ({
+    value: size,
+    label: size.replace('x', '×'),
+    caption: `${GRID_CONFIGS[size].pairs}쌍`,
+  })
+);
+
+/** Each theme shows its first picture: content, not chrome */
+const THEME_OPTIONS: ReadyOption<Theme>[] = [
+  { value: 'animals', label: '동물' },
+  { value: 'fruits', label: '과일' },
+  { value: 'vehicles', label: '탈것' },
+].map((theme) => ({
+  value: theme.value as Theme,
+  label: theme.label,
+  icon: <div className="text-[28px] leading-none">{EMOJI_SETS[theme.value as Theme][0]}</div>,
+}));
+
+/** Board padding in px: the top clears the combo badge hanging off the question block */
+const BOARD_PAD = { top: 28, bottom: 12, x: 12 };
+/** Largest card side, so a 4×3 board does not fill a desktop column */
+const MAX_CARD = 104;
+
+/** Short screens (320×568): a tighter question block leaves room for 4 rows */
+const COMPACT_QUESTION = '[@media(max-height:700px)]:min-h-24 [@media(max-height:700px)]:py-2';
+
 const shuffleArray = <T,>(array: T[]): T[] => {
   const shuffled = [...array];
   for (let i = shuffled.length - 1; i > 0; i--) {
@@ -53,7 +79,7 @@ const shuffleArray = <T,>(array: T[]): T[] => {
   return shuffled;
 };
 
-const generateCards = (gridSize: GridSize, theme: keyof typeof EMOJI_SETS): Card[] => {
+const generateCards = (gridSize: GridSize, theme: Theme): Card[] => {
   const { pairs } = GRID_CONFIGS[gridSize];
   const emojis = shuffleArray(EMOJI_SETS[theme]).slice(0, pairs);
   const cards: Card[] = [];
@@ -69,13 +95,12 @@ const generateCards = (gridSize: GridSize, theme: keyof typeof EMOJI_SETS): Card
 };
 
 export default function MemoryMatchGame() {
-  const { settings: a11y } = useAccessibilityStore();
   const { playSound } = useSound();
   const effects = useGameEffects();
 
   const [baseGridSize, setBaseGridSize] = useState<GridSize>('4x3');
   const [gridSize, setGridSize] = useState<GridSize>('4x3');
-  const [theme, setTheme] = useState<keyof typeof EMOJI_SETS>('animals');
+  const [theme, setTheme] = useState<Theme>('animals');
   const [cards, setCards] = useState<Card[]>([]);
   const [moves, setMoves] = useState(0);
   const [matchedPairs, setMatchedPairs] = useState(0);
@@ -239,7 +264,7 @@ export default function MemoryMatchGame() {
 
       if (element) {
         const rect = element.getBoundingClientRect();
-        effects.burst(rect.left + rect.width / 2, rect.top + rect.height / 2, '#A78BFA');
+        effects.burst(rect.left + rect.width / 2, rect.top + rect.height / 2, '#3DD47A');
         effects.addFloatingScore(earned, rect.left + rect.width / 2 - 12, rect.top);
       }
 
@@ -267,192 +292,100 @@ export default function MemoryMatchGame() {
 
   if (session.state === 'ready') {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center p-6 gap-4 overflow-auto">
-        <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }}>
-          <Image src="/images/games/memory-match.svg" alt={GAME_NAME} width={80} height={80} />
-        </motion.div>
-        <h1 className="text-2xl text-ink">{GAME_NAME}</h1>
-        <p className="text-ink-soft text-center text-sm">같은 그림을 찾아서 짝을 맞춰봐요!</p>
-
-        <div className="w-full max-w-xs sticker p-6 space-y-4">
-          <div>
-            <h3 className="text-sm text-ink-soft mb-2 px-1">게임 모드</h3>
-            <ModeSelector
-              selected={session.mode}
-              onSelect={session.setMode}
-              modes={session.supportedModes}
-            />
-          </div>
-
-          {/* Stage mode picks the board size itself as stages climb */}
-          {!session.isStageMode && (
-            <div className="space-y-2">
-              <h3 className="text-sm text-ink-soft px-1">카드 수</h3>
-              <div className="flex gap-2">
-                {(Object.keys(GRID_CONFIGS) as GridSize[]).map((size) => (
-                  <button
-                    key={size}
-                    onClick={() => setBaseGridSize(size)}
-                    style={{ '--g': 'var(--game-memory-match)' } as React.CSSProperties}
-                    className={`press-tile touch-target flex-1 py-2 px-3 text-sm font-medium
-                      ${baseGridSize === size ? 'press-tile-selected text-ink' : 'text-ink-soft'}`}
-                  >
-                    {size.replace('x', '×')}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          <div className="space-y-2">
-            <h3 className="text-sm text-ink-soft px-1">테마</h3>
-            <div className="flex gap-2">
-              {[
-                { key: 'animals' as const, icon: '🐾', label: '동물' },
-                { key: 'fruits' as const, icon: '🍎', label: '과일' },
-                { key: 'vehicles' as const, icon: '🚗', label: '탈것' },
-              ].map((t) => (
-                <button
-                  key={t.key}
-                  onClick={() => setTheme(t.key)}
-                  style={{ '--g': 'var(--game-memory-match)' } as React.CSSProperties}
-                  className={`press-tile touch-target flex-1 py-2 px-3 text-sm font-medium flex flex-col items-center gap-1
-                    ${theme === t.key ? 'press-tile-selected text-ink' : 'text-ink-soft'}`}
-                >
-                  <span aria-hidden="true">{t.icon}</span>
-                  <span className="text-xs">{t.label}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <motion.div
-            key={session.mode}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="rounded-[var(--radius-btn)] border-2 border-line p-3 text-sm"
-            style={{ background: 'color-mix(in srgb, var(--game-memory-match) 12%, white)' }}
-          >
-            <div className="flex items-center gap-2 mb-1">
-              <span className="text-lg" aria-hidden="true">{GAME_MODES[session.mode].icon}</span>
-              <span className="font-display text-ink">{GAME_MODES[session.mode].label}</span>
-            </div>
-            <p className="text-ink-soft text-xs">
-              {session.isStageMode
-                ? '판을 하나 깰 때마다 카드가 늘어나요 · 클리어하면 +20초'
-                : describeMode(GAME_ID, session.mode)}
-            </p>
-          </motion.div>
-
-          <Button onClick={startGame} fullWidth size="lg">
-            게임 시작
-          </Button>
-        </div>
-      </div>
+      <GameReadyScreen
+        gameId={GAME_ID}
+        description="같은 그림을 찾아서 짝을 맞춰봐요!"
+        modes={session.supportedModes}
+        mode={session.mode}
+        onModeChange={session.setMode}
+        modeDescription={
+          session.isStageMode ? '판을 하나 깰 때마다 카드가 늘어나요 · 클리어하면 +20초' : undefined
+        }
+        onStart={startGame}
+      >
+        {/* Stage mode picks the board size itself as stages climb */}
+        {!session.isStageMode && (
+          <ReadyOptionGroup
+            title="카드 수"
+            options={CARD_COUNT_OPTIONS}
+            value={baseGridSize}
+            onChange={setBaseGridSize}
+          />
+        )}
+        <ReadyOptionGroup title="테마" options={THEME_OPTIONS} value={theme} onChange={setTheme} />
+      </GameReadyScreen>
     );
   }
 
   const { cols, rows } = GRID_CONFIGS[gridSize];
 
+  // Card side: the largest square that fits the board in both directions.
+  // The board is an absolutely placed size container: the play area's own
+  // height comes from flexing and is not definite, so units measured against
+  // it would read 0. Container units count the content box (padding excluded).
+  const gap = 'clamp(6px, 2cqw, 10px)';
+  const cardSide =
+    `min((100cqw - ${cols - 1} * ${gap}) / ${cols}, ` +
+    `(100cqh - ${rows - 1} * ${gap}) / ${rows}, ${MAX_CARD}px)`;
+
   return (
-    <div className="flex-1 flex flex-col">
+    <div className="flex flex-1 flex-col">
       <GameHeader {...session.headerProps} />
 
-      {/* Stats */}
-      <div className="bg-paper-raised border-b-2 border-line py-2 px-4 flex flex-wrap items-center justify-center gap-x-6 gap-y-1 text-sm">
-        <div className="text-ink-soft">
-          시도: <span className="font-display tabular-nums text-ink">{moves}</span>
+      <QuestionBlock
+        size="md"
+        combo={session.combo}
+        comboThreshold={2}
+        className={COMPACT_QUESTION}
+        footer={
+          <p className="text-sm font-extrabold tabular-nums">
+            찾은 짝 <strong className="font-display text-[1.15em]">{matchedPairs}/{pairs}</strong>
+            {' · '}
+            시도 <strong className="font-display text-[1.15em]">{moves}</strong>
+          </p>
+        }
+      >
+        짝을 찾아요
+      </QuestionBlock>
+
+      <GamePlayArea gameId={GAME_ID} flash={feedback?.type ?? null}>
+        <motion.div
+          animate={effects.shakeControls}
+          className="absolute inset-0 flex items-center justify-center [container-type:size]"
+          style={{ padding: `${BOARD_PAD.top}px ${BOARD_PAD.x}px ${BOARD_PAD.bottom}px` }}
+        >
+          <div
+            key={boardKeyRef.current}
+            className="grid"
+            style={{
+              gap,
+              gridTemplateColumns: `repeat(${cols}, ${cardSide})`,
+              gridTemplateRows: `repeat(${rows}, ${cardSide})`,
+            }}
+          >
+            {cards.map((card) => (
+              <MemoryCard
+                key={card.id}
+                emoji={card.emoji}
+                faceUp={card.isFlipped || card.isMatched || previewIds.includes(card.id)}
+                matched={card.isMatched}
+                missed={feedback?.type === 'wrong' && card.isFlipped && !card.isMatched}
+                disabled={card.isFlipped || card.isMatched || isChecking}
+                reducedMotion={effects.reducedMotion}
+                onFlip={(element) => handleCardClick(card.id, element)}
+              />
+            ))}
+          </div>
+        </motion.div>
+
+        <div className="sr-only" aria-live="polite">
+          {feedback ? (feedback.type === 'correct' ? '짝을 찾았어요!' : '짝이 아니에요') : ''}
         </div>
-        <div className="text-ink-soft">
-          찾은 짝: <span className="font-display tabular-nums text-success">{matchedPairs}/{pairs}</span>
-        </div>
-        <ComboBadge combo={session.combo} threshold={2} />
-      </div>
+      </GamePlayArea>
 
       <PowerUpTray held={powerUps.held} active={powerUps.active} onActivate={powerUps.activate} />
 
-      {/* Board */}
-      <motion.div animate={effects.shakeControls} className="flex-1 flex items-center justify-center p-4">
-        <div
-          key={boardKeyRef.current}
-          className="grid gap-2"
-          style={{
-            gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
-            gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))`,
-            maxWidth: cols <= 4 ? '320px' : '380px',
-            width: '100%',
-            aspectRatio: `${cols}/${rows}`,
-          }}
-        >
-          {cards.map((card) => {
-            const faceUp = card.isFlipped || card.isMatched || previewIds.includes(card.id);
-
-            return (
-              <motion.button
-                key={card.id}
-                whileTap={{ scale: faceUp ? 1 : 0.95 }}
-                onClick={(event) => handleCardClick(card.id, event.currentTarget)}
-                disabled={card.isFlipped || card.isMatched || isChecking}
-                className="relative aspect-square touch-target"
-                aria-label={faceUp ? `${card.emoji} 카드` : '뒤집힌 카드'}
-              >
-                <AnimatePresence mode="wait">
-                  {faceUp ? (
-                    <motion.div
-                      key="front"
-                      initial={effects.reducedMotion ? false : { rotateY: 180 }}
-                      animate={{ rotateY: 0 }}
-                      exit={effects.reducedMotion ? { opacity: 0 } : { rotateY: 180 }}
-                      transition={{ duration: 0.3 }}
-                      className={`absolute inset-0 rounded-[var(--radius-btn)] flex items-center justify-center text-2xl sm:text-3xl
-                        ${card.isMatched
-                          ? 'bg-success/20 border-2 border-success shadow-[0_3px_0_var(--line)]'
-                          : 'bg-white border-2 border-line shadow-[0_3px_0_var(--line)]'
-                        }`}
-                    >
-                      {card.emoji}
-                    </motion.div>
-                  ) : (
-                    <motion.div
-                      key="back"
-                      initial={effects.reducedMotion ? false : { rotateY: -180 }}
-                      animate={{ rotateY: 0 }}
-                      exit={effects.reducedMotion ? { opacity: 0 } : { rotateY: -180 }}
-                      transition={{ duration: 0.3 }}
-                      className="absolute inset-0 rounded-[var(--radius-btn)] flex items-center justify-center text-white text-2xl font-display"
-                      style={{
-                        background: 'var(--game-memory-match)',
-                        border: '2px solid var(--ink)',
-                        boxShadow: '0 3px 0 color-mix(in srgb, var(--game-memory-match) 55%, var(--ink))',
-                      }}
-                    >
-                      ?
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </motion.button>
-            );
-          })}
-        </div>
-      </motion.div>
-
       <FloatingScores scores={effects.floatingScores} />
-
-      <AnimatePresence>
-        {feedback && (
-          <motion.div
-            key={feedback.key}
-            initial={{ scale: 0, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            exit={{ scale: 0, opacity: 0 }}
-            className="fixed inset-0 flex items-center justify-center pointer-events-none z-50"
-          >
-            <div className={`text-6xl ${feedback.type === 'correct' ? 'text-success' : 'text-error'}`}>
-              {feedback.type === 'correct' ? '👍' : '🤔'}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
     </div>
   );
 }
