@@ -80,6 +80,21 @@ const isSameShape = (a: Shape, b: Shape): boolean =>
 
 const getRandomItem = <T,>(array: T[]): T => array[Math.floor(Math.random() * array.length)];
 
+/** Short screens (390×664 with browser bars, 320×568): a tighter question
+ *  block, as in mole-math and memory-match, and a smaller target shape */
+const COMPACT_QUESTION = '[@media(max-height:700px)]:min-h-24 [@media(max-height:700px)]:py-2';
+const TARGET_BOX = 'h-[124px] w-[124px] [@media(max-height:700px)]:h-[88px] [@media(max-height:700px)]:w-[88px]';
+/** The option field, a size container. --mark is the reserved row for the
+ *  correct / wrong mark and --mark-gap the space under it; both shrink on
+ *  short screens. */
+const OPTION_FIELD =
+  'absolute inset-0 flex flex-col items-center justify-center gap-[var(--mark-gap)] px-5 pt-3 pb-4 ' +
+  '[container-type:size] [--mark-gap:16px] [--mark:64px] ' +
+  '[@media(max-height:700px)]:[--mark-gap:8px] [@media(max-height:700px)]:[--mark:48px]';
+/** Gap between option tiles, and the widest the option grid gets, in px */
+const OPTION_GAP = 12;
+const OPTION_GRID_MAX = 320;
+
 const generateQuestion = (
   difficulty: Difficulty,
   optionCount: number,
@@ -167,14 +182,15 @@ const generateQuestion = (
   return { target, options };
 };
 
-/** Flat shape in a block color; `outlined` adds an ink edge (high contrast). */
+/** Flat shape in a block color; `outlined` adds an ink edge (high contrast).
+ *  `size` is px, or any CSS length (the options size from the field). */
 const ShapeSVG = ({
   shape,
   size = 80,
   outlined = false,
 }: {
   shape: Shape;
-  size?: number;
+  size?: number | string;
   outlined?: boolean;
 }) => {
   const { type, color, rotation } = shape;
@@ -203,11 +219,9 @@ const ShapeSVG = ({
 
   return (
     <svg
-      width={size}
-      height={size}
       viewBox="0 0 100 100"
       aria-hidden="true"
-      style={{ transform: `rotate(${rotation}deg)` }}
+      style={{ width: size, height: size, transform: `rotate(${rotation}deg)` }}
     >
       {renderShape()}
     </svg>
@@ -346,10 +360,21 @@ export default function ShapeMatchGame() {
   // Ink edge on every shape: the high-contrast color mode's light fills, and
   // the app's high contrast mode, are both about telling shapes apart at a glance
   const outlined = a11y.colorMode === 'highContrast' || a11y.highContrast;
-  const optionShapeSize = question && question.options.length > 4 ? shapeSize * 0.75 : shapeSize;
+  const optionCount = question?.options.length ?? 4;
+  const optionShapeSize = optionCount > 4 ? shapeSize * 0.75 : shapeSize;
+
+  // Option tile side: the largest square that fits the field in both
+  // directions, under the reserved mark row, and never wider than the old
+  // 320px grid. The field is an absolutely placed size container (see
+  // GamePlayArea): container units count its content box, padding excluded.
+  const cols = optionCount > 4 ? 3 : 2;
+  const rows = Math.ceil(optionCount / cols);
+  const tile =
+    `min((min(100cqw, ${OPTION_GRID_MAX}px) - ${(cols - 1) * OPTION_GAP}px) / ${cols}, ` +
+    `(100cqh - var(--mark) - var(--mark-gap) - ${(rows - 1) * OPTION_GAP}px) / ${rows})`;
 
   return (
-    <div className="flex flex-1 flex-col">
+    <div className="flex min-h-0 flex-1 flex-col">
       <GameHeader {...session.headerProps} />
 
       <QuestionBlock
@@ -357,11 +382,12 @@ export default function ShapeMatchGame() {
         contentKey={session.correctCount + session.wrongCount}
         combo={session.combo}
         comboThreshold={2}
+        className={COMPACT_QUESTION}
       >
         {question && (
           <div className="flex justify-center">
-            <div className="bg-surface p-3">
-              <ShapeSVG shape={question.target} size={100} outlined={outlined} />
+            <div className={`bg-surface p-3 ${TARGET_BOX}`}>
+              <ShapeSVG shape={question.target} size="100%" outlined={outlined} />
             </div>
           </div>
         )}
@@ -370,12 +396,12 @@ export default function ShapeMatchGame() {
       <GamePlayArea gameId={GAME_ID} flash={feedback?.type ?? null}>
         <motion.div
           animate={effects.shakeControls}
-          className="flex flex-1 flex-col items-center justify-center gap-4 px-5 pt-6 pb-5"
+          className={OPTION_FIELD}
         >
           {/* Correct / wrong mark above the options. The row is always
               reserved, so the grid never jumps and the mark never covers a
               tile or the floating score. */}
-          <div aria-hidden="true" className="flex h-16 items-center justify-center">
+          <div aria-hidden="true" className="flex h-[var(--mark)] shrink-0 items-center justify-center">
             <AnimatePresence>
               {feedback && (
                 <motion.div
@@ -383,7 +409,7 @@ export default function ShapeMatchGame() {
                   initial={{ scale: 0.5, opacity: 0 }}
                   animate={{ scale: 1, opacity: 1 }}
                   exit={{ scale: 0.5, opacity: 0 }}
-                  className="flex h-16 w-16 items-center justify-center rounded-round bg-ink text-on-dark"
+                  className="flex h-[var(--mark)] w-[var(--mark)] items-center justify-center rounded-round bg-ink text-on-dark"
                 >
                   {feedback.type === 'correct' ? (
                     <CheckIcon size={36} strokeWidth={3} />
@@ -397,9 +423,12 @@ export default function ShapeMatchGame() {
 
           {question && (
             <div
-              className={`grid w-full max-w-xs gap-3 ${
-                question.options.length > 4 ? 'grid-cols-3' : 'grid-cols-2'
-              }`}
+              className="grid shrink-0"
+              style={{
+                gap: OPTION_GAP,
+                gridTemplateColumns: `repeat(${cols}, ${tile})`,
+                gridTemplateRows: `repeat(${rows}, ${tile})`,
+              }}
             >
               {question.options.map((option, index) => (
                 <motion.div
@@ -415,7 +444,11 @@ export default function ShapeMatchGame() {
                     className="press touch-target-lg relative flex aspect-square w-full items-center justify-center bg-surface p-3"
                     aria-label={`보기 ${index + 1}`}
                   >
-                    <ShapeSVG shape={option.shape} size={optionShapeSize} outlined={outlined} />
+                    <ShapeSVG
+                      shape={option.shape}
+                      size={`min(${optionShapeSize}px, ${tile} - 24px)`}
+                      outlined={outlined}
+                    />
                     {a11y.keyboardEnabled && (
                       <div
                         aria-hidden="true"

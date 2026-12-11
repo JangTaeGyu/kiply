@@ -47,6 +47,10 @@ const PAD_BLOCKS: Record<ColorMode, string[]> = {
   highContrast: ['bg-block-red', 'bg-block-sky', 'bg-block-yellow', 'bg-block-green'],
 };
 
+/** Short screens (390×664 with browser bars, 320×568): a tighter question
+ *  block, as in mole-math and memory-match */
+const COMPACT_QUESTION = '[@media(max-height:700px)]:min-h-24 [@media(max-height:700px)]:py-2';
+
 const HOW_TO_PLAY = [
   '색깔 버튼이 순서대로 빛나요',
   '같은 순서로 버튼을 눌러요',
@@ -241,7 +245,7 @@ export default function SequenceGame() {
           : '잘 보세요!';
 
   return (
-    <div className="flex flex-1 flex-col">
+    <div className="flex min-h-0 flex-1 flex-col">
       <GameHeader {...session.headerProps} />
 
       <QuestionBlock
@@ -251,6 +255,7 @@ export default function SequenceGame() {
         combo={session.combo}
         comboThreshold={2}
         comboTone="ink"
+        className={COMPACT_QUESTION}
         footer={
           // Input progress; the row keeps its height so the block never jumps
           <div className="flex h-3 items-center justify-center gap-2" aria-hidden="true">
@@ -273,12 +278,14 @@ export default function SequenceGame() {
         gameId={GAME_ID}
         flash={phase === 'success' ? 'correct' : phase === 'fail' ? 'wrong' : null}
       >
+        {/* An absolutely placed size container (see GamePlayArea), so the
+            square board takes the field's width or height, whichever is less */}
         <motion.div
           animate={effects.shakeControls}
-          className="flex flex-1 items-center justify-center p-6"
+          className="absolute inset-0 flex items-center justify-center p-6 [container-type:size]"
         >
           {/* Ink board: keeps the yellow pad visible on the yellow play area */}
-          <div className="grid w-full max-w-[320px] grid-cols-2 gap-3 bg-ink p-3">
+          <div className="grid w-[min(100cqw,100cqh,320px)] grid-cols-2 gap-3 bg-ink p-3">
             {PADS.map((pad) => {
               const isActive = activePad === pad.id;
 

@@ -66,6 +66,12 @@ const UndoIcon = createIcon(
 
 const SLOT_GAP = 4;
 
+/** Short screens (390×664 with browser bars, 320×568): a tighter question
+ *  block (as in mole-math and memory-match) with the picture beside the hint,
+ *  and closer rows below, so the rack and buttons usually fit without
+ *  scrolling the field */
+const COMPACT_QUESTION = '[@media(max-height:700px)]:min-h-24 [@media(max-height:700px)]:py-2';
+
 /** Answer-slot size, and the row width that keeps long words on two even
  *  rows (ELEPHANT → 4 + 4) instead of one row and a lonely last letter. */
 const slotLayout = (length: number, enlarged: boolean) => {
@@ -315,7 +321,7 @@ export default function WordHuntGame() {
   const slots = slotLayout(currentWord?.word.length ?? 0, a11y.enlargedTouchArea);
 
   return (
-    <div className="flex flex-1 flex-col">
+    <div className="flex min-h-0 flex-1 flex-col">
       <GameHeader {...session.headerProps} />
 
       <QuestionBlock
@@ -323,24 +329,39 @@ export default function WordHuntGame() {
         contentKey={currentWord?.word}
         combo={session.combo}
         comboThreshold={2}
+        className={COMPACT_QUESTION}
       >
-        {/* The picture is the clue (content emoji); the hint reads under it */}
-        <div className="text-[72px] leading-[1.15]">{currentWord?.image}</div>
-        <div className="mt-2 text-[22px] leading-tight">힌트: {currentWord?.hint}</div>
+        {/* The picture is the clue (content emoji); the hint reads under it,
+            or beside it on a short screen */}
+        <div className="flex flex-col items-center [@media(max-height:700px)]:flex-row [@media(max-height:700px)]:gap-3">
+          <div className="text-[72px] leading-[1.15] [@media(max-height:700px)]:text-[52px]">
+            {currentWord?.image}
+          </div>
+          <div className="mt-2 text-[22px] leading-tight [@media(max-height:700px)]:mt-0 [@media(max-height:700px)]:min-w-0 [@media(max-height:700px)]:text-left">
+            힌트: {currentWord?.hint}
+          </div>
+        </div>
       </QuestionBlock>
 
       <GamePlayArea gameId={GAME_ID} flash={feedback?.type ?? null}>
         <motion.div
           animate={effects.shakeControls}
-          className="flex min-h-0 flex-1 flex-col overflow-y-auto px-5 pt-6 pb-6"
+          className="flex min-h-0 flex-1 flex-col overflow-y-auto px-5 pt-6 pb-6 [@media(max-height:700px)]:pt-1 [@media(max-height:700px)]:pb-3"
         >
+          {/* Short screens drop the top inset: the mark row comes first and is
+              taller than the 20px the combo badge hangs into the field */}
           {/* my-auto, not justify-center: centered when it fits, and still
-              scrollable from the top when a long word + large rack do not */}
-          <div className="my-auto flex flex-col items-center gap-5">
+              scrollable from the top when a long word + large rack do not
+              (the field is one screen's leftover since AppShell's game
+              column has a fixed height) */}
+          <div className="my-auto flex flex-col items-center gap-5 [@media(max-height:700px)]:gap-3">
             {/* Correct / wrong mark, right above the answer. Its row is always
                 reserved so the slots never jump, and it never covers the rack
                 or the floating score. */}
-            <div aria-hidden="true" className="flex h-16 items-center justify-center">
+            <div
+              aria-hidden="true"
+              className="flex h-16 items-center justify-center [@media(max-height:700px)]:h-12"
+            >
               <AnimatePresence>
                 {feedback && (
                   <motion.div
@@ -348,7 +369,7 @@ export default function WordHuntGame() {
                     initial={{ scale: 0.5, opacity: 0 }}
                     animate={{ scale: 1, opacity: 1 }}
                     exit={{ scale: 0.5, opacity: 0 }}
-                    className="flex h-16 w-16 items-center justify-center rounded-round bg-ink text-on-dark"
+                    className="flex h-16 w-16 items-center justify-center rounded-round bg-ink text-on-dark [@media(max-height:700px)]:h-12 [@media(max-height:700px)]:w-12"
                   >
                     {feedback.type === 'correct' ? (
                       <CheckIcon size={36} strokeWidth={3} />
