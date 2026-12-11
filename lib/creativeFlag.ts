@@ -1,16 +1,11 @@
 /**
  * Release switch for creativity mode (docs/planning/creative-mode.html §9).
  *
- * The mode ships only when all seven creative games are done. Until then the
- * home toggle is hidden and /create/* (pages and share images) answers 404 in
- * builds without the flag.
- *
- * Turn it on locally with `NEXT_PUBLIC_CREATIVE_MODE=on` (e.g. in .env.local,
- * or `NEXT_PUBLIC_CREATIVE_MODE=on npx next dev`). Next.js inlines the value at
- * build time, so the production build on Vercel stays hidden until the
- * variable is set there (or this default flips at release). next.config.ts
- * defines it as 'off' when unset, so the variable is a build-time constant
- * either way.
+ * Released on 2026-12-11: next.config.ts defaults the variable to 'on'.
+ * Build with `NEXT_PUBLIC_CREATIVE_MODE=off` to hide the mode again — the home
+ * toggle disappears and /create/* (pages and share images) answers 404.
+ * Next.js inlines the value at build time, so the variable is a build-time
+ * constant either way.
  *
  * Client modules shared with classic screens (home, app chrome, result,
  * profile, report, GameCard, GameArt) compare

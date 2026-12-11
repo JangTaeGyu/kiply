@@ -3,6 +3,8 @@
 // v4 stops caching RSC payloads and pinning unhashed assets, and drops
 // everything v3 stored under the old cache-everything rule).
 const CACHE_NAME = 'kiply-v4';
+// (v4 is kept for the creativity-mode release: it only adds the /create/*
+// pages below to the precache, which a changed sw.js installs anyway.)
 
 // Hashed build files are immutable, but every deploy adds new names and the
 // old ones are never requested again. One full build is ~240 files (mostly
@@ -20,6 +22,14 @@ const urlsToCache = [
   '/games/mole-math',
   '/games/sequence',
   '/games/shape-match',
+  // Creativity mode (released 2026-12-11)
+  '/create/math-pop',
+  '/create/memory-match',
+  '/create/word-hunt',
+  '/create/color-touch',
+  '/create/mole-math',
+  '/create/sequence',
+  '/create/shape-match',
   '/result',
   '/manifest.json',
   '/icon-192.png',
