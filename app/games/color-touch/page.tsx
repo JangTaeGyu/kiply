@@ -7,7 +7,6 @@ import { GameReadyScreen, GamePlayArea, QuestionBlock, ReadyOptionGroup } from '
 import {
   CheckIcon,
   CloseIcon,
-  FlagIcon,
   SnowflakeIcon,
   createIcon,
   type IconComponent,
@@ -116,6 +115,30 @@ interface ColorCircle {
 
 const GRID_COLS = 3;
 const GRID_ROWS = 3;
+/** How far a circle's centre may wander from its cell's centre, in % of the
+ *  board: ±X_JITTER across, ±Y_JITTER down */
+const X_JITTER = 3.5;
+const Y_JITTER = 3;
+
+/**
+ * Largest circle that keeps "circles never cover each other" on a board of
+ * any size, in container units of the board. Two neighbouring centres are at
+ * least one cell minus both jitters apart, and an edge centre is half that
+ * from the board's edge, so a circle up to that size cannot reach a
+ * neighbour or leave the board. 4px keeps a visible gap.
+ */
+const CIRCLE_CAP_W = `calc(${(100 / GRID_COLS - 2 * X_JITTER).toFixed(2)}cqw - 4px)`;
+const CIRCLE_CAP_H = `calc(${(100 / GRID_ROWS - 2 * Y_JITTER).toFixed(2)}cqh - 4px)`;
+/** Below this a circle is too small a target for a child (CLAUDE.md touch-target) */
+const CIRCLE_MIN = 48;
+
+/** Short screens (390×664 with browser bars, 320×568): a tighter question
+ *  block and a one-line instruction leave the board room for 3 rows. 8.6em
+ *  is the widest instruction ("Touch ORANGE!", 8.26em) plus a margin, and
+ *  40px is the block's side padding. */
+const COMPACT_QUESTION = '[@media(max-height:700px)]:min-h-24 [@media(max-height:700px)]:py-2';
+const COMPACT_INSTRUCTION =
+  '[@media(max-height:700px)]:whitespace-nowrap [@media(max-height:700px)]:text-[min(40px,calc((100vw-40px)/8.6))]';
 
 const shuffle = <T,>(array: T[]): T[] => {
   const result = [...array];
@@ -151,7 +174,9 @@ const pickRoundColors = (
   return shuffle(colors).slice(0, count);
 };
 
-// Circles sit on a shuffled 3x3 grid so they never cover each other.
+// Circles sit on a shuffled 3x3 grid so they never cover each other: x and y
+// are a cell's centre (+ jitter) in % of the board, and the board caps the
+// drawn size at CIRCLE_CAP_W / CIRCLE_CAP_H whatever its height.
 const generateCircles = (
   target: ColorData,
   style: PlayStyle,
@@ -170,8 +195,9 @@ const generateCircles = (
     return {
       id: idBase + index,
       color: colors[index],
-      x: ((col + 0.5) / GRID_COLS) * 100 + (Math.random() - 0.5) * 7,
-      y: 10 + ((row + 0.5) / GRID_ROWS) * 80 + (Math.random() - 0.5) * 6,
+      x: ((col + 0.5) / GRID_COLS) * 100 + (Math.random() - 0.5) * 2 * X_JITTER,
+      y: ((row + 0.5) / GRID_ROWS) * 100 + (Math.random() - 0.5) * 2 * Y_JITTER,
+      // Preferred diameter; the board may draw it smaller (see CIRCLE_CAP_*)
       size: 56 + Math.random() * 12 + sizeBoost,
     };
   });
@@ -375,13 +401,25 @@ export default function ColorTouchGame() {
   const showSwatch = activeStyle === 'normal' && targetColor !== null;
 
   return (
-    <div className="flex flex-1 flex-col">
-      <GameHeader {...session.headerProps} />
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="relative">
+        <GameHeader {...session.headerProps} />
+        {/* Endless has nothing on the header's right, so its quit button sits
+            there (as in math-pop) instead of taking a row of the board */}
+        {session.mode === 'endless' && (
+          <div className="on-dark absolute right-4 top-3">
+            <Button variant="danger" size="sm" onClick={session.finish}>
+              종료
+            </Button>
+          </div>
+        )}
+      </div>
 
       <QuestionBlock
         size="md"
         contentKey={`${targetColor?.name}-${activeStyle}`}
         combo={session.combo}
+        className={COMPACT_QUESTION}
         footer={
           showSwatch ? (
             <div aria-hidden="true" className="flex h-10 w-10 items-center justify-center bg-ink">
@@ -393,7 +431,7 @@ export default function ColorTouchGame() {
           ) : undefined
         }
       >
-        {instruction}
+        <div className={COMPACT_INSTRUCTION}>{instruction}</div>
       </QuestionBlock>
 
       <GamePlayArea
@@ -402,27 +440,15 @@ export default function ColorTouchGame() {
         role="application"
         aria-label="색깔 터치 게임 영역"
       >
-        <motion.div animate={effects.shakeControls} className="flex flex-1 flex-col gap-3 p-4">
-          {/* Left-aligned: the combo badge hangs into the top-right corner */}
-          {session.mode === 'endless' && (
-            <div className="flex justify-start">
-              <Button
-                variant="primary"
-                size="sm"
-                icon={<FlagIcon size={20} strokeWidth={2.6} />}
-                onClick={session.finish}
-              >
-                종료
-              </Button>
-            </div>
-          )}
-
+        {/* 20px on top clears the combo badge hanging off the question block */}
+        <motion.div animate={effects.shakeControls} className="absolute inset-0 px-2 pt-5 pb-2">
           {/* Ink board: a sky play area would swallow sky/blue targets, and
-              every swatch keeps its color distance from ink in every mode */}
-          <div className="on-dark relative flex-1 bg-ink">
+              every swatch keeps its color distance from ink in every mode.
+              A size container, so circles size from the board's own height. */}
+          <div className="on-dark relative h-full bg-ink [container-type:size]">
             <AnimatePresence>
               {circles.map((circle, index) => {
-                const size = Math.max(circle.size, 64);
+                const size = `max(${CIRCLE_MIN}px, min(${Math.max(circle.size, 64)}px, ${CIRCLE_CAP_W}, ${CIRCLE_CAP_H}))`;
 
                 return (
                   <motion.button
@@ -434,7 +460,7 @@ export default function ColorTouchGame() {
                     exit={{ scale: 0, opacity: 0 }}
                     whileTap={{ scale: 0.9 }}
                     onClick={(event) => handleCircleClick(circle, event.currentTarget)}
-                    className="touch-target-lg absolute rounded-round"
+                    className="touch-target absolute rounded-round"
                     aria-label={`${circle.color.nameKo} 색깔`}
                     style={{
                       left: `${circle.x}%`,
