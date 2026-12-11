@@ -17,7 +17,7 @@ import { BADGES } from '@/types/badge';
 import { getAchievement, RARITY_LABELS, Achievement, AchievementId } from '@/types/achievement';
 import { DIFFICULTIES, GAME_MODES } from '@/types/game';
 import { CREATIVE_GAMES, CreativeGameId, CreativeResultDetail, isCreativeGameId } from '@/types/creative';
-import { ArtworkView, CREATIVE_RECORD_BLOCKS, describeArtwork, useProfileArtworks } from '@/components/creative';
+import { ArtworkView, CREATIVE_RECORD_BLOCKS, RhythmView, describeArtwork, useProfileArtworks } from '@/components/creative';
 import type { StoredGameResult } from '@/stores/gameStore';
 
 const getResultMessage = (score: number): { message: string; subMessage: string } => {
@@ -428,7 +428,10 @@ function CreativeResultBody({
         ))}
       </motion.dl>
 
-      {making && detail?.savedId && <SavedArtwork savedId={detail.savedId} gameId={gameId} />}
+      {making && detail?.savedId && gameId !== 'sequence' && <SavedArtwork savedId={detail.savedId} gameId={gameId} />}
+      {making && detail?.savedId && gameId === 'sequence' && (
+        <RhythmView rhythmId={detail.savedId} label="오늘 만든 리듬" labelAs="h2" size="lg" playable className="px-5 pt-5" />
+      )}
 
       {ideas.length > 0 && (
         <section aria-labelledby={listHeadingId} className="px-5 pt-5">
