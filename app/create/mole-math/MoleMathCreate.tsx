@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { GamePlayArea, QuestionBlock, type PlayFlash } from '@/components/game';
-import { CreativeReadyScreen, IdeaHeader, IdeaTray, josa } from '@/components/creative';
+import { CreativeReadyScreen, IdeaHeader, IdeaTray, josa, OpGlyph } from '@/components/creative';
 import { useGameEffects, useSound } from '@/hooks';
 import { useCreativeSession } from '@/hooks/useCreativeSession';
 import { useAccessibilityStore } from '@/stores/accessibilityStore';
@@ -440,7 +440,11 @@ export function MoleMathCreate() {
             <div className="flex items-center gap-1" aria-hidden="true">
               {Array.from({ length: maxSize }).map((_, i) => (
                 <div key={i} className="flex items-center gap-1">
-                  {i > 0 && <div className="w-4 text-center font-display text-xl leading-none">+</div>}
+                  {i > 0 && (
+                    <div className="flex w-4 justify-center">
+                      <OpGlyph op="+" size={14} />
+                    </div>
+                  )}
                   {pickedValues[i] !== undefined ? (
                     <div className="flex h-11 w-11 items-center justify-center bg-ink font-display text-2xl leading-none text-on-dark tabular-nums">
                       {pickedValues[i]}
