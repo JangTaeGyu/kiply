@@ -1,10 +1,10 @@
 'use client';
 
-import { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotionConfig } from 'framer-motion';
 import { POWER_UPS, PowerUpId } from '@/types/powerup';
 import type { ActivePowerUp, HeldPowerUp } from '@/hooks/usePowerUps';
 import { PowerUpIcon } from '@/components/icons';
+import { PowerUpTimeBar } from './PowerUpTimeBar';
 
 interface PowerUpTrayProps {
   held: HeldPowerUp[];
@@ -31,29 +31,7 @@ const POWER_UP_BLOCK: Record<PowerUpId, string> = {
 const INSTANT_SECONDS = 1;
 
 const SLOT = 'flex h-16 w-16 shrink-0 flex-col items-center justify-center gap-0.5';
-
-/**
- * Remaining-time bar of the active chip. usePowerUps shows an older power-up
- * again when a newer one ends first, which re-mounts the chip: the bar picks
- * up from the time actually left instead of starting from full. Width, not
- * scaleX: reduced motion still shows it run down.
- */
-function TimeBar({ startedAt, seconds }: { startedAt?: number; seconds: number }) {
-  // Read once per mount; re-renders must not move the starting point
-  const [left] = useState(() =>
-    startedAt === undefined ? seconds : Math.max(0, seconds - (Date.now() - startedAt) / 1000)
-  );
-
-  return (
-    <motion.div
-      aria-hidden="true"
-      className="absolute bottom-0 left-0 h-1.5 bg-block-yellow"
-      initial={{ width: `${(left / seconds) * 100}%` }}
-      animate={{ width: '0%' }}
-      transition={{ duration: left, ease: 'linear' }}
-    />
-  );
-}
+const POP_IN = { scale: 0.6, opacity: 0 };
 
 /**
  * Bottom cream bar (spec §7.3): "아이템" label, 64×64 square slots in each
@@ -69,6 +47,8 @@ export function PowerUpTray({ held, active, onActivate, slots = 3 }: PowerUpTray
   // phone. Below 400px the label then has no room and would run onto the
   // first slot, so it goes screen-reader only.
   const crowded = filled > slots;
+  // Reduced motion: a new slot just appears (Framer would still fade it)
+  const reduceMotion = useReducedMotionConfig();
 
   return (
     <section
@@ -91,7 +71,7 @@ export function PowerUpTray({ held, active, onActivate, slots = 3 }: PowerUpTray
             layout
             role="status"
             aria-label={`${activeConfig.label} 사용 중`}
-            initial={{ scale: 0.6, opacity: 0 }}
+            initial={reduceMotion ? false : POP_IN}
             animate={{ scale: 1, opacity: 1 }}
             exit={{ scale: 0.6, opacity: 0 }}
             transition={{ type: 'spring', stiffness: 500, damping: 24 }}
@@ -99,7 +79,7 @@ export function PowerUpTray({ held, active, onActivate, slots = 3 }: PowerUpTray
           >
             <PowerUpIcon powerUp={active.id} size={24} strokeWidth={2.6} />
             <div className="text-3xs font-extrabold leading-tight">{activeConfig.label}</div>
-            <TimeBar
+            <PowerUpTimeBar
               startedAt={active.startedAt}
               seconds={active.seconds ?? activeConfig.duration ?? INSTANT_SECONDS}
             />
@@ -114,7 +94,7 @@ export function PowerUpTray({ held, active, onActivate, slots = 3 }: PowerUpTray
               key={item.uid}
               type="button"
               layout
-              initial={{ scale: 0.6, opacity: 0 }}
+              initial={reduceMotion ? false : POP_IN}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.6, opacity: 0 }}
               transition={{ type: 'spring', stiffness: 500, damping: 24 }}

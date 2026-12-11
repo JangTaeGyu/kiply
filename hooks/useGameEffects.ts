@@ -1,9 +1,8 @@
 'use client';
 
 import { useCallback, useState } from 'react';
-import { useAnimation } from 'framer-motion';
+import { useAnimation, useReducedMotionConfig } from 'framer-motion';
 import confetti from 'canvas-confetti';
-import { useAccessibilityStore } from '@/stores/accessibilityStore';
 
 /**
  * Confetti, star bursts, floating scores and screen shake in one place.
@@ -72,8 +71,9 @@ const toBlockColor = (color: string): string => {
 let floatingScoreId = 0;
 
 export function useGameEffects() {
-  const { settings } = useAccessibilityStore();
-  const reducedMotion = settings.reducedMotion;
+  // The app's "애니메이션 줄이기" or the OS setting: AccessibilityProvider's
+  // MotionConfig folds both into one flag (the app setting alone missed the OS)
+  const reducedMotion = useReducedMotionConfig() ?? false;
 
   const [floatingScores, setFloatingScores] = useState<FloatingScore[]>([]);
   const shakeControls = useAnimation();

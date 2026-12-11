@@ -1,7 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { motion } from 'framer-motion';
+import { motion, useReducedMotionConfig } from 'framer-motion';
 import { ComboBadge } from '@/components/ui';
 
 export interface QuestionBlockProps {
@@ -40,6 +40,7 @@ export function QuestionBlock({
   contentKey,
   className = '',
 }: QuestionBlockProps) {
+  const reduceMotion = useReducedMotionConfig();
   return (
     <div
       className={`relative z-10 flex min-h-32 flex-col items-center justify-center gap-1.5 bg-ground px-5 py-4 text-center text-ink ${className}`}
@@ -50,7 +51,7 @@ export function QuestionBlock({
       <div aria-live="polite" aria-atomic="true">
         <motion.div
           key={contentKey}
-          initial={contentKey === undefined ? false : { scale: 0.92, opacity: 0 }}
+          initial={contentKey === undefined || reduceMotion ? false : { scale: 0.92, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           transition={{ type: 'spring', stiffness: 420, damping: 26 }}
           className={`font-display leading-[1.08] break-keep ${

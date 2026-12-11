@@ -2,7 +2,7 @@
 
 import { useCallback, useId, useRef, useState, type ReactNode, type RefObject } from 'react';
 import Link from 'next/link';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotionConfig } from 'framer-motion';
 import { Button, PageHeader } from '@/components/ui';
 import { useModalFocus } from '@/hooks';
 import { ArrowRightIcon, CloseIcon, SettingsIcon } from '@/components/icons';
@@ -31,10 +31,12 @@ function Dialog({
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
   useModalFocus(panelRef, onClose, fallbackRef);
+  // Reduced motion: the dialog is just there (Framer would still fade it)
+  const reduceMotion = useReducedMotionConfig();
 
   return (
     <motion.div
-      initial={{ opacity: 0 }}
+      initial={reduceMotion ? false : { opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       className="fixed inset-0 z-50 flex items-center justify-center bg-ink/60 p-4"
@@ -46,7 +48,7 @@ function Dialog({
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        initial={{ y: 16, opacity: 0 }}
+        initial={reduceMotion ? false : { y: 16, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         exit={{ y: 16, opacity: 0 }}
         className="w-full max-w-sm bg-ground p-5 text-ink"

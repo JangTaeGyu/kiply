@@ -1,7 +1,8 @@
 'use client';
 
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotionConfig } from 'framer-motion';
 import { PowerUpIcon } from '@/components/icons';
+import { PowerUpTimeBar } from '@/components/ui';
 
 /** The power-ups that ride in math-pop's balloons (same ids as types/powerup.ts) */
 export type MathPopPowerUp = 'freeze' | 'bomb' | 'heart' | 'double';
@@ -26,6 +27,7 @@ export interface RunningPowerUp {
  * balloons, so the field keeps its full height.
  */
 export function PowerUpBar({ running, className = '' }: { running: RunningPowerUp[]; className?: string }) {
+  const reduceMotion = useReducedMotionConfig();
   return (
     <section
       aria-label="아이템"
@@ -47,23 +49,16 @@ export function PowerUpBar({ running, className = '' }: { running: RunningPowerU
             layout
             role="status"
             aria-label={`${item.label} 사용 중`}
-            initial={{ scale: 0.6, opacity: 0 }}
+            initial={reduceMotion ? false : { scale: 0.6, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             exit={{ scale: 0.6, opacity: 0 }}
             transition={{ type: 'spring', stiffness: 500, damping: 24 }}
             className="relative flex h-16 w-16 shrink-0 flex-col items-center justify-center gap-0.5 overflow-hidden bg-ink text-on-dark"
           >
             <PowerUpIcon powerUp={item.id} size={24} strokeWidth={2.6} />
-            <div className="text-[10px] font-extrabold leading-tight">{item.label}</div>
-            {/* Remaining time. Width, not scaleX: reduced motion still shows it run down. */}
-            <motion.div
-              key={item.startKey}
-              aria-hidden="true"
-              className="absolute bottom-0 left-0 h-1.5 bg-block-yellow"
-              initial={{ width: '100%' }}
-              animate={{ width: '0%' }}
-              transition={{ duration: item.seconds, ease: 'linear' }}
-            />
+            <div className="text-3xs font-extrabold leading-tight">{item.label}</div>
+            {/* Remaining time; the key restarts it when the power-up is popped again */}
+            <PowerUpTimeBar key={item.startKey} seconds={item.seconds} />
           </motion.div>
         ))}
       </AnimatePresence>

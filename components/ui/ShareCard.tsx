@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotionConfig } from 'framer-motion';
 import { CheckIcon, LinkIcon, ShareIcon } from '@/components/icons';
 import { useSound } from '@/hooks';
 import { copyLink, shareLink, type ShareOutcome } from '@/lib/share';
@@ -43,6 +43,7 @@ const BLOCK_BUTTON =
 
 export function ShareCard() {
   const titleId = useId();
+  const reduceMotion = useReducedMotionConfig();
   const { playSound } = useSound();
   const [message, setMessage] = useState<StatusMessage>(EMPTY_MESSAGE);
   /**
@@ -116,7 +117,7 @@ export function ShareCard() {
           {message.text && (
             <motion.p
               key={message.text}
-              initial={{ opacity: 0, y: -4 }}
+              initial={reduceMotion ? false : { opacity: 0, y: -4 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
               className="flex items-center gap-1.5 text-sm font-extrabold text-ink"

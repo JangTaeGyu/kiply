@@ -123,7 +123,7 @@ export function MoleHole({ mole, moleWidth, frozen, mark, keyHint, reducedMotion
             className="pointer-events-none absolute inset-x-0 top-[3%] flex justify-center"
           >
             <motion.div
-              initial={{ scale: 0.4, opacity: 0 }}
+              initial={reducedMotion ? false : { scale: 0.4, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ type: 'spring', stiffness: 520, damping: 22 }}

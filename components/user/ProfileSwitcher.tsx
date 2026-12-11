@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotionConfig } from 'framer-motion';
 import { CheckIcon, SettingsIcon, UserIcon } from '@/components/icons';
 import { UserProfile } from '@/types/user';
 
@@ -28,6 +28,8 @@ export function ProfileSwitcher({
   const panelId = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const currentProfile = profiles.find((p) => p.id === currentProfileId);
+
+  const reduceMotion = useReducedMotionConfig();
 
   const close = useCallback((restoreFocus: boolean) => {
     setIsOpen(false);
@@ -69,7 +71,7 @@ export function ProfileSwitcher({
               id={panelId}
               role="group"
               aria-label="프로필 바꾸기"
-              initial={{ opacity: 0, y: -8 }}
+              initial={reduceMotion ? false : { opacity: 0, y: -8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
               transition={{ duration: 0.15 }}

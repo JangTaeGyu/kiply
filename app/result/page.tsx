@@ -175,10 +175,11 @@ function ResultModal({ title, description, confirmLabel, onClose, fallbackFocusR
   const descriptionId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   useModalFocus(panelRef, onClose, fallbackFocusRef);
+  const reduceMotion = useReducedMotionConfig();
 
   return (
     <motion.div
-      initial={{ opacity: 0 }}
+      initial={reduceMotion ? false : { opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0, transition: { duration: 0.15 } }}
       className="fixed inset-0 z-50 flex items-center justify-center bg-ink/70 p-6"
@@ -191,7 +192,7 @@ function ResultModal({ title, description, confirmLabel, onClose, fallbackFocusR
         aria-labelledby={titleId}
         aria-describedby={descriptionId}
         tabIndex={-1}
-        initial={{ scale: 0.85, opacity: 0 }}
+        initial={reduceMotion ? false : { scale: 0.85, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         // A short tween out: a spring exit keeps the closed dialog (and focus) around for ~1s
         exit={{ scale: 0.95, opacity: 0, transition: { duration: 0.15 } }}
@@ -340,6 +341,10 @@ export default function ResultPage() {
   useEffect(() => {
     if (!resultId) return;
 
+    const confettiTimer = setTimeout(() => setShowConfetti(false), 4000);
+    // Reduced motion: no count-up, the final score is shown at once (below)
+    if (reduceMotion) return () => clearTimeout(confettiTimer);
+
     const duration = 1500;
     const steps = 60;
     const increment = targetScore / steps;
@@ -351,13 +356,11 @@ export default function ResultPage() {
       if (step >= steps) clearInterval(timer);
     }, duration / steps);
 
-    const confettiTimer = setTimeout(() => setShowConfetti(false), 4000);
-
     return () => {
       clearInterval(timer);
       clearTimeout(confettiTimer);
     };
-  }, [resultId, targetScore]);
+  }, [resultId, targetScore, reduceMotion]);
 
   if (!currentResult) {
     return null;
@@ -433,14 +436,14 @@ export default function ResultPage() {
 
         {/* The count-up is visual only; screen readers get the final score once */}
         <div aria-hidden="true" className="relative mt-auto flex items-baseline gap-1 pt-3 font-display tabular-nums">
-          <div className="text-[64px] leading-none">{displayScore}</div>
+          <div className="text-[64px] leading-none">{reduceMotion ? targetScore : displayScore}</div>
           <div className="text-2xl leading-none">점</div>
         </div>
         <p className="sr-only">최종 점수 {currentResult.score}점</p>
 
         <div className="relative mt-5 flex items-center gap-4">
           <motion.div
-            initial={{ scale: 0, rotate: -30 }}
+            initial={reduceMotion ? false : { scale: 0, rotate: -30 }}
             animate={{ scale: 1, rotate: 0 }}
             transition={{ delay: 1.8, type: 'spring', bounce: 0.6 }}
             className="flex h-16 w-16 shrink-0 items-center justify-center bg-ink font-display text-[36px] leading-none text-on-dark"
@@ -449,7 +452,7 @@ export default function ResultPage() {
             {grade}
           </motion.div>
           <motion.div
-            initial={{ opacity: 0 }}
+            initial={reduceMotion ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ delay: 0.4 }}
             className="min-w-0"
@@ -463,7 +466,7 @@ export default function ResultPage() {
       {/* Record blocks 2×2 */}
       <motion.dl
         aria-label="이번 게임 기록"
-        initial={{ opacity: 0, y: 12 }}
+        initial={reduceMotion ? false : { opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.6 }}
         className="grid grid-cols-2 gap-2 px-5 pt-5"
@@ -497,7 +500,7 @@ export default function ResultPage() {
             {earnedBadgeDetails.map((badge, index) => badge && (
               <motion.li
                 key={badge.id}
-                initial={{ x: -24, opacity: 0 }}
+                initial={reduceMotion ? false : { x: -24, opacity: 0 }}
                 animate={{ x: 0, opacity: 1 }}
                 transition={{ delay: index * 0.15 }}
                 className="flex items-center gap-3 bg-block-yellow p-4 text-ink"
@@ -537,7 +540,7 @@ export default function ResultPage() {
               return (
                 <motion.li
                   key={achievement.id}
-                  initial={{ x: -24, opacity: 0 }}
+                  initial={reduceMotion ? false : { x: -24, opacity: 0 }}
                   animate={{ x: 0, opacity: 1 }}
                   transition={{ delay: index * 0.15 }}
                   className={`flex items-center gap-3 p-4 text-ink ${RARITY_BLOCK[achievement.rarity]}`}

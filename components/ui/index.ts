@@ -5,6 +5,7 @@ export { GameHeader } from './GameHeader';
 export { DifficultySelector } from './DifficultySelector';
 export { ModeSelector } from './ModeSelector';
 export { PowerUpTray } from './PowerUpTray';
+export { PowerUpTimeBar } from './PowerUpTimeBar';
 export { ComboBadge } from './ComboBadge';
 export { FloatingScores } from './FloatingScores';
 export { Footer } from './Footer';

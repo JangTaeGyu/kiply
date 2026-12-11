@@ -1,6 +1,6 @@
 'use client';
 
-import { motion } from 'framer-motion';
+import { motion, useReducedMotionConfig } from 'framer-motion';
 import { PowerUpIcon } from '@/components/icons';
 import type { MathPopPowerUp } from './PowerUpBar';
 
@@ -55,6 +55,7 @@ export function BalloonButton({
   onTap,
 }: BalloonButtonProps) {
   const isPowerUp = powerUp != null;
+  const reduceMotion = useReducedMotionConfig();
   const ring = isPowerUp ? 'border-[5px] border-ink' : edged ? 'border-2 border-ink' : '';
   // Mockup proportions: 34px digits and a 40px string on an 86px balloon
   const fontSize = Math.round(diameter * 0.4);
@@ -63,7 +64,7 @@ export function BalloonButton({
   return (
     <motion.button
       type="button"
-      initial={{ scale: 0, opacity: 0 }}
+      initial={reduceMotion ? false : { scale: 0, opacity: 0 }}
       animate={isPowerUp && pulse ? { scale: [1, 1.08, 1], opacity: 1 } : { scale: 1, opacity: 1 }}
       exit={{
         scale: [1, 1.3, 0],
