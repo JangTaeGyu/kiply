@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { CREATIVE_MODE_RELEASED } from '@/lib/creativeFlag';
 import { getActiveProfileId } from '@/lib/profileScope';
 import {
   Artwork,
@@ -147,6 +148,10 @@ export const useCreativeStore = create<CreativeState>()(
       version: 1,
       // _hasHydrated is runtime-only.
       partialize: (state) => ({ byProfile: state.byProfile }),
+      // Without the release flag the module still loads on most pages (the
+      // @/hooks barrel re-exports useCreativeSession), and hydrating would
+      // write an empty kiply-creative key. Nothing creative renders then.
+      skipHydration: !CREATIVE_MODE_RELEASED,
       onRehydrateStorage: () => (state) => {
         state?.setHasHydrated(true);
       },

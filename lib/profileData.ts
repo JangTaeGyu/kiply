@@ -4,6 +4,7 @@ import { useAchievementStore } from '@/stores/achievementStore';
 import { useLeaderboardStore } from '@/stores/leaderboardStore';
 import { useUserStore } from '@/stores/userStore';
 import { useCreativeStore } from '@/stores/creativeStore';
+import { CREATIVE_MODE_RELEASED } from '@/lib/creativeFlag';
 import { DEFAULT_PROFILE_KEY } from '@/lib/profileScope';
 
 /**
@@ -22,7 +23,9 @@ export function deleteProfileWithData(profileId: string): void {
   useReportStore.getState().clearProfile(profileId);
   useAchievementStore.getState().clearProfile(profileId);
   useLeaderboardStore.getState().clearProfile(profileId);
-  useCreativeStore.getState().clearProfile(profileId);
+  // Without the release flag there is no creative data, and the store's set
+  // would write an empty kiply-creative key (see stores/creativeStore.ts)
+  if (CREATIVE_MODE_RELEASED) useCreativeStore.getState().clearProfile(profileId);
   useUserStore.getState().deleteProfile(profileId);
 }
 
@@ -45,7 +48,7 @@ export function createProfileWithGuestData(name: string, avatar: string) {
   useReportStore.getState().transferProfile(DEFAULT_PROFILE_KEY, profile.id);
   useAchievementStore.getState().transferProfile(DEFAULT_PROFILE_KEY, profile.id);
   useLeaderboardStore.getState().transferProfile(DEFAULT_PROFILE_KEY, profile.id, profile.name);
-  useCreativeStore.getState().transferProfile(DEFAULT_PROFILE_KEY, profile.id);
+  if (CREATIVE_MODE_RELEASED) useCreativeStore.getState().transferProfile(DEFAULT_PROFILE_KEY, profile.id);
 
   return profile;
 }
