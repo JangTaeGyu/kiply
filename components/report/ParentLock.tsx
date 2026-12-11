@@ -1,8 +1,9 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useId } from 'react';
 import { motion } from 'framer-motion';
 import { Button } from '@/components/ui';
+import { LockIcon } from '@/components/icons';
 
 interface ParentLockProps {
   onUnlock: () => void;
@@ -41,6 +42,8 @@ export function ParentLock({ onUnlock }: ParentLockProps) {
   const [problem, setProblem] = useState<{ question: string; answer: number } | null>(null);
   const [input, setInput] = useState('');
   const [error, setError] = useState(false);
+  const titleId = useId();
+  const inputId = useId();
 
   useEffect(() => {
     setProblem(generateMathProblem());
@@ -68,48 +71,55 @@ export function ParentLock({ onUnlock }: ParentLockProps) {
   if (!problem) return null;
 
   return (
-    <div className="flex-1 flex flex-col items-center justify-center p-6">
-      <motion.div
-        initial={{ scale: 0 }}
-        animate={{ scale: 1 }}
-        className="sticker shadow-[var(--shadow-lifted)]! p-8 max-w-sm w-full text-center"
-      >
-        <div className="text-5xl mb-4">🔒</div>
-        <h1 className="text-xl text-ink mb-2">학부모 전용</h1>
-        <p className="text-ink-soft text-sm mb-6">
-          아래 문제를 풀어서 잠금을 해제하세요
-        </p>
+    <section aria-labelledby={titleId} className="flex flex-1 flex-col bg-ground px-5 pt-8 pb-10">
+      <div className="mx-auto w-full max-w-sm">
+        <div className="flex items-center gap-3">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-round bg-ink text-on-dark">
+            <LockIcon size={24} strokeWidth={2.6} />
+          </div>
+          <h2 id={titleId} className="text-[28px] leading-tight text-ink">
+            학부모 전용
+          </h2>
+        </div>
+        <p className="mt-3 text-base text-ink-soft">아래 문제를 풀어서 잠금을 해제하세요</p>
 
-        <div className="chip-sticker p-4 mb-4">
-          <p className="text-2xl font-display tabular-nums text-primary-deep">
-            {problem.question} = ?
-          </p>
+        {/* The question is re-rolled after a wrong answer — announce it */}
+        <div
+          aria-live="polite"
+          className="mt-8 font-display text-[clamp(48px,15vw,64px)] leading-none text-ink tabular-nums"
+        >
+          {problem.question} = ?
         </div>
 
-        <motion.div animate={error ? { x: [-10, 10, -10, 10, 0] } : {}}>
+        <motion.div className="mt-8" animate={error ? { x: [-10, 10, -10, 10, 0] } : {}}>
+          <label htmlFor={inputId} className="sr-only">
+            답
+          </label>
           <input
+            id={inputId}
             type="number"
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyPress={handleKeyPress}
             placeholder="답을 입력하세요"
-            className={`w-full text-center text-2xl tabular-nums py-4 rounded-[var(--radius-chip)] border-2 outline-none transition-colors
-              ${error ? 'border-error bg-error/10' : 'border-line focus:border-primary'}
-            `}
+            aria-invalid={error}
+            className={`h-16 w-full [appearance:textfield] px-4 text-center font-display text-[32px] text-ink tabular-nums transition-colors [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none placeholder:font-sans placeholder:text-lg placeholder:font-bold ${
+              error ? 'bg-block-red placeholder:text-ink' : 'bg-surface placeholder:text-ink-soft'
+            }`}
             autoFocus
           />
         </motion.div>
 
-        <Button onClick={handleSubmit} fullWidth className="mt-4">
+        <Button onClick={handleSubmit} size="lg" fullWidth className="mt-3">
           확인
         </Button>
 
-        <p className="text-xs text-ink-faint mt-4">
+        <p className="mt-8 text-sm leading-relaxed text-ink-soft">
           이 화면은 아이가 쉽게 접근하지 못하도록
           <br />
           간단한 수학 문제로 보호되고 있어요
         </p>
-      </motion.div>
-    </div>
+      </div>
+    </section>
   );
 }

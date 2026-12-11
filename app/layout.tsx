@@ -1,18 +1,20 @@
 import type { Metadata, Viewport } from "next";
-import { Jua } from "next/font/google";
+import { Black_Han_Sans } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
 import "./globals.css";
 import { PWARegister } from "./components/PWARegister";
 import { AccessibilityProvider } from "./components/AccessibilityProvider";
-import { Nav, Footer } from "../components/ui";
+import { AppShell } from "./components/AppShell";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "../lib/siteMeta";
 
-// Display font for headings, scores, and buttons. Body text uses
-// Pretendard Variable (self-hosted via the pretendard package above).
-const jua = Jua({
+// Display face for titles, game names, scores and button labels (spec §3).
+// Body text uses Pretendard Variable (self-hosted via the pretendard package
+// above). Hangul glyphs come from Google's unicode-range slices, loaded on
+// demand; only the latin slice is preloaded.
+const blackHanSans = Black_Han_Sans({
   weight: "400",
-  variable: "--font-jua",
+  variable: "--font-black-han-sans",
   subsets: ["latin"],
 });
 
@@ -85,8 +87,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   userScalable: false,
-  // Matches --paper so the browser chrome blends with the nav bar
-  themeColor: "#FDF9F0",
+  // Matches --ground, the cream app background (spec §8)
+  themeColor: "#FFF4D6",
 };
 
 export default function RootLayout({
@@ -96,8 +98,9 @@ export default function RootLayout({
 }>) {
   return (
     // Font variable must live on <html>: --font-display-stack is resolved
-    // at :root, so defining --font-jua any lower would leave it invalid.
-    <html lang="ko" className={jua.variable}>
+    // at :root, so defining --font-black-han-sans any lower would leave it
+    // invalid.
+    <html lang="ko" className={blackHanSans.variable}>
       <body className="antialiased">
         <Analytics />
         <PWARegister />
@@ -105,13 +108,7 @@ export default function RootLayout({
           <a href="#main-content" className="skip-link">
             메인 콘텐츠로 이동
           </a>
-          <div className="min-h-dvh flex flex-col">
-            <Nav />
-            <main id="main-content" className="flex-1 flex flex-col" role="main">
-              {children}
-            </main>
-            <Footer />
-          </div>
+          <AppShell>{children}</AppShell>
         </AccessibilityProvider>
       </body>
     </html>

@@ -21,9 +21,23 @@ export interface HeldPowerUp {
   id: PowerUpId;
 }
 
-interface RunningPowerUp {
+/** The power-up shown in the tray's "active" chip. `startedAt` and `seconds`
+ *  are for display only (the remaining-time bar); the hook's own timers
+ *  decide when an effect ends. */
+export interface ActivePowerUp {
+  id: PowerUpId;
   /** Activation order, also the React key of the "active" chip */
   key: number;
+  /** Date.now() when this activation started */
+  startedAt: number;
+  /** How long the chip runs in total */
+  seconds: number;
+}
+
+interface RunningPowerUp {
+  key: number;
+  startedAt: number;
+  seconds: number;
   timer: ReturnType<typeof setTimeout>;
 }
 
@@ -48,7 +62,7 @@ export function usePowerUps({
   const available = getGamePowerUps(gameId);
 
   const [held, setHeld] = useState<HeldPowerUp[]>([]);
-  const [active, setActive] = useState<{ id: PowerUpId; key: number } | null>(null);
+  const [active, setActive] = useState<ActivePowerUp | null>(null);
 
   // Mirrors `held` so taps and drops can read the tray synchronously and keep
   // their side effects out of state updaters (StrictMode runs those twice).
@@ -72,9 +86,9 @@ export function usePowerUps({
 
   /** Show the most recently activated power-up that is still running, if any. */
   const showLatestRunning = useCallback(() => {
-    let latest: { id: PowerUpId; key: number } | null = null;
-    for (const [id, running] of runningRef.current) {
-      if (!latest || running.key > latest.key) latest = { id, key: running.key };
+    let latest: ActivePowerUp | null = null;
+    for (const [id, { key, startedAt, seconds }] of runningRef.current) {
+      if (!latest || key > latest.key) latest = { id, key, startedAt, seconds };
     }
     setActive(latest);
   }, []);
@@ -128,10 +142,11 @@ export function usePowerUps({
       // clearing the chip
       showLatestRunning();
     }, seconds * 1000);
-    runningRef.current.set(id, { key, timer });
+    const startedAt = Date.now();
+    runningRef.current.set(id, { key, startedAt, seconds, timer });
 
     playSound('pop');
-    setActive({ id, key });
+    setActive({ id, key, startedAt, seconds });
     callbacks.current.onActivate(id);
   }, [commitHeld, playSound, showLatestRunning]);
 

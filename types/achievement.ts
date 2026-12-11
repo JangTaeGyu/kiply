@@ -144,14 +144,6 @@ export const getAchievement = (id: AchievementId): Achievement | undefined => {
   return ACHIEVEMENTS.find((a) => a.id === id);
 };
 
-// Rarity colors
-export const RARITY_COLORS: Record<Achievement['rarity'], string> = {
-  common: '#9CA3AF', // gray
-  rare: '#3B82F6', // blue
-  epic: '#8B5CF6', // purple
-  legendary: '#F59E0B', // orange/gold
-};
-
 // Rarity labels
 export const RARITY_LABELS: Record<Achievement['rarity'], string> = {
   common: '일반',

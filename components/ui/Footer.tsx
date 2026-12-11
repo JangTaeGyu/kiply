@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { hidesAppChrome } from '@/lib/appChrome';
 
 const footerLinks = [
   { href: '/about', label: '소개' },
@@ -9,51 +10,36 @@ const footerLinks = [
   { href: '/terms', label: '이용약관' },
 ];
 
+/** Flat footer on the ground color (spec §6). Hidden on game and result routes. */
 export function Footer() {
   const pathname = usePathname();
-
-  // Don't show footer on game play pages
-  const isGamePage = pathname?.startsWith('/games/') && pathname !== '/games';
-
-  if (isGamePage) return null;
+  if (hidesAppChrome(pathname)) return null;
 
   const currentYear = new Date().getFullYear();
 
   return (
-    <footer className="bg-paper border-t-2 border-line mt-auto">
-      <div className="max-w-4xl mx-auto px-4 py-6">
-        <div className="flex flex-col md:flex-row items-center justify-between gap-4">
-          {/* Logo & Copyright */}
-          <div className="flex items-center gap-3">
-            <span className="text-2xl leading-none opacity-70" aria-hidden="true">🦊</span>
-            <div className="text-sm text-ink-soft">
-              <span className="font-display text-primary-deep">Kiply</span>
-              <span className="mx-2">·</span>
-              <span>놀면서 자라는 우리 아이</span>
-            </div>
-          </div>
-
-          {/* Links */}
-          <div className="flex items-center gap-4 text-sm">
-            {footerLinks.map((link) => (
+    <footer className="mt-auto bg-ground px-5 pt-6 pb-8 text-ink">
+      <nav aria-label="사이트 정보">
+        {/* px-2 / -mx-2: 48px targets whose text still lines up with the left edge */}
+        <ul className="-mx-2 flex flex-wrap items-center gap-x-2">
+          {footerLinks.map((link) => (
+            <li key={link.href}>
               <Link
-                key={link.href}
                 href={link.href}
-                className="text-ink-soft hover:text-primary-deep transition-colors inline-flex items-center min-h-[44px] px-1"
+                className="touch-target inline-flex items-center justify-center px-2 text-sm font-extrabold text-ink underline-offset-4 hover:underline"
               >
                 {link.label}
               </Link>
-            ))}
-          </div>
-        </div>
-
-        {/* Copyright */}
-        <div className="mt-4 pt-4 border-t-2 border-line/50 text-center">
-          <p className="text-xs text-ink-faint">
-            © {currentYear} Kiply. All rights reserved.
-          </p>
-        </div>
-      </div>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      <p className="mt-2 text-xs text-ink-soft">
+        <span className="font-display text-sm text-ink">Kiply</span>
+        <span className="mx-2" aria-hidden="true">·</span>
+        놀면서 자라는 우리 아이
+      </p>
+      <p className="mt-1 text-xs text-ink-soft">© {currentYear} Kiply. All rights reserved.</p>
     </footer>
   );
 }

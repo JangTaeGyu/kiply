@@ -2,16 +2,8 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { motion } from 'framer-motion';
-import Image from 'next/image';
-import {
-  GameHeader,
-  Button,
-  ModeSelector,
-  ComboBadge,
-  PowerUpTray,
-} from '@/components/ui';
-import { GAME_MODES } from '@/types/game';
-import { describeMode } from '@/types/gameMode';
+import { GameHeader, PowerUpTray } from '@/components/ui';
+import { GameReadyScreen, GamePlayArea, QuestionBlock, ReadySection } from '@/components/game';
 import { PowerUpId } from '@/types/powerup';
 import { ColorMode } from '@/types/accessibility';
 import { useAccessibilityStore } from '@/stores/accessibilityStore';
@@ -20,41 +12,56 @@ import { useGameSession, usePowerUps, useGameEffects, useSound } from '@/hooks';
 const GAME_ID = 'sequence';
 const GAME_NAME = '순서 맞추기';
 
+type PadShape = 'triangle' | 'circle' | 'square' | 'star';
+
 interface PadConfig {
   id: number;
-  name: string;
-  symbol: string;
+  shape: PadShape;
 }
 
-/** Each pad carries a symbol as well as a colour so the pattern is still
+/** Each pad carries a shape as well as a colour so the pattern is still
  *  readable for a colour-blind child (red/green in particular). */
 const PADS: PadConfig[] = [
-  { id: 0, name: '빨강', symbol: '▲' },
-  { id: 1, name: '파랑', symbol: '●' },
-  { id: 2, name: '노랑', symbol: '■' },
-  { id: 3, name: '초록', symbol: '★' },
+  { id: 0, shape: 'triangle' },
+  { id: 1, shape: 'circle' },
+  { id: 2, shape: 'square' },
+  { id: 3, shape: 'star' },
 ];
 
-const PALETTES: Record<ColorMode, { base: string; active: string }[]> = {
-  default: [
-    { base: '#EF4444', active: '#FCA5A5' },
-    { base: '#3B82F6', active: '#93C5FD' },
-    { base: '#EAB308', active: '#FDE047' },
-    { base: '#22C55E', active: '#86EFAC' },
-  ],
-  colorblind: [
-    { base: '#CC3311', active: '#F0A090' },
-    { base: '#0077BB', active: '#7FC4E8' },
-    { base: '#EECC66', active: '#F8E9B8' },
-    { base: '#009988', active: '#6FD1C6' },
-  ],
-  highContrast: [
-    { base: '#FF0000', active: '#FFAAAA' },
-    { base: '#0000FF', active: '#AAAAFF' },
-    { base: '#FFFF00', active: '#FFFFAA' },
-    { base: '#00AA00', active: '#88EE88' },
-  ],
+/** Flat ink shapes on a 24 grid — crisper than the ▲●■★ glyphs they replace,
+ *  which every system font draws at a different size. */
+const PAD_SHAPE_PATHS: Record<PadShape, string> = {
+  triangle: 'M12 3.5l9.5 16.5h-19z',
+  circle: 'M12 3a9 9 0 1 1 0 18a9 9 0 1 1 0-18z',
+  square: 'M4 4h16v16H4z',
+  star: 'M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5-4.9-4.5 6.6-.8z',
 };
+
+/** Pad colors as block-palette utilities (spec §2.2), ink symbols on all.
+ *  The color-blind set swaps red/green for orange/teal, which stay apart for
+ *  red-green color blindness; the symbols carry the pattern either way. */
+const PAD_BLOCKS: Record<ColorMode, string[]> = {
+  default: ['bg-block-red', 'bg-block-sky', 'bg-block-yellow', 'bg-block-green'],
+  colorblind: ['bg-block-orange', 'bg-block-sky', 'bg-block-yellow', 'bg-block-teal'],
+  highContrast: ['bg-block-red', 'bg-block-sky', 'bg-block-yellow', 'bg-block-green'],
+};
+
+/** Each pad's accessible name: the color it is painted in PAD_BLOCKS */
+const PAD_NAMES: Record<ColorMode, string[]> = {
+  default: ['빨강', '파랑', '노랑', '초록'],
+  colorblind: ['주황', '파랑', '노랑', '청록'],
+  highContrast: ['빨강', '파랑', '노랑', '초록'],
+};
+
+/** Short screens (390×664 with browser bars, 320×568): a tighter question
+ *  block, as in mole-math and memory-match */
+const COMPACT_QUESTION = '[@media(max-height:700px)]:min-h-24 [@media(max-height:700px)]:py-2';
+
+const HOW_TO_PLAY = [
+  '색깔 버튼이 순서대로 빛나요',
+  '같은 순서로 버튼을 눌러요',
+  '라운드마다 순서가 하나씩 늘어나요',
+];
 
 type GamePhase = 'ready' | 'showing' | 'input' | 'success' | 'fail';
 
@@ -79,7 +86,8 @@ export default function SequenceGame() {
   const sessionRef = useRef(session);
   sessionRef.current = session;
 
-  const palette = PALETTES[a11y.colorMode];
+  const padBlocks = PAD_BLOCKS[a11y.colorMode];
+  const padNames = PAD_NAMES[a11y.colorMode];
 
   const schedule = useCallback((fn: () => void, ms: number) => {
     const timer = setTimeout(() => {
@@ -204,133 +212,124 @@ export default function SequenceGame() {
 
   if (session.state === 'ready') {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center p-6 gap-4 overflow-auto">
-        <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }}>
-          <Image src="/images/games/sequence.svg" alt={GAME_NAME} width={80} height={80} />
-        </motion.div>
-        <h1 className="text-2xl text-ink">{GAME_NAME}</h1>
-        <p className="text-ink-soft text-center text-sm">불빛이 켜진 순서를 기억하고 따라해요!</p>
-
-        <div className="w-full max-w-xs sticker p-6 space-y-4">
-          <div>
-            <h3 className="text-sm text-ink-soft mb-2 px-1">게임 모드</h3>
-            <ModeSelector
-              selected={session.mode}
-              onSelect={session.setMode}
-              modes={session.supportedModes}
-            />
-          </div>
-
-          <div className="rounded-[var(--radius-btn)] border-2 border-line p-3 text-sm text-ink-soft space-y-1">
-            <p>1. 색깔 버튼이 순서대로 빛나요</p>
-            <p>2. 같은 순서로 버튼을 눌러요</p>
-            <p>3. 라운드마다 순서가 하나씩 늘어나요</p>
-          </div>
-
-          <motion.div
-            key={session.mode}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="rounded-[var(--radius-btn)] border-2 border-line p-3 text-sm"
-            style={{ background: 'color-mix(in srgb, var(--game-sequence) 12%, white)' }}
-          >
-            <div className="flex items-center gap-2 mb-1">
-              <span className="text-lg" aria-hidden="true">{GAME_MODES[session.mode].icon}</span>
-              <span className="font-display text-ink">{GAME_MODES[session.mode].label}</span>
-            </div>
-            <p className="text-ink-soft text-xs">{describeMode(GAME_ID, session.mode)}</p>
-            {session.mode === 'endless' && (
-              <p className="text-ink-soft text-xs mt-1">한 번만 틀려도 끝! 어디까지 갈 수 있을까요?</p>
-            )}
-          </motion.div>
-
-          <Button onClick={startGame} fullWidth size="lg">
-            게임 시작
-          </Button>
-        </div>
-      </div>
+      <GameReadyScreen
+        gameId={GAME_ID}
+        description="불빛이 켜진 순서를 기억하고 따라해요!"
+        modes={session.supportedModes}
+        mode={session.mode}
+        onModeChange={session.setMode}
+        modeNote={
+          session.mode === 'endless' ? '한 번만 틀려도 끝! 어디까지 갈 수 있을까요?' : undefined
+        }
+        onStart={startGame}
+      >
+        <ReadySection title="놀이 방법">
+          <ol className="flex flex-col gap-2 bg-surface p-4">
+            {HOW_TO_PLAY.map((step, index) => (
+              <li key={step} className="flex items-center gap-3">
+                <div
+                  aria-hidden="true"
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-round bg-ink font-display text-sm text-on-dark"
+                >
+                  {index + 1}
+                </div>
+                <span className="text-sm font-extrabold">{step}</span>
+              </li>
+            ))}
+          </ol>
+        </ReadySection>
+      </GameReadyScreen>
     );
   }
 
+  const message =
+    phase === 'input'
+      ? '따라 해보세요!'
+      : phase === 'success'
+        ? '잘했어요!'
+        : phase === 'fail'
+          ? '다시 도전!'
+          : '잘 보세요!';
+
   return (
-    <div className="flex-1 flex flex-col">
+    <div className="flex min-h-0 flex-1 flex-col">
       <GameHeader {...session.headerProps} />
 
-      <div className="bg-paper-raised border-b-2 border-line py-2 px-4 flex items-center justify-center gap-6 text-sm min-h-[40px]">
-        <div className="text-ink-soft">
-          패턴 길이: <span className="font-display tabular-nums text-ink">{sequence.length}</span>
-        </div>
-        <ComboBadge combo={session.combo} threshold={2} />
-      </div>
+      <QuestionBlock
+        label={`패턴 길이: ${sequence.length}`}
+        size="md"
+        contentKey={phase}
+        combo={session.combo}
+        comboThreshold={2}
+        comboTone="ink"
+        className={COMPACT_QUESTION}
+        footer={
+          // Input progress; the row keeps its height so the block never jumps
+          <div className="flex h-3 items-center justify-center gap-2" aria-hidden="true">
+            {phase === 'input' &&
+              sequence.map((_, index) => (
+                <div
+                  key={index}
+                  className={`h-3 w-3 rounded-round ${
+                    index < playerInput.length ? 'bg-ink' : 'bg-ink/20'
+                  }`}
+                />
+              ))}
+          </div>
+        }
+      >
+        {message}
+      </QuestionBlock>
+
+      <GamePlayArea
+        gameId={GAME_ID}
+        flash={phase === 'success' ? 'correct' : phase === 'fail' ? 'wrong' : null}
+      >
+        {/* An absolutely placed size container (see GamePlayArea), so the
+            square board takes the field's width or height, whichever is less */}
+        <motion.div
+          animate={effects.shakeControls}
+          className="absolute inset-0 flex items-center justify-center p-6 [container-type:size]"
+        >
+          {/* Ink board: keeps the yellow pad visible on the yellow play area */}
+          <div className="grid w-[min(100cqw,100cqh,320px)] grid-cols-2 gap-3 bg-ink p-3">
+            {PADS.map((pad) => {
+              const isActive = activePad === pad.id;
+
+              return (
+                <button
+                  key={pad.id}
+                  type="button"
+                  onClick={() => handlePadClick(pad.id)}
+                  disabled={phase !== 'input'}
+                  aria-label={padNames[pad.id]}
+                  data-lit={isActive || undefined}
+                  className={`relative flex aspect-square touch-target items-center justify-center text-ink transition-transform duration-75 active:translate-y-[2px] disabled:cursor-default ${padBlocks[pad.id]}`}
+                >
+                  {/* Lit: the pad's center turns cream, its color stays as a frame */}
+                  <div
+                    aria-hidden="true"
+                    className={`absolute inset-[14%] bg-ground transition-opacity duration-100 ${
+                      isActive ? 'opacity-100' : 'opacity-0'
+                    }`}
+                  />
+                  <svg
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                    className={`relative h-[46%] w-[46%] fill-current transition-transform duration-100 ${
+                      isActive ? 'scale-110' : 'scale-100'
+                    }`}
+                  >
+                    <path d={PAD_SHAPE_PATHS[pad.shape]} />
+                  </svg>
+                </button>
+              );
+            })}
+          </div>
+        </motion.div>
+      </GamePlayArea>
 
       <PowerUpTray held={powerUps.held} active={powerUps.active} onActivate={powerUps.activate} />
-
-      {/* Phase message */}
-      <div className="py-3 text-center">
-        <motion.p
-          key={phase}
-          initial={effects.reducedMotion ? false : { opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
-          className={`text-lg font-display ${
-            phase === 'showing' ? 'text-primary'
-              : phase === 'input' ? 'text-secondary'
-                : phase === 'success' ? 'text-success'
-                  : phase === 'fail' ? 'text-error' : 'text-ink'
-          }`}
-        >
-          {phase === 'showing' && '잘 보세요! 👀'}
-          {phase === 'input' && '따라 해보세요! 👆'}
-          {phase === 'success' && '잘했어요! 🎉'}
-          {phase === 'fail' && '다시 도전! 💪'}
-        </motion.p>
-
-        {phase === 'input' && (
-          <div className="flex justify-center gap-2 mt-2">
-            {sequence.map((_, index) => (
-              <div
-                key={index}
-                className={`w-3 h-3 rounded-full transition-all ${
-                  index < playerInput.length ? 'bg-success scale-110' : 'bg-line'
-                }`}
-              />
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* Pads */}
-      <motion.div
-        animate={effects.shakeControls}
-        className="flex-1 flex items-center justify-center p-6"
-      >
-        <div className="grid grid-cols-2 gap-4 max-w-xs w-full">
-          {PADS.map((pad) => {
-            const colors = palette[pad.id];
-            const isActive = activePad === pad.id;
-
-            return (
-              <button
-                key={pad.id}
-                onClick={() => handlePadClick(pad.id)}
-                disabled={phase !== 'input'}
-                aria-label={pad.name}
-                className="aspect-square transition-all duration-150 touch-target flex items-center justify-center text-4xl text-white/80"
-                style={{
-                  backgroundColor: isActive ? colors.active : colors.base,
-                  border: '2px solid var(--ink)',
-                  borderRadius: 'var(--radius-card)',
-                  boxShadow: isActive
-                    ? `0 1px 0 color-mix(in srgb, ${colors.base} 55%, var(--ink))`
-                    : `0 4px 0 color-mix(in srgb, ${colors.base} 55%, var(--ink))`,
-                  transform: isActive ? 'translateY(3px)' : 'translateY(0)',
-                }}
-              >
-                <span aria-hidden="true">{pad.symbol}</span>
-              </button>
-            );
-          })}
-        </div>
-      </motion.div>
     </div>
   );
 }

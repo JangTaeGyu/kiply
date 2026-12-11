@@ -1,27 +1,29 @@
 'use client';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import Image from 'next/image';
-import {
-  GameHeader,
-  Button,
-  DifficultySelector,
-  ModeSelector,
-  ComboBadge,
-  PowerUpTray,
-  FloatingScores,
-} from '@/components/ui';
-import { Difficulty, GAME_MODES } from '@/types/game';
-import { describeMode } from '@/types/gameMode';
+import { motion } from 'framer-motion';
+import { GameHeader, Button, PowerUpTray, FloatingScores } from '@/components/ui';
+import { GameReadyScreen, GamePlayArea, QuestionBlock } from '@/components/game';
+import { Difficulty } from '@/types/game';
 import { PowerUpId } from '@/types/powerup';
-import { BALLOON_SIZE_CONFIG } from '@/types/accessibility';
+import { BalloonSize } from '@/types/accessibility';
 import { useAccessibilityStore } from '@/stores/accessibilityStore';
 import { useGameSession, usePowerUps, useGameEffects, useSound } from '@/hooks';
+import { MoleHole } from './MoleHole';
 
 const GAME_ID = 'mole-math';
 const GAME_NAME = '두더지 암산';
 const MOLE_COUNT = 9;
+
+/** Mole width per balloon-size setting, in container units of its hole */
+const MOLE_WIDTH: Record<BalloonSize, string> = {
+  small: 'min(62cqw, 60cqh)',
+  medium: 'min(74cqw, 70cqh)',
+  large: 'min(84cqw, 80cqh)',
+};
+
+/** Short screens (320×568): a tighter question block leaves room for the field */
+const COMPACT_QUESTION = '[@media(max-height:700px)]:min-h-24 [@media(max-height:700px)]:py-2';
 
 interface Mole {
   id: number;
@@ -127,7 +129,7 @@ export default function MoleMathGame() {
 
   const [problem, setProblem] = useState<Problem | null>(null);
   const [moles, setMoles] = useState<Mole[]>([]);
-  const [feedback, setFeedback] = useState<{ type: 'correct' | 'wrong'; key: number } | null>(null);
+  const [feedback, setFeedback] = useState<{ type: 'correct' | 'wrong'; key: number; moleId: number } | null>(null);
 
   const moleTimerRef = useRef<NodeJS.Timeout | null>(null);
   const nextProblemTimerRef = useRef<NodeJS.Timeout | null>(null);
@@ -143,9 +145,6 @@ export default function MoleMathGame() {
   const activeDifficulty: Difficulty = session.isStageMode
     ? session.stage <= 2 ? 'easy' : session.stage <= 5 ? 'medium' : 'hard'
     : session.difficulty;
-
-  const moleSize = BALLOON_SIZE_CONFIG[a11y.balloonSize];
-  const touchPadding = a11y.enlargedTouchArea ? 10 : 0;
 
   const buildMoles = useCallback((answer: number): Mole[] =>
     generateMoleValues(answer).map((value, index) => ({
@@ -273,11 +272,11 @@ export default function MoleMathGame() {
       const earned = session.registerCorrect();
 
       setMoles((prev) => prev.map((m) => (m.id === mole.id ? { ...m, isHit: true } : m)));
-      setFeedback({ type: 'correct', key: Date.now() });
+      setFeedback({ type: 'correct', key: Date.now(), moleId: mole.id });
 
       if (element) {
         const rect = element.getBoundingClientRect();
-        effects.burst(rect.left + rect.width / 2, rect.top + rect.height / 2, '#F59E0B');
+        effects.burst(rect.left + rect.width / 2, rect.top + rect.height / 2, '#FFC83D');
         effects.addFloatingScore(earned, rect.left + rect.width / 2 - 12, rect.top);
       }
 
@@ -289,7 +288,7 @@ export default function MoleMathGame() {
     } else {
       session.registerWrong();
       setMoles((prev) => prev.map((m) => (m.id === mole.id ? { ...m, isVisible: false } : m)));
-      setFeedback({ type: 'wrong', key: Date.now() });
+      setFeedback({ type: 'wrong', key: Date.now(), moleId: mole.id });
       effects.shake();
       setTimeout(() => setFeedback(null), 500);
     }
@@ -314,178 +313,84 @@ export default function MoleMathGame() {
 
   if (session.state === 'ready') {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center p-6 gap-4 overflow-auto">
-        <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }}>
-          <Image src="/images/games/mole-math.svg" alt={GAME_NAME} width={80} height={80} />
-        </motion.div>
-        <h1 className="text-2xl text-ink">{GAME_NAME}</h1>
-        <p className="text-ink-soft text-center text-sm">정답을 들고 있는 두더지를 잡아요!</p>
-
-        <div className="w-full max-w-xs sticker p-6 space-y-4">
-          <div>
-            <h3 className="text-sm text-ink-soft mb-2 px-1">게임 모드</h3>
-            <ModeSelector
-              selected={session.mode}
-              onSelect={session.setMode}
-              modes={session.supportedModes}
-            />
-          </div>
-
-          {!session.isStageMode && (
-            <div>
-              <h3 className="text-sm text-ink-soft mb-2 px-1">난이도</h3>
-              <DifficultySelector
-                selected={session.difficulty}
-                onSelect={session.setDifficulty}
-                color="var(--game-mole-math)"
-              />
-            </div>
-          )}
-
-          <motion.div
-            key={session.mode}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="rounded-[var(--radius-btn)] border-2 border-line p-3 text-sm"
-            style={{ background: 'color-mix(in srgb, var(--game-mole-math) 12%, white)' }}
-          >
-            <div className="flex items-center gap-2 mb-1">
-              <span className="text-lg" aria-hidden="true">{GAME_MODES[session.mode].icon}</span>
-              <span className="font-display text-ink">{GAME_MODES[session.mode].label}</span>
-            </div>
-            <p className="text-ink-soft text-xs">{describeMode(GAME_ID, session.mode)}</p>
-          </motion.div>
-
-          <Button onClick={startGame} fullWidth size="lg">
-            게임 시작
-          </Button>
-        </div>
-      </div>
+      <GameReadyScreen
+        gameId={GAME_ID}
+        description="정답을 들고 있는 두더지를 잡아요!"
+        modes={session.supportedModes}
+        mode={session.mode}
+        onModeChange={session.setMode}
+        difficulty={session.isStageMode ? undefined : session.difficulty}
+        onDifficultyChange={session.setDifficulty}
+        onStart={startGame}
+      />
     );
   }
 
+  // Room above the field: the hanging combo badge, plus the 종료 row in endless
+  const gridTop = session.mode === 'endless' ? 72 : 28;
+
   return (
-    <div className="flex-1 flex flex-col">
+    <div className="flex flex-1 flex-col">
       <GameHeader {...session.headerProps} />
 
-      {/* Problem */}
-      <div className="bg-paper-raised border-b-2 border-line py-4 px-6 text-center relative">
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={problem?.text}
-            initial={{ scale: 0.8, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            exit={{ scale: 0.8, opacity: 0 }}
-            className="text-3xl font-display tabular-nums text-ink"
-          >
-            {problem?.text}
-          </motion.div>
-        </AnimatePresence>
-        <div className="mt-1.5 h-8">
-          <ComboBadge combo={session.combo} />
-        </div>
+      <QuestionBlock
+        combo={session.combo}
+        contentKey={problem?.text}
+        size={problem && problem.text.length > 11 ? 'md' : 'lg'}
+        className={COMPACT_QUESTION}
+      >
+        <div className="tabular-nums">{problem?.text ?? ''}</div>
+      </QuestionBlock>
 
+      <GamePlayArea gameId={GAME_ID} flash={feedback?.type ?? null}>
         {session.mode === 'endless' && (
-          <motion.button
-            whileTap={{ scale: 0.9 }}
-            onClick={session.finish}
-            className="absolute right-4 top-1/2 -translate-y-1/2 chip-sticker px-3 py-1 text-sm text-error"
-          >
-            종료
-          </motion.button>
+          <div className="absolute left-4 top-3 z-10">
+            <Button variant="surface" size="sm" onClick={session.finish}>
+              종료
+            </Button>
+          </div>
         )}
-      </div>
+
+        {/* The field is an absolutely placed size container: the play area's
+            own height comes from flexing and is not definite, so container
+            units measured against it would read 0. They count the content
+            box, padding excluded. */}
+        <motion.div
+          animate={effects.shakeControls}
+          className="absolute inset-0 flex items-center justify-center px-4 pb-4 [container-type:size]"
+          style={{ paddingTop: gridTop }}
+        >
+          <div
+            className="grid grid-cols-3 grid-rows-3"
+            style={{
+              width: 'min(100cqw, 480px)',
+              height: 'min(100cqh, 520px, min(100cqw, 480px) * 1.2)',
+              gap: a11y.enlargedTouchArea ? 4 : 10,
+            }}
+          >
+            {moles.map((mole, index) => (
+              <MoleHole
+                key={mole.id}
+                mole={mole}
+                moleWidth={MOLE_WIDTH[a11y.balloonSize]}
+                frozen={session.isFrozen}
+                mark={feedback && feedback.moleId === mole.id ? feedback : null}
+                keyHint={a11y.keyboardEnabled ? index + 1 : undefined}
+                reducedMotion={effects.reducedMotion}
+                onHit={(element) => handleMoleClick(mole, element)}
+              />
+            ))}
+          </div>
+        </motion.div>
+
+        <div className="sr-only" aria-live="polite">
+          {feedback ? (feedback.type === 'correct' ? '정답이에요!' : '다시 해봐요') : ''}
+        </div>
+      </GamePlayArea>
 
       <PowerUpTray held={powerUps.held} active={powerUps.active} onActivate={powerUps.activate} />
 
-      {/* Mole grid */}
-      <motion.div
-        animate={effects.shakeControls}
-        className="flex-1 flex items-center justify-center p-4 relative"
-        style={{ background: 'color-mix(in srgb, var(--game-mole-math) 12%, white)' }}
-      >
-        {session.isFrozen && (
-          <div className="absolute inset-0 z-30 pointer-events-none bg-cyan-200/30" />
-        )}
-
-        <div className="grid grid-cols-3 gap-3 max-w-xs w-full">
-          {moles.map((mole, index) => (
-            <button
-              key={mole.id}
-              id={`mole-${mole.id}`}
-              onClick={(event) => handleMoleClick(mole, event.currentTarget)}
-              className="aspect-square relative touch-target"
-              style={{ padding: touchPadding }}
-              aria-label={mole.isVisible ? `두더지 ${mole.value}` : '빈 구멍'}
-            >
-              {/* Hole */}
-              <div className="absolute inset-x-2 bottom-0 h-4 bg-amber-800 rounded-full" />
-              <div className="absolute inset-x-4 bottom-1 h-3 bg-amber-900/50 rounded-full" />
-
-              <AnimatePresence>
-                {mole.isVisible && !mole.isHit && (
-                  <motion.div
-                    initial={effects.reducedMotion ? false : { y: 40, opacity: 0 }}
-                    animate={{ y: 0, opacity: 1 }}
-                    exit={effects.reducedMotion ? { opacity: 0 } : { y: 40, opacity: 0 }}
-                    transition={{ type: 'spring', stiffness: 500, damping: 30 }}
-                    className="absolute inset-0 flex flex-col items-center justify-center"
-                  >
-                    <div
-                      className="rounded-full flex items-center justify-center bg-amber-600"
-                      style={{
-                        width: moleSize.width,
-                        height: moleSize.width,
-                        border: '2px solid var(--ink)',
-                        boxShadow: '0 3px 0 color-mix(in srgb, #D97706 55%, var(--ink))',
-                      }}
-                    >
-                      <span className={`text-white font-display tabular-nums ${moleSize.fontSize}`}>
-                        {mole.value}
-                      </span>
-                    </div>
-                    <div className="text-2xl -mt-1" aria-hidden="true">🐹</div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-
-              {mole.isHit && !effects.reducedMotion && (
-                <motion.div
-                  initial={{ scale: 1.5, opacity: 1 }}
-                  animate={{ scale: 2, opacity: 0 }}
-                  className="absolute inset-0 flex items-center justify-center text-4xl"
-                >
-                  ⭐
-                </motion.div>
-              )}
-
-              {a11y.keyboardEnabled && (
-                <span className="absolute top-0 left-0 w-5 h-5 bg-black/60 text-white text-xs font-bold rounded-full flex items-center justify-center">
-                  {index + 1}
-                </span>
-              )}
-            </button>
-          ))}
-        </div>
-      </motion.div>
-
       <FloatingScores scores={effects.floatingScores} />
-
-      <AnimatePresence>
-        {feedback && (
-          <motion.div
-            key={feedback.key}
-            initial={{ scale: 0, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            exit={{ scale: 0, opacity: 0 }}
-            className="fixed inset-0 flex items-center justify-center pointer-events-none z-50"
-          >
-            <div className={`text-6xl ${feedback.type === 'correct' ? 'text-success' : 'text-error'}`}>
-              {feedback.type === 'correct' ? '🎯' : '❌'}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
     </div>
   );
 }

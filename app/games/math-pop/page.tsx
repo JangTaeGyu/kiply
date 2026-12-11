@@ -1,55 +1,71 @@
 'use client';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { motion, AnimatePresence, useAnimation } from 'framer-motion';
+import { motion, AnimatePresence, useAnimation, useReducedMotionConfig } from 'framer-motion';
 import { useRouter } from 'next/navigation';
-import Image from 'next/image';
-import confetti from 'canvas-confetti';
-import { GameHeader, Button, DifficultySelector, ModeSelector } from '@/components/ui';
-import { Difficulty, GameMode, GAME_MODES } from '@/types/game';
+import { GameHeader, Button } from '@/components/ui';
+import { GameReadyScreen, GamePlayArea, QuestionBlock } from '@/components/game';
+import { CheckIcon, CloseIcon } from '@/components/icons';
+import { Difficulty, DIFFICULTIES, GameMode, GAME_MODES } from '@/types/game';
+import { getSupportedModes } from '@/types/gameMode';
 import { useGameStore } from '@/stores/gameStore';
 import { useAccessibilityStore } from '@/stores/accessibilityStore';
-import { useSound } from '@/hooks';
+import { useGameEffects, useSound } from '@/hooks';
 import {
   getBalloonColors,
+  BALLOON_COLORS_DEFAULT,
   BALLOON_SIZE_CONFIG,
   BALLOON_SPEED_CONFIG,
 } from '@/types/accessibility';
+import { BalloonButton } from './Balloon';
+import { PowerUpBar, type MathPopPowerUp, type RunningPowerUp } from './PowerUpBar';
+
+const GAME_ID = 'math-pop';
 
 // Power-up types
-type PowerUpType = 'freeze' | 'bomb' | 'heart' | 'double' | null;
+type PowerUpType = MathPopPowerUp | null;
 
 interface PowerUpConfig {
-  icon: string;
+  /** Spec §2.2 block color, as in PowerUpTray (balloon fill + confetti) */
   color: string;
-  glowColor: string;
   label: string;
+  /** Item bar time bar only. Mirrors the timeouts in activatePowerUp, which
+   *  stay the source of truth; instant ones show in the bar this long. */
+  seconds: number;
 }
 
-const POWER_UPS: Record<Exclude<PowerUpType, null>, PowerUpConfig> = {
+const POWER_UPS: Record<MathPopPowerUp, PowerUpConfig> = {
   freeze: {
-    icon: '❄️',
-    color: '#00BFFF',
-    glowColor: 'rgba(0, 191, 255, 0.5)',
+    color: '#4CC3FF', // block-sky
     label: '시간 정지',
+    seconds: 3,
   },
   bomb: {
-    icon: '💣',
-    color: '#FF4500',
-    glowColor: 'rgba(255, 69, 0, 0.5)',
+    color: '#FF8A3D', // block-orange
     label: '폭탄',
+    seconds: 1,
   },
   heart: {
-    icon: '💖',
-    color: '#FF69B4',
-    glowColor: 'rgba(255, 105, 180, 0.5)',
+    color: '#FF8FB8', // block-pink
     label: '라이프',
+    seconds: 1,
   },
   double: {
-    icon: '⭐',
-    color: '#FFD700',
-    glowColor: 'rgba(255, 215, 0, 0.5)',
+    color: '#FFC83D', // block-yellow
     label: '2배 점수',
+    seconds: 5,
+  },
+};
+
+// Ready-screen line for each mode: the sentence the old mode box showed,
+// split into the description and the note under it.
+const MODE_TEXT: Record<GameMode, { description: string; note: string }> = {
+  classic: { description: '라이프 3개로 시작해요', note: '라이프가 모두 없어지면 게임 종료!' },
+  timeAttack: { description: '60초 동안 최대 점수를 노려요!', note: '정답 +2초, 오답 -3초' },
+  endless: { description: '라이프 없이 계속 플레이!', note: '오답 시 점수가 깎여요' },
+  stage: {
+    description: '10문제씩 스테이지를 클리어해요',
+    note: '스테이지가 올라갈수록 어려워져요!',
   },
 };
 
@@ -74,26 +90,6 @@ interface FloatingScore {
   x: number;
   y: number;
 }
-
-interface Cloud {
-  id: number;
-  x: number;
-  y: number;
-  scale: number;
-  speed: number;
-  opacity: number;
-}
-
-// Default colors - will be overridden by accessibility settings
-const DEFAULT_COLORS = ['#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4', '#FFEAA7', '#DDA0DD', '#98D8C8'];
-
-// Convert hex color to RGB for confetti
-const hexToRgb = (hex: string): [number, number, number] => {
-  const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
-  return result
-    ? [parseInt(result[1], 16), parseInt(result[2], 16), parseInt(result[3], 16)]
-    : [255, 255, 255];
-};
 
 // Problem generation with expanded types
 type OperationType = 'add' | 'subtract' | 'multiply' | 'divide' | 'consecutive';
@@ -291,7 +287,7 @@ const generateBalloons = (
   gameMode: GameMode = 'classic',
   hasLives: boolean = true,
   speedMod: number = 1,
-  colors: string[] = DEFAULT_COLORS,
+  colors: string[] = BALLOON_COLORS_DEFAULT,
   layout: BalloonLayout = { areaWidth: 320, balloonWidth: 64, balloonHeight: 80 }
 ): Balloon[] => {
   const balloons: Balloon[] = [];
@@ -346,65 +342,20 @@ const generateBalloons = (
   return balloons;
 };
 
-const generateClouds = (): Cloud[] => {
-  const clouds: Cloud[] = [];
-  for (let i = 0; i < 5; i++) {
-    clouds.push({
-      id: i,
-      x: Math.random() * 100,
-      y: 10 + Math.random() * 40,
-      scale: 0.5 + Math.random() * 0.5,
-      speed: 0.02 + Math.random() * 0.03,
-      opacity: 0.4 + Math.random() * 0.3,
-    });
-  }
-  return clouds;
-};
-
-// Floating Score Component
+// Floating score, in the play area's own coordinates (FloatingScores is
+// viewport-fixed). Same look: display font 34, ink.
 const FloatingScoreDisplay = ({ score, x, y }: { score: number; x: number; y: number }) => (
   <motion.div
-    initial={{ opacity: 1, y: 0, scale: 0.5 }}
-    animate={{ opacity: 0, y: -60, scale: 1.2 }}
+    aria-hidden="true"
+    initial={{ opacity: 1, y: 0, scale: 0.6 }}
+    animate={{ opacity: 0, y: -60, scale: 1.15 }}
     exit={{ opacity: 0 }}
     transition={{ duration: 0.8, ease: 'easeOut' }}
-    className="absolute pointer-events-none z-20 font-display text-2xl tabular-nums"
+    className="pointer-events-none absolute z-20 font-display text-[34px] leading-none text-ink tabular-nums"
     style={{ left: x, top: y }}
   >
-    <span className={score > 10 ? 'text-accent-deep' : 'text-success'}>
-      +{score}
-    </span>
+    +{score}
   </motion.div>
-);
-
-// Enhanced Combo Display Component
-const ComboDisplay = ({ combo }: { combo: number }) => {
-  if (combo < 3) return null;
-
-  return (
-    <motion.div
-      key={combo}
-      initial={{ scale: 0, rotate: -6 }}
-      animate={{ scale: 1, rotate: 0 }}
-      transition={{ type: 'spring', stiffness: 500, damping: 20 }}
-      className="inline-flex items-center chip-sticker px-3 py-0.5"
-    >
-      <span className="text-lg font-display tabular-nums bg-gradient-to-r from-orange-500 via-red-500 to-yellow-500 bg-clip-text text-transparent">
-        🔥 {combo} 콤보!{combo >= 10 ? ' ⚡' : combo >= 5 ? ' ✨' : ''}
-      </span>
-    </motion.div>
-  );
-};
-
-// Cloud Component
-const CloudSvg = ({ opacity }: { opacity: number }) => (
-  <svg viewBox="0 0 100 60" className="w-full h-full" style={{ opacity }}>
-    <ellipse cx="50" cy="40" rx="30" ry="18" fill="white" />
-    <ellipse cx="30" cy="38" rx="22" ry="14" fill="white" />
-    <ellipse cx="70" cy="38" rx="22" ry="14" fill="white" />
-    <ellipse cx="40" cy="30" rx="18" ry="12" fill="white" />
-    <ellipse cx="60" cy="30" rx="18" ry="12" fill="white" />
-  </svg>
 );
 
 export default function MathPopGame() {
@@ -412,6 +363,9 @@ export default function MathPopGame() {
   const { setResult } = useGameStore();
   const { settings: accessibilitySettings } = useAccessibilityStore();
   const { playSound } = useSound();
+  const { burst, starBurst } = useGameEffects();
+  // App "모션 줄이기" (MotionConfig) or the OS setting
+  const reduceMotion = useReducedMotionConfig() ?? false;
 
   // Accessibility settings
   const balloonColors = getBalloonColors(accessibilitySettings.colorMode);
@@ -430,8 +384,7 @@ export default function MathPopGame() {
   const [wrongCount, setWrongCount] = useState(0);
   const [feedback, setFeedback] = useState<{ type: 'correct' | 'wrong'; key: number } | null>(null);
   const [floatingScores, setFloatingScores] = useState<FloatingScore[]>([]);
-  const [clouds, setClouds] = useState<Cloud[]>([]);
-  const [isShaking, setIsShaking] = useState(false);
+  const [, setIsShaking] = useState(false);
 
   // Time Attack Mode states
   const [timeLeft, setTimeLeft] = useState(60);
@@ -446,16 +399,26 @@ export default function MathPopGame() {
   const [isDoubleScore, setIsDoubleScore] = useState(false);
   const [activePowerUp, setActivePowerUp] = useState<{ type: PowerUpType; key: number } | null>(null);
 
+  // Item bar only: when the running freeze / double last started, so its time
+  // bar restarts on a re-pop. Read off activePowerUp (re-keyed on every pop)
+  // because activePowerUp is replaced or cleared before those effects end.
+  const [timedStarts, setTimedStarts] = useState<Partial<Record<MathPopPowerUp, number>>>({});
+  const poppedTimed =
+    activePowerUp?.type === 'freeze' || activePowerUp?.type === 'double' ? activePowerUp : null;
+  if (poppedTimed?.type && timedStarts[poppedTimed.type] !== poppedTimed.key) {
+    const { type, key } = poppedTimed;
+    setTimedStarts((prev) => ({ ...prev, [type]: key }));
+  }
+
   // Dynamic difficulty states
   const [dynamicLevel, setDynamicLevel] = useState(0); // -2 to +2
-  const [consecutiveCorrect, setConsecutiveCorrect] = useState(0);
-  const [consecutiveWrong, setConsecutiveWrong] = useState(0);
+  const [, setConsecutiveCorrect] = useState(0);
+  const [, setConsecutiveWrong] = useState(0);
   const [speedModifier, setSpeedModifier] = useState(1); // Base speed multiplier
 
   const animationRef = useRef<number | null>(null);
   const freezeTimerRef = useRef<NodeJS.Timeout | null>(null);
   const doubleScoreTimerRef = useRef<NodeJS.Timeout | null>(null);
-  const cloudAnimationRef = useRef<number | null>(null);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
   const startTimeRef = useRef<number>(0);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -463,11 +426,6 @@ export default function MathPopGame() {
   // from firing for a problem the player already cleared.
   const resolvedProblemRef = useRef<Problem | null>(null);
   const gameAreaControls = useAnimation();
-
-  // Initialize clouds
-  useEffect(() => {
-    setClouds(generateClouds());
-  }, []);
 
   // Keyboard controls support
   useEffect(() => {
@@ -494,75 +452,25 @@ export default function MathPopGame() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [accessibilitySettings.keyboardEnabled, gameState, balloons]);
 
-  // Cloud animation
-  useEffect(() => {
-    if (gameState !== 'playing') return;
+  // Particles from the balloon's circle center, in viewport pixels.
+  // useGameEffects snaps colors to the §2.2 palette and skips under reduced motion.
+  const balloonCenter = useCallback((x: number, y: number) => {
+    const rect = containerRef.current?.getBoundingClientRect();
+    if (!rect) return null;
+    const pad = accessibilitySettings.enlargedTouchArea ? 16 : 0;
+    const radius = balloonSizeConfig.width / 2;
+    return { x: rect.left + x + pad + radius, y: rect.top + y + pad + radius };
+  }, [accessibilitySettings.enlargedTouchArea, balloonSizeConfig.width]);
 
-    const animateClouds = () => {
-      setClouds((prev) =>
-        prev.map((cloud) => ({
-          ...cloud,
-          x: cloud.x > 110 ? -20 : cloud.x + cloud.speed,
-        }))
-      );
-      cloudAnimationRef.current = requestAnimationFrame(animateClouds);
-    };
-
-    cloudAnimationRef.current = requestAnimationFrame(animateClouds);
-
-    return () => {
-      if (cloudAnimationRef.current) {
-        cancelAnimationFrame(cloudAnimationRef.current);
-      }
-    };
-  }, [gameState]);
-
-  // Trigger confetti effect
   const triggerConfetti = useCallback((x: number, y: number, color: string) => {
-    const rect = containerRef.current?.getBoundingClientRect();
-    if (!rect) return;
+    const point = balloonCenter(x, y);
+    if (point) burst(point.x, point.y, color);
+  }, [balloonCenter, burst]);
 
-    const normalizedX = (x + 32) / rect.width;
-    const normalizedY = (y + 40) / window.innerHeight;
-
-    const rgb = hexToRgb(color);
-    const colors = [
-      color,
-      `rgb(${Math.min(255, rgb[0] + 50)}, ${Math.min(255, rgb[1] + 50)}, ${Math.min(255, rgb[2] + 50)})`,
-      `rgb(${Math.max(0, rgb[0] - 50)}, ${Math.max(0, rgb[1] - 50)}, ${Math.max(0, rgb[2] - 50)})`,
-    ];
-
-    confetti({
-      particleCount: 30,
-      spread: 60,
-      origin: { x: normalizedX, y: normalizedY },
-      colors,
-      ticks: 50,
-      gravity: 1.5,
-      scalar: 0.8,
-      drift: 0,
-    });
-  }, []);
-
-  // Trigger star burst for correct answers
   const triggerStarBurst = useCallback((x: number, y: number) => {
-    const rect = containerRef.current?.getBoundingClientRect();
-    if (!rect) return;
-
-    const normalizedX = (x + 32) / rect.width;
-    const normalizedY = (y + 40) / window.innerHeight;
-
-    confetti({
-      particleCount: 15,
-      spread: 360,
-      origin: { x: normalizedX, y: normalizedY },
-      shapes: ['star'],
-      colors: ['#FFD700', '#FFA500', '#FFFF00'],
-      ticks: 40,
-      gravity: 0.8,
-      scalar: 1,
-    });
-  }, []);
+    const point = balloonCenter(x, y);
+    if (point) starBurst(point.x, point.y);
+  }, [balloonCenter, starBurst]);
 
   // Screen shake effect
   const triggerShake = useCallback(async () => {
@@ -710,9 +618,6 @@ export default function MathPopGame() {
     playSound('gameOver');
     if (animationRef.current) {
       cancelAnimationFrame(animationRef.current);
-    }
-    if (cloudAnimationRef.current) {
-      cancelAnimationFrame(cloudAnimationRef.current);
     }
     if (timerRef.current) {
       clearInterval(timerRef.current);
@@ -987,67 +892,19 @@ export default function MathPopGame() {
 
   if (gameState === 'ready') {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center p-6 gap-4 overflow-auto">
-        <motion.div
-          initial={{ scale: 0 }}
-          animate={{ scale: 1 }}
-        >
-          <Image
-            src="/images/games/math-pop.svg"
-            alt="숫자 팡팡"
-            width={80}
-            height={80}
-          />
-        </motion.div>
-        <h1 className="text-2xl text-ink">숫자 팡팡</h1>
-        <p className="text-ink-soft text-center text-sm">
-          문제의 정답이 적힌 풍선을 터뜨려요!
-        </p>
-
-        <div className="w-full max-w-xs sticker p-6 space-y-4">
-          {/* Game Mode Selector */}
-          <div>
-            <h3 className="text-sm text-ink-soft mb-2 px-1">게임 모드</h3>
-            <ModeSelector selected={gameMode} onSelect={setGameMode} />
-          </div>
-
-          {/* Difficulty Selector - Only for classic and timeAttack modes */}
-          {(gameMode === 'classic' || gameMode === 'timeAttack' || gameMode === 'endless') && (
-            <div>
-              <h3 className="text-sm text-ink-soft mb-2 px-1">난이도</h3>
-              <DifficultySelector
-                selected={difficulty}
-                onSelect={setDifficulty}
-                color="var(--game-math-pop)"
-              />
-            </div>
-          )}
-
-          {/* Mode Description */}
-          <motion.div
-            key={gameMode}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="rounded-[var(--radius-btn)] border-2 border-line p-3 text-sm"
-            style={{ background: 'color-mix(in srgb, var(--game-math-pop) 12%, white)' }}
-          >
-            <div className="flex items-center gap-2 mb-1">
-              <span className="text-lg">{GAME_MODES[gameMode].icon}</span>
-              <span className="font-display text-ink">{GAME_MODES[gameMode].label}</span>
-            </div>
-            <p className="text-ink-soft text-xs">
-              {gameMode === 'classic' && '라이프 3개로 시작해요. 라이프가 모두 없어지면 게임 종료!'}
-              {gameMode === 'timeAttack' && '60초 동안 최대 점수를 노려요! 정답 +2초, 오답 -3초'}
-              {gameMode === 'endless' && '라이프 없이 계속 플레이! 오답 시 점수가 깎여요'}
-              {gameMode === 'stage' && '10문제씩 스테이지를 클리어해요. 스테이지가 올라갈수록 어려워져요!'}
-            </p>
-          </motion.div>
-
-          <Button onClick={startGame} fullWidth size="lg">
-            게임 시작
-          </Button>
-        </div>
-      </div>
+      <GameReadyScreen
+        gameId={GAME_ID}
+        description="문제의 정답이 적힌 풍선을 터뜨려요!"
+        modes={getSupportedModes(GAME_ID)}
+        mode={gameMode}
+        onModeChange={setGameMode}
+        // Stage mode raises the difficulty by itself, as before
+        difficulty={gameMode === 'stage' ? undefined : difficulty}
+        onDifficultyChange={setDifficulty}
+        modeDescription={MODE_TEXT[gameMode].description}
+        modeNote={MODE_TEXT[gameMode].note}
+        onStart={startGame}
+      />
     );
   }
 
@@ -1077,268 +934,139 @@ export default function MathPopGame() {
     }
   };
 
+  const questionLabel =
+    gameMode === 'stage'
+      ? `스테이지 ${currentStage} · ${DIFFICULTIES[getStageDifficulty()].label}`
+      : `${GAME_MODES[gameMode].label} · ${DIFFICULTIES[difficulty].label}`;
+  // Three-number problems ("12 + 15 + 9 = ?") drop to the smaller size
+  const isLongProblem = (problem?.text.length ?? 0) > 11;
+
+  const balloonEdged = accessibilitySettings.highContrast || accessibilitySettings.colorMode === 'highContrast';
+  const touchPadding = accessibilitySettings.enlargedTouchArea ? 16 : 0;
+  // Keyboard numbers run left to right
+  const keyOrder = [...balloons].sort((a, b) => a.x - b.x).map((b) => b.id);
+
+  const running: RunningPowerUp[] = [];
+  if (isFrozen) {
+    running.push({ id: 'freeze', label: POWER_UPS.freeze.label, startKey: timedStarts.freeze ?? 0, seconds: POWER_UPS.freeze.seconds });
+  }
+  if (isDoubleScore) {
+    running.push({ id: 'double', label: POWER_UPS.double.label, startKey: timedStarts.double ?? 0, seconds: POWER_UPS.double.seconds });
+  }
+  if (activePowerUp?.type === 'bomb' || activePowerUp?.type === 'heart') {
+    const { type, key } = activePowerUp;
+    running.push({ id: type, label: POWER_UPS[type].label, startKey: key, seconds: POWER_UPS[type].seconds });
+  }
+
   return (
-    <div className="flex-1 flex flex-col">
-      <GameHeader {...getHeaderProps()} />
-
-      {/* Problem Display */}
-      <div className="bg-paper-raised border-b-2 border-line py-4 px-6 text-center relative">
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={problem?.text}
-            initial={{ scale: 0.8, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            exit={{ scale: 0.8, opacity: 0 }}
-            className="text-3xl font-display text-ink tabular-nums"
-          >
-            {problem?.text}
-          </motion.div>
-        </AnimatePresence>
-        <div className="mt-1.5 h-8">
-          <ComboDisplay combo={combo} />
-        </div>
-
-        {/* Endless mode quit button */}
+    <div className="flex flex-1 flex-col">
+      <div className="relative">
+        <GameHeader {...getHeaderProps()} />
+        {/* Endless has nothing on the header's right, so its quit button sits there */}
         {gameMode === 'endless' && (
-          <motion.button
-            whileTap={{ scale: 0.9 }}
-            onClick={() => endGame()}
-            className="absolute right-4 top-1/2 -translate-y-1/2 chip-sticker px-3 py-1 text-sm text-error"
-          >
-            종료
-          </motion.button>
+          <div className="on-dark absolute right-4 top-3">
+            <Button variant="danger" size="sm" onClick={() => endGame()}>
+              종료
+            </Button>
+          </div>
         )}
       </div>
 
-      {/* Game Area */}
-      <motion.div
-        ref={containerRef}
-        animate={gameAreaControls}
-        className="flex-1 relative overflow-hidden"
-        style={{ background: 'linear-gradient(180deg, #BAE6FD 0%, #F0F9FF 100%)' }}
+      {/* 108px tall — the height of the problem row it replaces — so in
+          classic, time attack and endless the field below keeps the height it
+          always had (2px less). Stage mode does not: its header is now a
+          72px bar plus a 40px stage strip, where the old stage header wrapped
+          to about 142px, so the stage field is 30px taller than before and a
+          balloon takes roughly 5–9% longer to fall out. A deliberate choice:
+          the old height came from the broken header, not from tuning. */}
+      <QuestionBlock
+        label={questionLabel}
+        combo={combo}
+        contentKey={problem?.text}
+        size={isLongProblem ? 'md' : 'lg'}
+        className="h-[108px] min-h-0!"
       >
-        {/* Animated Clouds */}
-        {clouds.map((cloud) => (
-          <div
-            key={cloud.id}
-            className="absolute pointer-events-none"
-            style={{
-              left: `${cloud.x}%`,
-              top: `${cloud.y}%`,
-              width: `${80 * cloud.scale}px`,
-              height: `${50 * cloud.scale}px`,
-              transform: `scale(${cloud.scale})`,
-            }}
-          >
-            <CloudSvg opacity={cloud.opacity} />
-          </div>
-        ))}
+        <div className="whitespace-nowrap tabular-nums">{problem?.text}</div>
+      </QuestionBlock>
 
-        {/* Balloons */}
-        <AnimatePresence>
-          {balloons.map((balloon) => {
-            const isPowerUp = balloon.powerUp != null;
-            const powerUpConfig = isPowerUp ? POWER_UPS[balloon.powerUp!] : null;
-
-            // Apply accessibility size settings
-            const width = balloonSizeConfig.width;
-            const height = balloonSizeConfig.height;
-            const fontSize = balloonSizeConfig.fontSize;
-
-            // Extra touch padding for enlarged touch area
-            const touchPadding = accessibilitySettings.enlargedTouchArea ? 16 : 0;
-
-            // Sort balloons by x position for keyboard indicator
-            const sortedBalloons = [...balloons].sort((a, b) => a.x - b.x);
-            const keyboardIndex = sortedBalloons.findIndex((b) => b.id === balloon.id) + 1;
-
-            return (
-              <motion.button
-                key={balloon.id}
-                initial={{ scale: 0, opacity: 0, rotate: -10 }}
-                animate={{
-                  scale: isPowerUp ? [1, 1.1, 1] : 1,
-                  opacity: 1,
-                  rotate: isPowerUp ? [0, -5, 5, 0] : [0, -3, 3, 0],
-                }}
-                exit={{
-                  scale: [1, 1.3, 0],
-                  opacity: [1, 1, 0],
-                  rotate: [0, 15, -15],
-                  transition: { duration: 0.3 },
-                }}
-                transition={{
-                  scale: isPowerUp ? { repeat: Infinity, duration: 1 } : undefined,
-                  rotate: {
-                    repeat: Infinity,
-                    duration: isPowerUp ? 1.5 : 2,
-                    ease: 'easeInOut',
-                  },
-                }}
-                whileTap={{ scale: 0.8 }}
-                onClick={() => handleBalloonTap(balloon)}
-                className={`absolute flex items-center justify-center cursor-pointer touch-target z-10 ${
-                  isPowerUp ? 'z-20' : ''
-                }`}
-                style={{
-                  left: balloon.x,
-                  top: balloon.y,
-                  width: width + touchPadding * 2,
-                  height: height + touchPadding * 2,
-                  padding: touchPadding,
-                  filter: isPowerUp ? `drop-shadow(0 0 10px ${powerUpConfig?.glowColor})` : undefined,
-                }}
-                aria-label={isPowerUp ? `파워업: ${powerUpConfig?.label}` : `답: ${balloon.value}`}
-              >
-                <svg viewBox="0 0 60 75" style={{ width, height }} className="drop-shadow-lg">
-                  <defs>
-                    <radialGradient id={`balloon-${balloon.id}`} cx="30%" cy="30%" r="70%">
-                      <stop offset="0%" stopColor="white" stopOpacity={isPowerUp ? '0.6' : '0.4'} />
-                      <stop offset="100%" stopColor={balloon.color} stopOpacity="1" />
-                    </radialGradient>
-                  </defs>
-                  <ellipse cx="30" cy="28" rx="26" ry="28" fill={`url(#balloon-${balloon.id})`} />
-                  <ellipse cx="22" cy="18" rx="6" ry="4" fill="white" fillOpacity="0.5" />
-                  <polygon points="30,56 26,62 34,62" fill={balloon.color} />
-                  <path d="M30,62 Q32,68 30,75" stroke="#888" strokeWidth="1.5" fill="none" />
-                </svg>
-                <span className={`absolute top-3 font-bold text-white drop-shadow-md ${fontSize}`}>
-                  {isPowerUp ? powerUpConfig?.icon : balloon.value}
-                </span>
-
-                {/* Keyboard indicator */}
-                {accessibilitySettings.keyboardEnabled && keyboardIndex <= 9 && (
-                  <span
-                    className="absolute -bottom-1 -right-1 w-5 h-5 bg-black/60 text-white text-xs
-                              font-bold rounded-full flex items-center justify-center"
-                  >
-                    {keyboardIndex}
-                  </span>
-                )}
-              </motion.button>
-            );
-          })}
-        </AnimatePresence>
-
-        {/* Floating Scores */}
-        <AnimatePresence>
-          {floatingScores.map((fs) => (
-            <FloatingScoreDisplay key={fs.id} score={fs.value} x={fs.x} y={fs.y} />
-          ))}
-        </AnimatePresence>
-
-        {/* Feedback */}
-        <AnimatePresence>
-          {feedback && (
-            <motion.div
-              key={feedback.key}
-              initial={{ scale: 0, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0, opacity: 0 }}
-              className="absolute inset-0 flex items-center justify-center pointer-events-none z-30"
-            >
+      {/* The field runs to the bottom of the screen as before: a balloon that
+          falls past containerRef's height escapes, so the field's height is
+          part of the game's timing. The item bar is laid over its bottom,
+          under the balloons, which stay visible and tappable to the end. */}
+      <GamePlayArea gameId={GAME_ID} flash={feedback?.type ?? null}>
+        {/* Static flat shapes (mockup C-Play) and the freeze tint; still while the field shakes */}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+          <div className="absolute bottom-[calc(84px+env(safe-area-inset-bottom))] left-0 h-[90px] w-[70px] bg-ink/15" />
+          <div className="absolute -right-1 top-[86px] h-[68px] w-[68px] rounded-round bg-ink/15" />
+          <AnimatePresence>
+            {isFrozen && (
               <motion.div
-                animate={feedback.type === 'correct' ? {
-                  scale: [1, 1.2, 1],
-                  rotate: [0, 10, -10, 0],
-                } : {
-                  x: [0, -10, 10, -10, 10, 0],
-                }}
-                transition={{ duration: 0.4 }}
-                className={`text-7xl ${
-                  feedback.type === 'correct' ? 'text-success' : 'text-error'
-                }`}
+                initial={reduceMotion ? false : { opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="absolute inset-0 bg-block-sky/40"
+              />
+            )}
+          </AnimatePresence>
+        </div>
+
+        <PowerUpBar running={running} className="absolute inset-x-0 bottom-0" />
+
+        {/* isolate: balloons stay under the combo badge hanging from the question block */}
+        <motion.div ref={containerRef} animate={gameAreaControls} className="relative isolate flex-1 overflow-hidden">
+          <AnimatePresence>
+            {balloons.map((balloon) => {
+              const keyNumber = keyOrder.indexOf(balloon.id) + 1;
+              return (
+                <BalloonButton
+                  key={balloon.id}
+                  value={balloon.value}
+                  x={balloon.x}
+                  y={balloon.y}
+                  color={balloon.color}
+                  powerUp={balloon.powerUp}
+                  label={balloon.powerUp ? `파워업: ${POWER_UPS[balloon.powerUp].label}` : `답: ${balloon.value}`}
+                  diameter={balloonSizeConfig.width}
+                  height={balloonSizeConfig.height}
+                  touchPadding={touchPadding}
+                  keyNumber={accessibilitySettings.keyboardEnabled && keyNumber <= 9 ? keyNumber : undefined}
+                  edged={balloonEdged}
+                  pulse={!reduceMotion}
+                  onTap={() => handleBalloonTap(balloon)}
+                />
+              );
+            })}
+          </AnimatePresence>
+
+          <AnimatePresence>
+            {floatingScores.map((fs) => (
+              <FloatingScoreDisplay key={fs.id} score={fs.value} x={fs.x} y={fs.y} />
+            ))}
+          </AnimatePresence>
+
+          {/* Answer mark on top of the green / red flash, so it never rests on color alone */}
+          <AnimatePresence>
+            {feedback && (
+              <motion.div
+                key={feedback.key}
+                aria-hidden="true"
+                initial={reduceMotion ? false : { scale: 0.6, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                exit={{ scale: 0.6, opacity: 0 }}
+                className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center"
               >
-                {feedback.type === 'correct' ? '⭕' : '❌'}
+                <div className="flex h-20 w-20 items-center justify-center rounded-round bg-ink text-on-dark">
+                  {feedback.type === 'correct' ? (
+                    <CheckIcon size={44} strokeWidth={3} />
+                  ) : (
+                    <CloseIcon size={44} strokeWidth={3} />
+                  )}
+                </div>
               </motion.div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {/* Freeze Effect Overlay */}
-        <AnimatePresence>
-          {isFrozen && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="absolute inset-0 pointer-events-none z-40 bg-cyan-200/30"
-              style={{
-                backdropFilter: 'blur(1px)',
-              }}
-            >
-              {/* Snowflake particles */}
-              {[...Array(10)].map((_, i) => (
-                <motion.span
-                  key={i}
-                  initial={{ opacity: 0, y: -20 }}
-                  animate={{
-                    opacity: [0, 1, 1, 0],
-                    y: ['0%', '100%'],
-                    x: [0, Math.sin(i) * 50],
-                  }}
-                  transition={{
-                    duration: 2,
-                    repeat: Infinity,
-                    delay: i * 0.2,
-                  }}
-                  className="absolute text-2xl"
-                  style={{
-                    left: `${10 + i * 9}%`,
-                  }}
-                >
-                  ❄️
-                </motion.span>
-              ))}
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {/* Active Power-up Indicator */}
-        <AnimatePresence>
-          {activePowerUp && activePowerUp.type && (
-            <motion.div
-              key={activePowerUp.key}
-              initial={{ scale: 0, y: 50 }}
-              animate={{ scale: 1, y: 0 }}
-              exit={{ scale: 0, y: -50 }}
-              className="absolute top-4 left-1/2 -translate-x-1/2 z-50"
-            >
-              <div
-                className="flex items-center gap-2 px-4 py-2 chip-sticker"
-                style={{
-                  borderColor: POWER_UPS[activePowerUp.type].color,
-                }}
-              >
-                <span className="text-xl">{POWER_UPS[activePowerUp.type].icon}</span>
-                <span className="text-ink font-display text-sm">
-                  {POWER_UPS[activePowerUp.type].label}!
-                </span>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {/* Double Score Indicator */}
-        <AnimatePresence>
-          {isDoubleScore && !activePowerUp && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="absolute top-4 right-4 z-50"
-            >
-              <div
-                className="flex items-center gap-1 px-3 py-1 chip-sticker"
-                style={{ borderColor: 'var(--accent)' }}
-              >
-                <span>⭐</span>
-                <span className="text-ink font-display text-xs tabular-nums">x2</span>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </motion.div>
+            )}
+          </AnimatePresence>
+        </motion.div>
+      </GamePlayArea>
     </div>
   );
 }

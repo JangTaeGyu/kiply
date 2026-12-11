@@ -1,9 +1,9 @@
 'use client';
 
-import { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { motion, AnimatePresence, useReducedMotionConfig } from 'framer-motion';
+import { CheckIcon, SettingsIcon, UserIcon } from '@/components/icons';
 import { UserProfile } from '@/types/user';
-import { ProfileCard } from './ProfileCard';
 
 interface ProfileSwitcherProps {
   profiles: UserProfile[];
@@ -12,6 +12,12 @@ interface ProfileSwitcherProps {
   onManage: () => void;
 }
 
+/**
+ * Round cream avatar button (home hero, spec §7.1) that drops a flat panel:
+ * one row per profile (current = ink block) and a "프로필 관리" row.
+ * Disclosure pattern — the button carries aria-expanded, Escape and an
+ * outside tap close the panel, and closing with Escape returns focus to it.
+ */
 export function ProfileSwitcher({
   profiles,
   currentProfileId,
@@ -19,85 +25,104 @@ export function ProfileSwitcher({
   onManage,
 }: ProfileSwitcherProps) {
   const [isOpen, setIsOpen] = useState(false);
+  const panelId = useId();
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const currentProfile = profiles.find((p) => p.id === currentProfileId);
+
+  const reduceMotion = useReducedMotionConfig();
+
+  const close = useCallback((restoreFocus: boolean) => {
+    setIsOpen(false);
+    if (restoreFocus) triggerRef.current?.focus();
+  }, []);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') close(true);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, close]);
 
   return (
     <div className="relative">
-      <motion.button
-        whileTap={{ scale: 0.95 }}
-        onClick={() => setIsOpen(!isOpen)}
-        className="chip-sticker flex items-center gap-2 px-3 py-2 text-ink active:translate-y-[2px] active:shadow-none transition-[transform,box-shadow] duration-75"
+      <button
+        ref={triggerRef}
+        type="button"
+        onClick={() => setIsOpen((open) => !open)}
+        aria-expanded={isOpen}
+        aria-controls={panelId}
+        aria-label={currentProfile ? `프로필 바꾸기, 지금은 ${currentProfile.name}` : '프로필 선택'}
+        className="press touch-target flex h-12 w-12 items-center justify-center rounded-round bg-ground text-[26px] leading-none text-ink"
       >
-        {currentProfile ? (
-          <>
-            <span className="text-2xl">{currentProfile.avatar}</span>
-            <span className="text-sm font-medium">{currentProfile.name}</span>
-          </>
-        ) : (
-          <>
-            <span className="text-2xl">👤</span>
-            <span className="text-sm font-medium">프로필 선택</span>
-          </>
-        )}
-        <span className="text-xs ml-1">{isOpen ? '▲' : '▼'}</span>
-      </motion.button>
+        {/* The button's aria-label names it, so the emoji itself is not read */}
+        {currentProfile ? currentProfile.avatar : <UserIcon size={24} strokeWidth={2.6} />}
+      </button>
 
       <AnimatePresence>
         {isOpen && (
           <>
-            {/* Backdrop */}
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setIsOpen(false)}
-              className="fixed inset-0 z-40"
-            />
+            {/* Outside tap closes */}
+            <div aria-hidden="true" onClick={() => close(false)} className="fixed inset-0 z-40" />
 
-            {/* Dropdown */}
+            {/* Panel — resets the hero's cream focus ring back to ink */}
             <motion.div
-              initial={{ opacity: 0, y: -10, scale: 0.95 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -10, scale: 0.95 }}
-              className="sticker absolute top-full mt-2 left-0 right-0 min-w-[200px] shadow-[var(--shadow-lifted)]! p-2 z-50"
+              id={panelId}
+              role="group"
+              aria-label="프로필 바꾸기"
+              initial={reduceMotion ? false : { opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.15 }}
+              className="absolute top-full right-0 z-50 mt-2 w-64 bg-ground text-ink [--focus-gap:var(--ground)] [--focus:var(--ink)]"
             >
-              <div className="space-y-1 mb-2">
-                {profiles.map((profile) => (
-                  <motion.button
-                    key={profile.id}
-                    whileTap={{ scale: 0.98 }}
+              <ul>
+                {profiles.map((profile) => {
+                  const isCurrent = profile.id === currentProfileId;
+                  return (
+                    <li key={profile.id}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onSwitch(profile.id);
+                          close(true);
+                        }}
+                        aria-current={isCurrent ? 'true' : undefined}
+                        className={`press flex min-h-14 w-full items-center gap-3 px-4 text-left ${
+                          isCurrent ? 'bg-ink text-on-dark' : 'bg-ground text-ink'
+                        }`}
+                      >
+                        <span
+                          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-round bg-surface text-[22px] leading-none"
+                          aria-hidden="true"
+                        >
+                          {profile.avatar}
+                        </span>
+                        <span className="min-w-0 flex-1 truncate font-display text-lg">{profile.name}</span>
+                        {isCurrent && (
+                          <CheckIcon size={20} strokeWidth={2.8} className="shrink-0 text-block-yellow" />
+                        )}
+                      </button>
+                    </li>
+                  );
+                })}
+                <li>
+                  <button
+                    type="button"
                     onClick={() => {
-                      onSwitch(profile.id);
-                      setIsOpen(false);
+                      close(false);
+                      onManage();
                     }}
-                    className={`w-full flex items-center gap-3 p-2 rounded-xl transition-colors
-                      ${profile.id === currentProfileId
-                        ? 'bg-primary-light/40 text-primary-deep'
-                        : 'hover:bg-paper text-ink'
-                      }`}
+                    className="press flex min-h-14 w-full items-center gap-3 bg-block-pink px-4 text-left text-ink"
                   >
-                    <span className="text-xl">{profile.avatar}</span>
-                    <span className="font-medium text-sm">{profile.name}</span>
-                    {profile.id === currentProfileId && (
-                      <span className="ml-auto text-xs">✓</span>
-                    )}
-                  </motion.button>
-                ))}
-              </div>
-
-              <div className="border-t-2 border-line/50 pt-2">
-                <motion.button
-                  whileTap={{ scale: 0.98 }}
-                  onClick={() => {
-                    onManage();
-                    setIsOpen(false);
-                  }}
-                  className="w-full flex items-center gap-3 p-2 rounded-xl hover:bg-paper text-ink-soft"
-                >
-                  <span className="text-xl">⚙️</span>
-                  <span className="text-sm">프로필 관리</span>
-                </motion.button>
-              </div>
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center">
+                      <SettingsIcon size={22} />
+                    </span>
+                    <span className="font-display text-lg">프로필 관리</span>
+                  </button>
+                </li>
+              </ul>
             </motion.div>
           </>
         )}

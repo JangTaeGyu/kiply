@@ -1,60 +1,51 @@
 'use client';
 
-import { motion } from 'framer-motion';
 import Link from 'next/link';
-import Image from 'next/image';
+import { GameArt } from '@/components/art';
 import { GameConfig } from '@/types/game';
 
 interface GameCardProps {
   game: GameConfig;
+  /** Position in GAMES, shown as the "0N" number */
   index: number;
 }
 
+/**
+ * Static class names so Tailwind generates them (a template string would
+ * not be picked up). Values follow the --game-<id> tokens, so high-contrast
+ * mode applies.
+ */
+const BAND_BG: Record<string, string> = {
+  'math-pop': 'bg-game-math-pop',
+  'memory-match': 'bg-game-memory-match',
+  'word-hunt': 'bg-game-word-hunt',
+  'color-touch': 'bg-game-color-touch',
+  'mole-math': 'bg-game-mole-math',
+  sequence: 'bg-game-sequence',
+  'shape-match': 'bg-game-shape-match',
+};
+
+/**
+ * One home band per game (spec §7.1, mockup C-Block): the whole band is the
+ * link, painted in the game's color, number + category label and the name
+ * on the left, the game's art anchored to the right edge.
+ */
 export function GameCard({ game, index }: GameCardProps) {
-  // Reference the per-game CSS variable (not the raw hex) so
-  // high-contrast mode can swap accents globally.
-  const accent = `var(--game-${game.id}, ${game.color})`;
+  const number = String(index + 1).padStart(2, '0');
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 16 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: index * 0.06, type: 'spring', stiffness: 200, damping: 20 }}
+    <Link
+      href={game.path}
+      aria-label={`${game.nameKo} 게임 시작하기 - ${game.description}`}
+      className={`press relative flex min-h-[104px] flex-col justify-center overflow-hidden px-5 py-4 text-ink focus-visible:z-10 ${
+        BAND_BG[game.id] ?? 'bg-block-yellow'
+      }`}
     >
-      <Link
-        href={game.path}
-        aria-label={`${game.nameKo} 게임 시작하기 - ${game.description}`}
-      >
-        <div
-          className="game-sticker flex items-center gap-4 p-4 cursor-pointer touch-target"
-          style={{ '--g': accent } as React.CSSProperties}
-        >
-          {/* Icon on a white sticker tile */}
-          <div
-            className="w-14 h-14 flex-shrink-0 flex items-center justify-center bg-paper-raised"
-            style={{
-              border: `2px solid ${accent}`,
-              borderRadius: 'var(--radius-btn)',
-            }}
-          >
-            <Image src={game.iconImage} alt="" width={40} height={40} />
-          </div>
-
-          {/* Name & description */}
-          <div className="flex-1 min-w-0">
-            <h3 className="text-lg text-ink truncate">{game.nameKo}</h3>
-            <p className="text-sm text-ink-soft truncate">{game.description}</p>
-          </div>
-
-          {/* Play arrow */}
-          <div
-            className="w-9 h-9 flex-shrink-0 rounded-full flex items-center justify-center border-2 border-ink"
-            style={{ background: accent }}
-          >
-            <span className="text-ink text-sm font-bold ml-0.5" aria-hidden="true">▶</span>
-          </div>
-        </div>
-      </Link>
-    </motion.div>
+      <GameArt gameId={game.id} size={140} className="absolute top-0 right-0" />
+      <span className="relative text-xs font-extrabold">
+        {number} · {game.category}
+      </span>
+      <span className="relative mt-0.5 font-display text-[30px] leading-9">{game.nameKo}</span>
+    </Link>
   );
 }
