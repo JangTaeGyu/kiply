@@ -74,6 +74,7 @@ export function MemoryMatchCreate() {
   const panelRef = useRef<HTMLDivElement>(null);
   const lastCardRef = useRef<HTMLButtonElement | null>(null);
   const trayRef = useRef<HTMLDivElement>(null);
+  const dealRowRef = useRef<HTMLDivElement>(null);
   const timersRef = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
 
   const later = useCallback((fn: () => void, ms: number) => {
@@ -251,9 +252,10 @@ export function MemoryMatchCreate() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [session.state, picked.length, closePanel, say]);
 
-  // The covered tray is out of reach (React 18 has no inert prop)
+  // The covered tray and "새 카드" row are out of reach (React 18 has no inert prop)
   useEffect(() => {
     if (trayRef.current) trayRef.current.inert = panelOpen;
+    if (dealRowRef.current) dealRowRef.current.inert = panelOpen;
   }, [panelOpen]);
 
   // Keyboard users land on the first reason when the panel opens
@@ -335,7 +337,7 @@ export function MemoryMatchCreate() {
         </div>
 
         {/* Room the reason panel covers while it is open */}
-        <div className="flex h-[76px] shrink-0 items-center gap-3 px-4 pb-3">
+        <div ref={dealRowRef} className="flex h-[76px] shrink-0 items-center gap-3 px-4 pb-3">
           <p className="min-w-0 flex-1 text-xs font-extrabold leading-4 break-keep">
             이유가 다르면 다른 짝이에요
           </p>
