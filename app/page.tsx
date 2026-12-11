@@ -1,172 +1,120 @@
 'use client';
 
-import { motion } from 'framer-motion';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { UserIcon } from '@/components/icons';
 import { GameCard, ShareCard } from '@/components/ui';
 import { ProfileSwitcher } from '@/components/user';
+import { useActiveProfileId } from '@/lib/profileScope';
+import { useAchievementStore } from '@/stores/achievementStore';
 import { useUserStore } from '@/stores/userStore';
 import { GAMES } from '@/types/game';
 
-// Quick action chip — white sticker on the hero gradient
-function QuickActionChip({
-  href,
-  icon,
-  label,
-  delay,
-}: {
-  href: string;
-  icon: string;
-  label: string;
-  delay: number;
-}) {
+const HANGUL_FIRST = 0xac00;
+const HANGUL_LAST = 0xd7a3;
+
+/**
+ * First title line that calls the child by name: "민준아," / "지우야,".
+ * The vocative particle follows the last syllable's final consonant (받침);
+ * a name that doesn't end in Hangul gets no particle ("Alex,").
+ */
+function greetingLine(name: string): string {
+  const last = Array.from(name.trim()).pop() ?? '';
+  const code = last.codePointAt(0) ?? 0;
+  if (code < HANGUL_FIRST || code > HANGUL_LAST) return `${name},`;
+  const hasFinalConsonant = (code - HANGUL_FIRST) % 28 !== 0;
+  return `${name}${hasFinalConsonant ? '아' : '야'},`;
+}
+
+/**
+ * True from the first effect on. Persisted stores read localStorage while the
+ * module loads, so on the client they already hold saved data during the
+ * hydration render; gating on this keeps that render identical to the server.
+ */
+function useMounted() {
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  return mounted;
+}
+
+const AVATAR_BUTTON =
+  'press touch-target flex h-12 w-12 items-center justify-center rounded-round bg-ground text-ink';
+
+/** Hero shapes (mockup C-Block). Two pieces so the triangle stays on the bottom edge when the hero grows. */
+function HeroShapes() {
   return (
-    <Link href={href} aria-label={label}>
-      <motion.div
-        initial={{ scale: 0 }}
-        animate={{ scale: 1 }}
-        transition={{ delay, type: 'spring', stiffness: 300, damping: 18 }}
-        className="chip-sticker flex flex-col items-center gap-1 w-16 py-2 touch-target
-                   active:translate-y-[2px] active:shadow-none transition-[transform,box-shadow] duration-75"
-      >
-        <span className="text-xl" aria-hidden="true">{icon}</span>
-        <span className="text-[11px] font-bold text-ink">{label}</span>
-      </motion.div>
-    </Link>
+    <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+      <svg width="200" height="160" viewBox="0 0 200 160" className="absolute top-0 right-0">
+        <circle cx="170" cy="80" r="70" className="fill-block-yellow" />
+        <rect x="30" y="20" width="22" height="22" className="fill-block-sky" />
+      </svg>
+      <svg width="80" height="70" viewBox="120 190 80 70" className="absolute right-0 bottom-0">
+        <path d="M120 260l40-70 40 70z" className="fill-block-pink" />
+      </svg>
+    </div>
   );
 }
 
 export default function Home() {
   const router = useRouter();
+  const mounted = useMounted();
   const { profiles, currentProfileId, switchProfile, getCurrentProfile, _hasHydrated } = useUserStore();
+  // Re-render on profile switch: the streak is read for the active profile
+  useActiveProfileId();
+  const playStreak = useAchievementStore((s) => s.getPlayStreak());
 
-  const currentProfile = _hasHydrated ? getCurrentProfile() : null;
+  // Until mounted, render exactly what the server did: no profile, no streak
+  const hydrated = mounted && _hasHydrated;
+  const currentProfile = hydrated ? getCurrentProfile() : null;
+  const hasProfiles = hydrated && profiles.length > 0;
+  const streak = hydrated ? playStreak : 0;
+
+  const subtitle = `게임 ${GAMES.length}개${streak >= 1 ? ` · ${streak}일째 연속 플레이 중` : ''}`;
 
   return (
-    <div className="flex-1 flex flex-col overflow-hidden">
-      {/* Hero — the one place gradients are allowed */}
-      <div className="relative bg-gradient-candy text-white px-6 pt-14 pb-16 border-b-2 border-ink overflow-hidden">
-        {/* Profile Switcher */}
-        {_hasHydrated && profiles.length > 0 && (
-          <motion.div
-            className="absolute top-4 left-4 z-10"
-            initial={{ x: -50, opacity: 0 }}
-            animate={{ x: 0, opacity: 1 }}
-            transition={{ delay: 0.3 }}
-          >
+    <div className="flex flex-1 flex-col">
+      {/* Cobalt hero — cream text, cream focus rings (on-dark) */}
+      <header className="on-dark relative flex min-h-[260px] flex-col bg-block-cobalt px-5 pt-5 pb-7 text-on-dark">
+        <HeroShapes />
+
+        <div className="relative z-10 flex min-h-12 items-center justify-between">
+          <div className="font-display text-2xl leading-none">Kiply</div>
+          {hasProfiles ? (
             <ProfileSwitcher
               profiles={profiles}
               currentProfileId={currentProfileId}
               onSwitch={switchProfile}
               onManage={() => router.push('/profile')}
             />
-          </motion.div>
-        )}
-
-        {/* Main hero content */}
-        <motion.div
-          initial={{ opacity: 0, y: -30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-          className="text-center relative z-10"
-        >
-          {/* Mascot — the single allowed ambient animation */}
-          <motion.div
-            animate={{ y: [0, -10, 0] }}
-            transition={{ repeat: Infinity, duration: 2.4, ease: 'easeInOut' }}
-            className="mb-4 drop-shadow-lg flex justify-center"
-            suppressHydrationWarning
-          >
-            {currentProfile ? (
-              <span className="text-6xl inline-block">{currentProfile.avatar}</span>
-            ) : (
-              <span className="text-6xl inline-block" role="img" aria-label="Kiply 마스코트">🦊</span>
-            )}
-          </motion.div>
-
-          <motion.h1
-            className="text-3xl mb-2 drop-shadow-md"
-            suppressHydrationWarning
-            initial={{ scale: 0.8 }}
-            animate={{ scale: 1 }}
-            transition={{ delay: 0.2, type: 'spring' }}
-          >
-            {currentProfile ? (
-              <>
-                안녕, <span className="text-accent-light">{currentProfile.name}</span>! 👋
-              </>
-            ) : (
-              <>Kiply</>
-            )}
-          </motion.h1>
-
-          <motion.p
-            className="text-white/90 text-base font-medium"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.4 }}
-          >
-            🌟 놀면서 자라는 우리 아이 🌟
-          </motion.p>
-        </motion.div>
-
-        {/* Quick actions */}
-        <div className="flex justify-center gap-3 mt-8 relative z-10">
-          <QuickActionChip href="/leaderboard" icon="🏆" label="리더보드" delay={0.45} />
-          <QuickActionChip href="/report" icon="📊" label="리포트" delay={0.55} />
-          <QuickActionChip href="/profile" icon="👤" label="프로필" delay={0.65} />
-          <QuickActionChip href="/settings" icon="⚙️" label="설정" delay={0.75} />
+          ) : (
+            <Link href="/profile" aria-label="프로필 만들기" className={AVATAR_BUTTON}>
+              <UserIcon size={24} strokeWidth={2.6} />
+            </Link>
+          )}
         </div>
-      </div>
 
-      {/* Games section */}
-      <div className="flex-1 px-5 -mt-8 relative z-10">
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.3, duration: 0.5 }}
-          className="sticker p-5"
-        >
-          {/* Section header */}
-          <div className="flex items-center gap-3 mb-5 px-1">
-            <span className="text-4xl leading-none" aria-hidden="true">🦊</span>
-            <div>
-              <h2 className="text-xl text-ink">게임 선택</h2>
-              <p className="text-sm text-ink-soft">어떤 게임을 해볼까요?</p>
-            </div>
-          </div>
+        {/* pr keeps both lines clear of the yellow circle; the name may wrap */}
+        <h1 className="relative mt-7 pr-[72px] text-[clamp(32px,11.3vw,44px)] leading-[1.14] break-keep [overflow-wrap:anywhere]">
+          {currentProfile ? greetingLine(currentProfile.name) : '오늘은'}
+          <br />
+          뭐하고 놀까?
+        </h1>
+        <p className="relative mt-2.5 pr-[72px] text-sm font-extrabold break-keep">{subtitle}</p>
+      </header>
 
-          {/* Game cards */}
-          <div className="space-y-3.5">
-            {GAMES.map((game, index) => (
-              <GameCard key={game.id} game={game} index={index} />
-            ))}
-          </div>
-        </motion.div>
+      {/* One full-width band per game, edge to edge */}
+      <nav aria-label="게임 목록">
+        <ul className="flex flex-col">
+          {GAMES.map((game, index) => (
+            <li key={game.id} className="flex flex-col">
+              <GameCard game={game} index={index} />
+            </li>
+          ))}
+        </ul>
+      </nav>
 
-        {/* Coming soon */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.8 }}
-          className="mt-6 text-center"
-        >
-          <div className="chip-sticker inline-flex items-center gap-2 px-5 py-3 rounded-[var(--radius-pill)]!">
-            <span className="text-xl" aria-hidden="true">🚀</span>
-            <span className="font-display text-sm text-ink">더 많은 게임이 곧 추가됩니다!</span>
-          </div>
-        </motion.div>
-
-        {/* Share */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.9 }}
-          className="mt-6 pb-8"
-        >
-          <ShareCard />
-        </motion.div>
-      </div>
+      <ShareCard />
     </div>
   );
 }
