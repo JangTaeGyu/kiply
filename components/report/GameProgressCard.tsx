@@ -66,13 +66,17 @@ export function GameProgressCard({ progress, index }: GameProgressCardProps) {
           <div className="text-xs font-extrabold">최근 점수</div>
           <div className="mt-1.5 flex h-10 items-end gap-1.5" aria-hidden="true">
             {progress.recentScores.map((score, i) => (
-              <motion.div
-                key={i}
-                initial={{ height: 0 }}
-                animate={{ height: `${Math.max((score / maxRecentScore) * 100, 6)}%` }}
-                transition={{ delay: index * 0.1 + i * 0.05 }}
-                className="flex-1 bg-ink"
-              />
+              // A zero is a hairline under a "0", so it never reads as a
+              // small score; any other score keeps a visible 6% minimum
+              <div key={i} className="flex h-full flex-1 flex-col items-center justify-end gap-0.5">
+                {score === 0 && <div className="font-display text-[11px] leading-none">0</div>}
+                <motion.div
+                  initial={{ height: 0 }}
+                  animate={{ height: score === 0 ? 1 : `${Math.max((score / maxRecentScore) * 100, 6)}%` }}
+                  transition={{ delay: index * 0.1 + i * 0.05 }}
+                  className="w-full bg-ink"
+                />
+              </div>
             ))}
           </div>
           <div className="sr-only">{progress.recentScores.join(', ')}점</div>
