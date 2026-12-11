@@ -175,6 +175,7 @@ export function RhythmCreate() {
   // Taps and keys can come faster than a render: they work on refs, mirrored to state
   const stepsRef = useRef<number[]>([]);
   const phaseRef = useRef<Phase>('edit');
+  const savingRef = useRef(false);
   const inputRef = useRef<number[]>([]);
   const timersRef = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
   const tapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -227,6 +228,7 @@ export function RhythmCreate() {
   };
 
   const startMaking = () => {
+    savingRef.current = false;
     clearTimers();
     player.stop();
     commitSteps([]);
@@ -287,7 +289,9 @@ export function RhythmCreate() {
 
   const save = () => {
     const rhythm = stepsRef.current;
-    if (phaseRef.current !== 'edit' || rhythm.length === 0) return;
+    // A double tap must not save the rhythm twice (the page stays up until /result)
+    if (savingRef.current || phaseRef.current !== 'edit' || rhythm.length === 0) return;
+    savingRef.current = true;
     clearTimers();
     player.stop();
     const work = useCreativeStore.getState().addRhythm(rhythm);
