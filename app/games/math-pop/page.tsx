@@ -972,8 +972,13 @@ export default function MathPopGame() {
         )}
       </div>
 
-      {/* 108px tall — the height of the problem row it replaces — so the
-          field below starts where it always did. */}
+      {/* 108px tall — the height of the problem row it replaces — so in
+          classic, time attack and endless the field below keeps the height it
+          always had (2px less). Stage mode does not: its header is now a
+          72px bar plus a 40px stage strip, where the old stage header wrapped
+          to about 142px, so the stage field is 30px taller than before and a
+          balloon takes roughly 5–9% longer to fall out. A deliberate choice:
+          the old height came from the broken header, not from tuning. */}
       <QuestionBlock
         label={questionLabel}
         combo={combo}
