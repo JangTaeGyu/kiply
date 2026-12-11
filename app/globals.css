@@ -151,6 +151,14 @@
 }
 
 /* ===== Base Styles ===== */
+/* Keyboard focus must not land under the fixed bottom bars (WCAG 2.4.11):
+   the tab bar on app pages and the ready screens' start bar are both
+   76px + safe area, so scrolling a focused control into view stops 8px
+   above either. */
+html {
+  scroll-padding-bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom) + 8px);
+}
+
 body {
   background: var(--ground);
   color: var(--ink);
