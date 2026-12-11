@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Color Block Picture Book — spec: tasks/004-color-block-redesign.md
+/* Color Block Picture Book — spec: docs/design/color-block-spec.html
    Rules (§1): areas are split by flat color only — no borders, shadows or
    gradients; blocks are square, only true circles are round; text on a
    color block is always ink (cream only on ink and cobalt). */

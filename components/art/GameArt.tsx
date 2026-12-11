@@ -1,7 +1,7 @@
 import type { ReactNode, SVGAttributes } from 'react';
 
 // Flat geometric art per game (spec §2.3). Coordinates are copied verbatim
-// from each band's <svg class="art"> in tasks/004-color-block/C-Block.dc.html
+// from each band's <svg class="art"> in docs/design/mockups/c-home.html
 // (140×104 box, anchored to the band's right edge).
 
 export const GAME_ART_WIDTH = 140;

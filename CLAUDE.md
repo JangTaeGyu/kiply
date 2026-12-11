@@ -65,7 +65,7 @@ app/result/page.tsx  ── useEffect + hasSaved 가드로 정확히 1회 실행
 - **플레이 셸** 위에서 아래로 `<GameHeader {...session.headerProps} />` → `<QuestionBlock>`(문제/지시, 콤보 배지) → `<GamePlayArea gameId flash>`(게임 색 판, 정답/오답 색 전환) → `<PowerUpTray>`(아이템 칸).
 - **아이템** `usePowerUps({ gameId, combo, onActivate, onExpire })` — 콤보마다 보유 아이템 지급, 사용 중인 아이템과 남은 시간(`active.startedAt` / `seconds`, 표시용).
 - **효과** `useGameEffects()` — confetti(블록 색으로 맞춤), 흔들기, 떠오르는 점수. `reducedMotion`(앱 설정 또는 OS)이면 전부 생략하고, 게임도 이 값으로 자기 연출을 끈다.
-- 가장 작은 참고 구현은 `app/games/sequence/page.tsx`. 셸 부품의 props와 옮기기 체크리스트는 `tasks/004-color-block-redesign.md` §12.
+- 가장 작은 참고 구현은 `app/games/sequence/page.tsx`. 셸 부품의 props와 옮기기 체크리스트는 `docs/design/color-block-spec.html` §12.
 
 `math-pop`(숫자 팡팡, 약 1070줄)만 예외입니다. 준비 화면과 플레이 셸(`GameReadyScreen`, `GameHeader`, `QuestionBlock`, `GamePlayArea`)은 똑같이 쓰지만 **`useGameSession`은 쓰지 않고** 점수·라이프·타이머·스테이지·동적 난이도를 자체 상태로 갖습니다. 아이템도 보유형 `PowerUpTray` 대신 풍선 속 아이템을 바로 터뜨리는 자체 `PowerUpBar`(`app/games/math-pop/PowerUpBar.tsx`)를 씁니다. 풍선 속도 설정 연동은 이 게임에만 있습니다(키보드 조작·풍선 크기·색각 모드는 몇몇 게임도 `accessibilityStore`에서 읽음). 다른 게임을 고도화할 때 기능은 참고하되 그 파일의 크기와 로컬 상태 밀도를 복제하지 말고 `useGameSession` 위에 얹으세요.
 
@@ -99,7 +99,7 @@ app/result/page.tsx  ── useEffect + hasSaved 가드로 정확히 1회 실행
 
 ## Styling
 
-컬러 블록 그림책 디자인입니다. 명세는 `tasks/004-color-block-redesign.md`(§1 규칙, §2 토큰, §11–§13 구현 노트).
+컬러 블록 그림책 디자인입니다. 명세는 `docs/design/color-block-spec.html`(§1 규칙, §2 토큰, §11–§13 구현 노트). 디자인을 바꾸면 이 HTML을 직접 고칩니다.
 
 **다섯 규칙** (§1)
 1. 면으로 나눈다 — 테두리·그림자·그라디언트 없음. 예외는 포커스 링, 고대비 외곽선, 빈 슬롯 점선뿐.
@@ -141,6 +141,8 @@ app/result/page.tsx  ── useEffect + hasSaved 가드로 정확히 1회 실행
 ## Docs
 
 - `docs/` — 프로젝트 문서(기획·설계·리포트)는 정적 HTML로 여기에 둡니다. 시작점은 `docs/index.html`
-- `tasks/004-color-block-redesign.md` — 현재 디자인(컬러 블록) 명세와 Phase별 구현 노트(§11–§13). `tasks/004-color-block/*.dc.html`은 원천 시안(값의 출처로만)
+  - `docs/design/color-block-spec.html` — 현재 디자인(컬러 블록) 명세와 Phase별 구현 노트(§11–§13)
+  - `docs/design/mockups/c-*.html` — 채택 시안(홈 · 게임 준비 · 게임 플레이), `docs/design/proposals.html` — 시안 3종 비교
+  - `docs/maintenance-review.html` — 2026-12 유지보수 점검과 남은 과제, `docs/redesign/` — 리뉴얼 진행 기록과 화면 모음
 - `plans/kiply-game-plan.md` — 브랜드/게임 기획, 로드맵 (gitignore 처리되어 있음)
 - `tasks/001-math-pop-enhancement.md` — math-pop Phase 1~7 고도화 체크리스트 (전부 완료 상태)

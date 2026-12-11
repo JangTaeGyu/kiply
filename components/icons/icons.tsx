@@ -2,7 +2,7 @@ import { createIcon } from './Icon';
 
 // Line icon set (spec §5). Shapes for home/trophy/chart/user/back/
 // arrow-right/check/heart/pause/snowflake come from the approved mockups
-// (tasks/004-color-block/C-*.dc.html); the rest are drawn on the same grid.
+// (docs/design/mockups/c-*.html); the rest are drawn on the same grid.
 
 // --- Navigation ---------------------------------------------------------
 
