@@ -1,6 +1,8 @@
 'use client';
 
 import { motion } from 'framer-motion';
+import { GameArt } from '@/components/art';
+import { ArrowRightIcon } from '@/components/icons';
 import { GameProgress } from '@/types/report';
 import { GAMES } from '@/types/game';
 
@@ -9,75 +11,73 @@ interface GameProgressCardProps {
   index: number;
 }
 
-const TREND_ICONS = {
-  up: { icon: '📈', color: 'text-success-deep', label: '상승중' },
-  down: { icon: '📉', color: 'text-error-deep', label: '하락중' },
-  stable: { icon: '➡️', color: 'text-ink-soft', label: '유지중' },
+// Arrow tilted up / down / level instead of the old chart emoji
+const TRENDS = {
+  up: { label: '상승중', tilt: '-rotate-45' },
+  down: { label: '하락중', tilt: 'rotate-45' },
+  stable: { label: '유지중', tilt: '' },
 };
 
+/** One band per game in its game color (spec §7.5) — ink text throughout */
 export function GameProgressCard({ progress, index }: GameProgressCardProps) {
   const game = GAMES.find((g) => g.id === progress.gameId);
   if (!game) return null;
 
-  const trend = TREND_ICONS[progress.trend];
+  const trend = TRENDS[progress.trend];
   const maxRecentScore = Math.max(...progress.recentScores, 1);
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: index * 0.1 }}
-      className="sticker p-4"
+    <article
+      className="relative overflow-hidden px-5 pt-4 pb-5 text-ink"
+      style={{ backgroundColor: `var(--game-${game.id})` }}
     >
-      <div className="flex items-center gap-3 mb-3">
-        <div
-          className="w-12 h-12 rounded-[var(--radius-chip)] flex items-center justify-center text-2xl"
-          style={{ backgroundColor: `color-mix(in srgb, var(--game-${game.id}) 15%, white)` }}
-        >
-          {game.icon}
-        </div>
-        <div className="flex-1">
-          <h4 className="font-bold text-ink">{game.nameKo}</h4>
-          <div className="flex items-center gap-2 text-sm">
-            <span className="text-ink-soft">{progress.totalGames}회 플레이</span>
-            <span className={`flex items-center gap-0.5 ${trend.color}`}>
-              <span>{trend.icon}</span>
-              <span className="text-xs">{trend.label}</span>
+      {/* Anchored to the band's corner so the art's edge crop lines up with the band */}
+      <GameArt gameId={game.id} size={96} className="absolute top-0 right-0" />
+
+      <div className="relative pr-24">
+        <div className="min-w-0">
+          <div className="text-xs font-extrabold">{game.category}</div>
+          <h3 className="mt-1 text-[28px] leading-tight">{game.nameKo}</h3>
+          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-extrabold">
+            <span>{progress.totalGames}회 플레이</span>
+            <span className="inline-flex items-center gap-1">
+              <ArrowRightIcon size={16} strokeWidth={2.8} className={trend.tilt} />
+              {trend.label}
             </span>
           </div>
         </div>
       </div>
 
-      {/* Score Stats */}
-      <div className="flex gap-4 mb-3">
-        <div className="flex-1 chip-sticker p-2 text-center">
-          <div className="text-lg font-display tabular-nums text-primary-deep">{progress.averageScore}</div>
-          <div className="text-xs text-ink-faint">평균 점수</div>
-        </div>
-        <div className="flex-1 chip-sticker p-2 text-center">
-          <div className="text-lg font-display tabular-nums text-accent-deep">{progress.bestScore}</div>
-          <div className="text-xs text-ink-faint">최고 점수</div>
-        </div>
-      </div>
-
-      {/* Recent Scores Mini Chart */}
-      {progress.recentScores.length > 1 && (
+      {/* Score stats */}
+      <dl className="relative mt-4 grid grid-cols-2 gap-3">
         <div>
-          <p className="text-xs text-ink-faint mb-1">최근 점수</p>
-          <div className="flex items-end gap-1 h-8">
+          <dt className="text-xs font-extrabold">평균 점수</dt>
+          <dd className="mt-1 font-display text-[28px] leading-none tabular-nums">{progress.averageScore}</dd>
+        </div>
+        <div>
+          <dt className="text-xs font-extrabold">최고 점수</dt>
+          <dd className="mt-1 font-display text-[28px] leading-none tabular-nums">{progress.bestScore}</dd>
+        </div>
+      </dl>
+
+      {/* Recent scores mini chart: ink bars on the game color */}
+      {progress.recentScores.length > 1 && (
+        <div className="mt-4">
+          <div className="text-xs font-extrabold">최근 점수</div>
+          <div className="mt-1.5 flex h-10 items-end gap-1.5" aria-hidden="true">
             {progress.recentScores.map((score, i) => (
               <motion.div
                 key={i}
                 initial={{ height: 0 }}
-                animate={{ height: `${(score / maxRecentScore) * 100}%` }}
+                animate={{ height: `${Math.max((score / maxRecentScore) * 100, 6)}%` }}
                 transition={{ delay: index * 0.1 + i * 0.05 }}
-                className="flex-1 rounded-sm"
-                style={{ backgroundColor: `var(--game-${game.id})` }}
+                className="flex-1 bg-ink"
               />
             ))}
           </div>
+          <div className="sr-only">{progress.recentScores.join(', ')}점</div>
         </div>
       )}
-    </motion.div>
+    </article>
   );
 }
