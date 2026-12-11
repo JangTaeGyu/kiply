@@ -82,7 +82,7 @@ function SavedRhythms({ rhythms }: { rhythms: Rhythm[] | null }) {
   const list = rhythms ?? [];
   const shown = showAll ? list : list.slice(0, LIST_PREVIEW);
   // The same names as in 내 작품
-  const names = useMemo(() => rhythmNames(list), [list]);
+  const names = useMemo(() => rhythmNames(rhythms ?? []), [rhythms]);
 
   return (
     <ReadySection title="저장한 리듬">
