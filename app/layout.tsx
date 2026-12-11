@@ -87,8 +87,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   userScalable: false,
-  // Matches --paper so the browser chrome blends with the nav bar
-  themeColor: "#FDF9F0",
+  // Matches --ground, the cream app background (spec §8)
+  themeColor: "#FFF4D6",
 };
 
 export default function RootLayout({
