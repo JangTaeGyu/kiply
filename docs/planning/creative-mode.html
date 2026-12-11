@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>창의력 모드 기획 · Kiply 문서</title>
+<link rel="stylesheet" href="../assets/docs.css">
+<style>
+.shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px;margin:16px 0}
+.shots figure{margin:0;background:var(--surface);padding:8px}
+.shots img{width:100%;height:auto;display:block}
+.shots figcaption{font-size:13px;color:var(--ink-soft);padding-top:6px}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,300px));gap:16px;margin:16px 0}
+.pair figure{margin:0;background:var(--surface);padding:8px}
+.pair img{width:100%;height:auto;display:block}
+.pair figcaption{font-size:13px;color:var(--ink-soft);padding-top:6px}
+.game{display:grid;grid-template-columns:200px 1fr;gap:20px;align-items:start;margin:12px 0 28px}
+.game img{width:200px;height:auto;display:block;background:var(--surface);padding:6px}
+@media (max-width:700px){.game{grid-template-columns:1fr}.pair{grid-template-columns:1fr}}
+.rec{background:var(--surface);border-left:8px solid var(--green);padding:10px 16px;margin:8px 0}
+td:first-child{white-space:nowrap}
+</style>
+</head>
+<body>
+<header class="docs-top"><a href="../index.html">Kiply 문서</a> / 기획 / 창의력 모드</header>
+<div class="docs-layout">
+<nav class="docs-toc" aria-label="목차"><p class="toc-title">목차</p><ul>
+  <li><a href="#summary">1. 한눈에 보기</a></li>
+  <li><a href="#why">2. 왜 만드나</a></li>
+  <li><a href="#home">3. 홈 화면과 토글</a></li>
+  <li><a href="#games">4. 창의 게임 7종</a></li>
+  <li class="toc-3"><a href="#g01">식 만들기</a></li>
+  <li class="toc-3"><a href="#g02">나만의 짝꿍</a></li>
+  <li class="toc-3"><a href="#g03">단어 만들기</a></li>
+  <li class="toc-3"><a href="#g04">색칠 놀이</a></li>
+  <li class="toc-3"><a href="#g05">10 만들기 두더지</a></li>
+  <li class="toc-3"><a href="#g06">나만의 리듬</a></li>
+  <li class="toc-3"><a href="#g07">도형 그림 만들기</a></li>
+  <li><a href="#result">5. 결과 화면</a></li>
+  <li><a href="#data">6. 기록과 데이터</a></li>
+  <li><a href="#tech">7. 구조와 구현 방향</a></li>
+  <li><a href="#content">8. 준비할 콘텐츠</a></li>
+  <li><a href="#phases">9. 단계별 계획</a></li>
+  <li><a href="#decisions">10. 결정이 필요한 것</a></li>
+  <li><a href="#risks">11. 위험과 대응</a></li>
+</ul></nav>
+<main class="docs-main">
+<h1>창의력 모드 기획</h1>
+<p class="docs-meta">작성 2026-12-11 · 상태: 기획(구현 전) · 디자인 기준: <a href="../design/color-block-spec.html">컬러 블록 명세</a> · 화면 시안: <a href="creative-mode-mockups.html">창의력 모드 시안 10장</a></p>
+
+<h2 id="summary">1. 한눈에 보기</h2>
+<ul>
+  <li>홈 화면 머리 영역에 <strong>"창의력 모드" 켜기/끄기 토글</strong>을 둡니다. 아이와 부모가 홈에 들어오자마자 볼 수 있는 자리입니다.</li>
+  <li>토글을 켜면 <strong>홈 머리 영역과 7개 게임 띠가 바뀝니다.</strong> 띠 색은 그대로 두어 어떤 게임이 바뀐 것인지 알아보게 하고, 이름·분류·그림이 "만들기 놀이"로 바뀝니다.</li>
+  <li>7개 게임마다 <strong>정답이 여러 개이거나 직접 만드는 창의 버전</strong>이 생깁니다. 자동으로 판정하는 놀이 4종(식 만들기, 나만의 짝꿍, 단어 만들기, 10 만들기 두더지)과, 판정 없이 만드는 놀이 3종(색칠 놀이, 나만의 리듬, 도형 그림 만들기)입니다.</li>
+  <li>창의 놀이는 <strong>점수와 랭킹 대신 "아이디어"</strong>를 셉니다. 몇 개를 만들었는지, 처음 만든 것이 몇 개인지, 몇 가지 방법을 썼는지입니다. 다른 아이와 비교하지 않고 내 지난 기록과만 비교합니다.</li>
+  <li>만든 그림과 리듬은 <strong>프로필별 "내 작품"</strong>으로 저장하고, 리포트에 창의력 항목을 더합니다.</li>
+</ul>
+<div class="pair">
+  <figure><img src="creative/home-off.jpg" alt="창의력 모드가 꺼진 홈: 코발트 머리 영역 아래쪽에 창의력 모드 토글, 그 아래 지금의 게임 띠 7개"><figcaption>꺼짐 — 지금 홈 + 토글</figcaption></figure>
+  <figure><img src="creative/home-on.jpg" alt="창의력 모드가 켜진 홈: 남색 머리 영역, 뭐 만들어 볼까 인사말, 만들기 놀이 7개 띠"><figcaption>켜짐 — 머리 영역과 7개 띠가 만들기 놀이로</figcaption></figure>
+</div>
+
+<h2 id="why">2. 왜 만드나</h2>
+<p>지금 7개 게임은 모두 <strong>정답이 하나인 놀이(수렴적 사고)</strong>입니다. 계산하고, 기억하고, 맞는 단어·색·도형을 찾습니다. 6~12세에게는 정답이 여러 개인 문제에서 여러 답을 떠올리고, 다른 관점으로 바꿔 보고, 직접 만들어 보는 경험(발산적 사고)도 중요합니다.</p>
+<p>창의 게임은 창의성 연구에서 흔히 쓰는 네 가지 관점(Torrance의 창의성 검사 틀)을 <strong>설계의 기준으로만</strong> 빌려 씁니다. 진단 도구가 아니며, 아이에게 점수로 보여 주지 않습니다.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>관점</th><th>뜻</th><th>게임에서 세는 것</th><th>아이에게 보이는 말</th></tr></thead>
+<tbody>
+<tr><td>유창성</td><td>얼마나 많이 떠올렸나</td><td>인정된 아이디어 수</td><td>"아이디어 6개"</td></tr>
+<tr><td>융통성</td><td>얼마나 다른 방향으로 생각했나</td><td>쓴 방법·이유·종류의 가짓수</td><td>"덧셈, 뺄셈, 곱셈까지 다 써 봤어!"</td></tr>
+<tr><td>독창성</td><td>새로운 생각인가</td><td>이 아이의 지난 기록에 없던 아이디어 수(다른 아이와 비교하지 않음)</td><td>"새 아이디어 3개"</td></tr>
+<tr><td>정교성</td><td>얼마나 자세히 만들었나</td><td>작품의 도형 수·색 수, 리듬 길이</td><td>"도형 12개로 만들었어요"</td></tr>
+</tbody></table></div>
+
+<h2 id="home">3. 홈 화면과 토글</h2>
+<h3>토글</h3>
+<ul>
+  <li><strong>자리:</strong> 홈 머리 영역 맨 아래, 화면 폭 전체의 크림색 블록(높이 72px). 왼쪽 전구 아이콘, 가운데 "창의력 모드"(Black Han Sans 22)와 한 줄 설명, 오른쪽에 상태 글자("켜짐"/"꺼짐")와 스위치(64×36, 사각 트랙 + 원 손잡이 — 설정 화면 스위치와 같은 모양).</li>
+  <li><strong>누름 영역:</strong> 블록 전체(72px 높이)를 누를 수 있습니다. <code>role="switch"</code>, <code>aria-checked</code>, 이름은 "창의력 모드".</li>
+  <li><strong>설명 문구:</strong> 꺼짐 "켜면 놀이가 바뀌어요" / 켜짐 "정답이 여러 개예요".</li>
+  <li><strong>기본값:</strong> 꺼짐. 상태는 프로필별로 저장해 형제마다 다르게 쓸 수 있습니다(<a href="#decisions">결정 1</a>).</li>
+  <li><strong>처음 그리는 화면:</strong> 서버와 첫 화면은 "꺼짐"으로 그리고, 저장된 값을 읽은 뒤(hydration 이후) 켜짐으로 바꿉니다. 이때는 전환 모션 없이 바로 바꿔 깜빡임을 줄입니다(CLAUDE.md의 hydration 규칙).</li>
+</ul>
+<h3>켜면 바뀌는 것</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>부분</th><th>꺼짐</th><th>켜짐</th></tr></thead>
+<tbody>
+<tr><td>머리 영역 바탕</td><td>코발트</td><td>남색(크림 글자) + 여러 색 도형이 흩어진 배치 — "만드는 중" 느낌</td></tr>
+<tr><td>인사말</td><td>"지우야, 뭐하고 놀까?"</td><td>"지우야, 뭐 만들어 볼까?"</td></tr>
+<tr><td>부제</td><td>"게임 7개 · 3일째 연속 플레이 중"</td><td>"만들기 놀이 7개 · 새 아이디어 12개"(이번 주)</td></tr>
+<tr><td>게임 띠 7개</td><td>지금 그대로</td><td>띠 색은 유지, 분류·이름·그림이 바뀌고 라벨 옆에 남색 "만들기" 표시</td></tr>
+<tr><td>띠를 누르면</td><td><code>/games/&lt;id&gt;</code></td><td><code>/create/&lt;id&gt;</code> (창의 게임 준비 화면)</td></tr>
+<tr><td>탭바 · 다른 화면</td><td colspan="2">그대로. 리포트와 "나" 화면에는 창의 기록이 늘 함께 보입니다(<a href="#data">6장</a>).</td></tr>
+</tbody></table></div>
+<div class="table-wrap"><table>
+<thead><tr><th>띠</th><th>색</th><th>꺼짐(지금)</th><th>켜짐: 분류 · 이름</th><th>켜짐 그림</th></tr></thead>
+<tbody>
+<tr><td>01</td><td>청록</td><td>덧셈 뺄셈 · 숫자 팡팡</td><td>여러 가지 답 · <strong>식 만들기</strong></td><td>크림 원 "12" + 남색 "+" · 노랑 "×" 칸</td></tr>
+<tr><td>02</td><td>라벤더</td><td>기억력 · 짝꿍 찾기</td><td>연결하는 생각 · <strong>나만의 짝꿍</strong></td><td>크림 카드 두 장을 잇는 남색 막대와 노랑 원</td></tr>
+<tr><td>03</td><td>초록</td><td>어휘력 · 단어 퍼즐</td><td>낱말 만들기 · <strong>단어 만들기</strong></td><td>흩어진 글자 타일 "나 · 무 · 가"</td></tr>
+<tr><td>04</td><td>하늘</td><td>집중력 · 색깔 터치</td><td>색 상상 · <strong>색칠 놀이</strong></td><td>분홍 지붕 · 노랑 벽 · 남색 문의 집</td></tr>
+<tr><td>05</td><td>주황</td><td>암산 · 두더지 암산</td><td>여러 가지 조합 · <strong>10 만들기 두더지</strong></td><td>"10" 팻말을 든 두더지</td></tr>
+<tr><td>06</td><td>노랑</td><td>패턴 기억 · 순서 맞추기</td><td>리듬 창작 · <strong>나만의 리듬</strong></td><td>높이가 다른 막대 5개(소리 막대)</td></tr>
+<tr><td>07</td><td>파랑</td><td>공간 지각력 · 도형 맞추기</td><td>도형 상상 · <strong>도형 그림 만들기</strong></td><td>삼각형 모자 · 사각형 얼굴 · 몸통으로 만든 로봇</td></tr>
+</tbody></table></div>
+<h3>전환 모션</h3>
+<ul>
+  <li>토글을 누르면 머리 영역 바탕색이 바뀌고, 띠 7개가 위에서부터 차례로 X축으로 한 번 뒤집히며 새 이름·그림이 나타납니다(띠당 40ms 지연, 전체 약 0.6초). 명세 §1 규칙 5의 "반응으로만 움직임"에 해당합니다.</li>
+  <li>모션 줄이기(앱 설정 또는 OS)가 켜져 있으면 뒤집지 않고 바로 바꿉니다.</li>
+  <li>소리가 켜져 있으면 켤 때 올라가는 짧은 음, 끌 때 내려가는 짧은 음을 냅니다(<code>useSound</code>).</li>
+</ul>
+
+<h2 id="games">4. 창의 게임 7종</h2>
+<p>공통 규칙입니다.</p>
+<ul>
+  <li><strong>오답과 벌점이 없습니다.</strong> 라이프도 없습니다. 조건에 맞지 않는 시도에는 "다른 방법도 있을까?"처럼 부드럽게 안내하고, 점수를 빼지 않습니다.</li>
+  <li><strong>같은 아이디어는 한 번만 셉니다.</strong> 게임마다 "같은 아이디어"를 판단하는 규칙(정규화 규칙)을 둡니다. 예를 들어 7+5와 5+7은 같은 식입니다.</li>
+  <li><strong>"새"는 지난 기록 기준입니다.</strong> 이 프로필이 전에 한 번도 만든 적 없는 아이디어에 노랑 블록과 "새" 표시를 붙입니다.</li>
+  <li><strong>라운드:</strong> 자동 판정 4종은 기본 90초 라운드이고, 준비 화면에서 "시간 없이"를 고를 수 있습니다(<a href="#decisions">결정 2</a>). 만들기 3종은 시간 제한 없이 "완성"을 누르면 끝납니다.</li>
+  <li><strong>화면 구조:</strong> 지금 게임 셸을 그대로 씁니다. 헤더(점수 대신 아이디어 수) → 문제 블록 → 게임 색 플레이 영역 → 아래 크림 칸(아이템 대신 "내 아이디어" 목록이나 도구)입니다.</li>
+  <li><strong>아이템:</strong> 쓰지 않습니다. 창의 놀이에 콤보·아이템 보상을 붙이면 "빨리 많이" 쪽으로 기울기 때문입니다.</li>
+</ul>
+
+<h3 id="g01">01 · 식 만들기 (숫자 팡팡)</h3>
+<div class="game"><img src="creative/play-01.jpg" alt="식 만들기 시안: 목표 12, 숫자와 기호 풍선, 내 아이디어 목록">
+<div>
+<p><strong>놀이:</strong> 목표 숫자(예: 12)가 나오면, 떠오르는 숫자 풍선과 기호 풍선(+, −, ×)을 차례로 터뜨려 식을 만듭니다. 식의 값이 목표와 같으면 아이디어 하나가 됩니다.</p>
+<ul>
+  <li><strong>난이도:</strong> 쉬움(목표 5~10, +만), 보통(10~20, +와 −), 어려움(12~36, + − ×, 숫자 세 개까지).</li>
+  <li><strong>같은 아이디어 판정:</strong> 덧셈과 곱셈은 순서를 무시합니다(7+5 = 5+7). 뺄셈은 순서를 유지합니다.</li>
+  <li><strong>방법 수:</strong> 쓴 연산의 종류(+, −, ×)와 "숫자 세 개 식"을 하나씩 셉니다.</li>
+  <li><strong>재사용:</strong> 숫자 팡팡의 평면 풍선(<code>Balloon</code>)과 문제 블록을 씁니다. 풍선은 놓쳐도 벌점이 없고 다시 떠오릅니다.</li>
+  <li><strong>접근성:</strong> 키보드 숫자 조작이 켜져 있으면 지금처럼 번호로 풍선을 고르고, 만든 식은 화면 읽기 프로그램에 "7 더하기 5, 아이디어 인정"처럼 읽어 줍니다.</li>
+</ul></div></div>
+
+<h3 id="g02">02 · 나만의 짝꿍 (짝꿍 찾기)</h3>
+<div class="game"><img src="creative/play-02.jpg" alt="나만의 짝꿍 시안: 3×3 카드, 사과와 바나나 선택, 이유 고르기">
+<div>
+<p><strong>놀이:</strong> 앞면이 보이는 카드 9장 중 두 장을 고르고, 둘이 왜 짝인지 이유를 고릅니다. 같은 두 장이라도 이유가 다르면 다른 짝이 됩니다(🍎와 🍌: "같은 종류" / "같이 먹어요").</p>
+<ul>
+  <li><strong>판정:</strong> 그림마다 속성 태그를 달아 둡니다. 종류(동물·과일·탈것·채소…), 색, 사는 곳/쓰는 곳, 크기, 같이 쓰는 것이 있습니다. 고른 이유가 두 카드에 공통이면 인정합니다.</li>
+  <li><strong>이유 버튼:</strong> 4개를 보여 줍니다. 그 짝에 맞는 이유 1~3개와 맞지 않는 이유를 섞습니다. 글자를 입력하지 않으므로 6세도 할 수 있습니다.</li>
+  <li><strong>방법 수:</strong> 쓴 이유의 종류(종류·색·쓰임…)를 셉니다.</li>
+  <li><strong>재사용:</strong> 짝꿍 찾기의 평면 카드(<code>MemoryCard</code>)를 앞면 고정으로 씁니다.</li>
+</ul></div></div>
+
+<h3 id="g03">03 · 단어 만들기 (단어 퍼즐)</h3>
+<div class="game"><img src="creative/play-03.jpg" alt="단어 만들기 시안: 글자 타일 8개, 찾은 단어 목록">
+<div>
+<p><strong>놀이:</strong> 글자 타일 8개(예: 가 방 나 무 사 자 비 누)로 만들 수 있는 단어를 모두 찾습니다. 한 글자를 여러 단어에 다시 써도 됩니다(가방, 나무, 사자, 나비, 비누, 누나…).</p>
+<ul>
+  <li><strong>판정:</strong> 어린이 어휘 목록에 있는 2~4글자 낱말이면 인정합니다(<a href="#content">8장</a>).</li>
+  <li><strong>글자 묶음:</strong> 미리 골라 둔 묶음만 씁니다. 묶음마다 만들 수 있는 단어가 8개 이상이 되게 고릅니다.</li>
+  <li><strong>방법 수:</strong> 두 글자·세 글자·네 글자 단어 길이의 종류를 셉니다.</li>
+  <li><strong>재사용:</strong> 단어 퍼즐의 글자 타일과 답 칸을 씁니다.</li>
+</ul></div></div>
+
+<h3 id="g04">04 · 색칠 놀이 (색깔 터치)</h3>
+<div class="game"><img src="creative/play-04.jpg" alt="색칠 놀이 시안: 집과 나무 그림, 색 고르기">
+<div>
+<p><strong>놀이:</strong> 도형으로 된 그림(집과 나무, 로봇, 꽃밭, 물고기, 자동차, 우주 — 6가지)에서 칸을 누르면 고른 색이 칠해집니다. "완성"을 누르면 작품으로 저장합니다.</p>
+<ul>
+  <li><strong>판정 없음.</strong> 결과 화면에는 작품과 "쓴 색 5가지 · 9칸 중 9칸"을 보여 줍니다.</li>
+  <li><strong>색:</strong> 블록 팔레트 8색과 지우개를 씁니다. 색 이름을 화면 읽기 프로그램에 알려 줍니다("노랑 골랐어요").</li>
+  <li><strong>명세 예외:</strong> 칠하지 않은 칸은 흰 면 + 2px 남색 윤곽선으로 그립니다. 색칠 그림에는 선이 필요해서, 명세 §1 규칙 1에 이 놀이만의 예외로 적습니다.</li>
+  <li><strong>저장:</strong> 칸별 색 번호 배열로 저장합니다(그림 하나에 수십 바이트).</li>
+</ul></div></div>
+
+<h3 id="g05">05 · 10 만들기 두더지 (두더지 암산)</h3>
+<div class="game"><img src="creative/play-05.jpg" alt="10 만들기 두더지 시안: 숫자 팻말 두더지, 3 더하기 7은 10">
+<div>
+<p><strong>놀이:</strong> 숫자 팻말을 든 두더지가 올라옵니다. 두더지 2~3마리를 골라 합이 목표(예: 10)가 되면 조합 하나가 됩니다. 두더지가 숨기 전에 골라야 하지만, 놓쳐도 벌점은 없습니다.</p>
+<ul>
+  <li><strong>난이도:</strong> 쉬움(목표 10, 두 마리), 보통(10~15, 두세 마리), 어려움(15~20, 세 마리).</li>
+  <li><strong>같은 아이디어 판정:</strong> 고른 숫자 묶음을 정렬해 비교합니다(3+7 = 7+3).</li>
+  <li><strong>방법 수:</strong> 두 마리 조합과 세 마리 조합을 따로 셉니다.</li>
+  <li><strong>재사용:</strong> 두더지 암산의 두더지 구멍(<code>MoleHole</code>)과 3×3 판을 씁니다.</li>
+</ul></div></div>
+
+<h3 id="g06">06 · 나만의 리듬 (순서 맞추기)</h3>
+<div class="game"><img src="creative/play-06.jpg" alt="나만의 리듬 시안: 패드 4개, 8칸 리듬 줄, 들어보기와 친구에게 내기">
+<div>
+<p><strong>놀이:</strong> 소리 패드 4개를 눌러 최대 8칸짜리 리듬을 만들고, "들어보기"로 들어 봅니다. "저장"하면 내 작품이 되고, "친구에게 내기"를 누르면 리듬을 한 번 들려준 뒤 다른 사람(형제·부모)이 순서 맞추기처럼 따라 해 봅니다.</p>
+<ul>
+  <li><strong>판정 없음.</strong> 친구에게 내기 결과는 "성공 / 다시 해 볼까?"만 보여 줍니다.</li>
+  <li><strong>정교성:</strong> 리듬 길이와 서로 다른 패드 수를 셉니다.</li>
+  <li><strong>재사용:</strong> 순서 맞추기의 패드 판과 소리(<code>useSound</code>의 패드별 음)를 씁니다.</li>
+</ul></div></div>
+
+<h3 id="g07">07 · 도형 그림 만들기 (도형 맞추기)</h3>
+<div class="game"><img src="creative/play-07.jpg" alt="도형 그림 만들기 시안: 도형으로 만든 로봇, 도형 놓기 도구">
+<div>
+<p><strong>놀이:</strong> 원·삼각형·사각형·반원을 캔버스에 놓고 옮기고 돌리고 색을 바꿔 그림을 만듭니다. 위쪽에 "로봇 · 집 · 꽃 · 자유" 같은 주제를 제안하지만, 판정하지는 않습니다.</p>
+<ul>
+  <li><strong>조작:</strong> 도형 버튼을 누르면 캔버스 가운데에 놓입니다. 끌어서 옮기면 20px 격자에 맞춰집니다. 고른 도형은 돌리기(45°), 크게·작게(3단계), 앞으로, 지우기를 할 수 있습니다.</li>
+  <li><strong>접근성:</strong> 끌기가 어려운 아이와 키보드 사용자를 위해, 고른 도형을 화살표 버튼이나 화살표 키로 한 칸씩 옮길 수 있게 합니다.</li>
+  <li><strong>정교성:</strong> 도형 수와 색 수를 셉니다(최대 40개).</li>
+  <li><strong>저장:</strong> 도형 목록(종류·위치·크기·회전·색)을 JSON으로 저장합니다(작품 하나에 1KB 안팎). 리포트와 "나" 화면에서 같은 데이터로 SVG를 다시 그립니다.</li>
+</ul></div></div>
+
+<h2 id="result">5. 결과 화면</h2>
+<div class="game"><img src="creative/result.jpg" alt="창의 결과 시안: 6개 아이디어, 새 아이디어 3, 쓴 방법 3가지, 오늘 만든 식 목록">
+<div>
+<ul>
+  <li>지금 결과 화면 틀을 씁니다(게임 색 머리 영역, 2×2 기록 블록, 아래 버튼 2개). 내용만 창의용으로 바꿉니다.</li>
+  <li><strong>머리 영역:</strong> "창의력 결과 · 게임 이름", 큰 숫자는 점수 대신 <strong>아이디어 수</strong>입니다. S/A/B 같은 등급은 없습니다. 대신 융통성·독창성을 칭찬하는 한 줄을 넣습니다("덧셈, 뺄셈, 곱셈까지 다 써 봤어!", "지난번보다 새 아이디어가 3개 늘었어요").</li>
+  <li><strong>기록 블록:</strong> 아이디어 · 새 아이디어 · 쓴 방법 · 걸린 시간입니다. 만들기 3종은 쓴 색·도형 수, 리듬 길이로 바꿉니다.</li>
+  <li><strong>오늘 만든 것:</strong> 아이디어 목록("새" 표시 포함)이나 작품 그림을 보여 줍니다.</li>
+  <li><strong>버튼:</strong> "다시 만들기"(같은 창의 게임), "홈으로".</li>
+  <li><strong>배지·업적 창:</strong> 지금 결과 화면처럼 새로 얻은 것만 띄웁니다.</li>
+</ul></div></div>
+
+<h2 id="data">6. 기록과 데이터</h2>
+<h3>결과 전달</h3>
+<ul>
+  <li><code>GameResult</code>에 <code>kind?: 'creative'</code>, <code>gameId</code>, <code>creative?: { ideas, newIdeas, methods, detail, artworkId? }</code>를 더합니다. 창의 결과는 한글 이름으로 id를 거꾸로 찾지 않고 <code>gameId</code>를 직접 씁니다(CLAUDE.md의 "이름이 어긋나면 통계가 유실" 문제를 피하기 위해).</li>
+  <li><strong>결과 화면 저장 규칙(창의 결과일 때):</strong>
+    <ul>
+      <li><code>playerStore</code>: 플레이 횟수만 더하고, 점수 통계(총점·최고점)는 건드리지 않습니다.</li>
+      <li><code>leaderboardStore</code>: 저장하지 않습니다. 창의 놀이는 랭킹에 넣지 않습니다(<a href="#decisions">결정 3</a>).</li>
+      <li><code>reportStore</code>: <code>kind: 'creative'</code>로 기록합니다. 리포트의 점수 그래프에서는 빼고, 창의력 항목에만 씁니다.</li>
+      <li><code>achievementStore</code>: 연속 플레이일에 포함합니다. 창의 업적을 확인합니다.</li>
+      <li><code>creativeStore</code>(새로 만듦): 아이디어 기록과 작품을 저장합니다.</li>
+    </ul></li>
+</ul>
+<h3>새 스토어 <code>creativeStore</code></h3>
+<div class="table-wrap"><table>
+<thead><tr><th>항목</th><th>내용</th><th>상한</th></tr></thead>
+<tbody>
+<tr><td>persist 키</td><td><code>kiply-creative</code>, <code>version: 1</code>, 집계형이라 <code>byProfile: Record&lt;profileId, CreativeProfile&gt;</code> 구조</td><td></td></tr>
+<tr><td><code>enabled</code></td><td>창의력 모드 켜짐 여부(프로필별)</td><td></td></tr>
+<tr><td><code>ideas</code></td><td>게임별로 지금까지 인정된 아이디어 키(정규화된 문자열). "새 아이디어" 판단에 씁니다</td><td>게임당 300개(오래된 것부터 지움)</td></tr>
+<tr><td><code>artworks</code></td><td>색칠·도형 그림 작품(종류, 그림 데이터, 만든 날)</td><td>30개</td></tr>
+<tr><td><code>rhythms</code></td><td>저장한 리듬(패드 번호 배열)</td><td>20개</td></tr>
+<tr><td><code>_hasHydrated</code></td><td>홈 첫 화면이 토글 상태를 읽으므로 <code>userStore</code>처럼 hydration 플래그 패턴을 씁니다</td><td></td></tr>
+</tbody></table></div>
+<ul>
+  <li><strong>프로필 스코프:</strong> <code>lib/profileData.ts</code>의 첫 프로필 인계(손님 → 첫 프로필)와 <code>deleteProfileWithData()</code>에 <code>creativeStore</code>를 더합니다.</li>
+  <li><strong>용량:</strong> 상한을 다 채워도 프로필 하나에 50KB 안팎이라 localStorage에 부담이 없습니다.</li>
+</ul>
+<h3>리포트 · 나 화면 · 배지</h3>
+<ul>
+  <li><strong>리포트에 "창의력" 항목을 추가합니다:</strong>
+    <ul>
+      <li>이번 주 아이디어 수와 새 아이디어 수</li>
+      <li>게임별로 많이 쓴 방법(예: "식 만들기: 덧셈을 가장 많이")</li>
+      <li>작품 수와 최근 작품 미리보기</li>
+      <li>부모용 한 줄 해석(예: "이번 주엔 같은 답을 여러 방법으로 만드는 연습을 많이 했어요")</li>
+    </ul></li>
+  <li><strong>"나" 화면에 "내 작품"을 추가합니다.</strong> 색칠·도형 그림을 격자로 보여 주고, 저장한 리듬은 재생 버튼과 함께 보여 줍니다. 길게 누르거나 메뉴로 지울 수 있습니다.</li>
+  <li><strong>배지·업적 추가 후보:</strong> "아이디어 뱅크"(아이디어 50개), "새로운 생각"(새 아이디어 20개), "꼬마 화가"(작품 5개), "꼬마 작곡가"(리듬 5개). 기존 "마스터" 배지 조건(<code>ALL_GAME_IDS</code>)은 바꾸지 않습니다.</li>
+</ul>
+
+<h2 id="tech">7. 구조와 구현 방향</h2>
+<ul>
+  <li><strong>데이터 테이블:</strong> <code>types/creative.ts</code>에 창의 게임 카탈로그를 둡니다. 게임 id별 창의 이름·분류·설명·그림 종류와, 게임별 콘텐츠(목표 숫자 범위, 카드 태그, 글자 묶음, 색칠 그림, 주제)입니다. CLAUDE.md 규칙대로 새 항목은 컴포넌트가 아니라 이 상수 테이블에 추가합니다.</li>
+  <li><strong>라우트:</strong> <code>app/create/&lt;id&gt;/page.tsx</code> 7개를 둡니다. 기존 <code>app/games/*</code> 파일에 섞지 않습니다. 숫자 팡팡은 이미 1,000줄이 넘어 더 커지면 안 됩니다. 주소는 토글과 무관하게 열리므로, 링크로 바로 들어와도 창의 게임 준비 화면이 나옵니다.</li>
+  <li><strong>공용 부품</strong>(<code>components/creative/</code>):
+    <ul>
+      <li><code>CreativeReadyScreen</code>: <code>GameReadyScreen</code>의 창의판. 놀이 방법, 난이도, 시간 있음/없음, 시작 바.</li>
+      <li><code>IdeaHeader</code>: <code>GameHeader</code>에서 점수 자리에 아이디어 수, 하트 자리에 시간(있을 때)을 둡니다.</li>
+      <li><code>IdeaTray</code>: 아래 크림 칸의 "내 아이디어" 목록과 "새" 표시.</li>
+      <li><code>useCreativeSession</code>: 아이디어 인정·중복 판정·새 아이디어 계산·결과 전달.</li>
+      <li><code>ShapeCanvas</code>: 색칠 놀이와 도형 그림이 함께 쓰는 SVG 캔버스, 작품 다시 그리기 포함.</li>
+    </ul></li>
+  <li><strong>홈:</strong> <code>app/page.tsx</code>에 토글과 켜짐 상태 머리 영역을 넣습니다. <code>GameCard</code>에 <code>variant: 'play' | 'create'</code>를 두고, <code>GameArt</code>에 창의 그림 7종(<code>CreativeArt</code>)을 더합니다.</li>
+  <li><strong>OG 이미지:</strong> <code>/create/*</code>에도 게임별 공유 카드를 만듭니다(지금 <code>lib/gameMetadata.tsx</code> 방식 재사용).</li>
+  <li><strong>바꾸지 않는 것:</strong> 기존 7개 게임의 규칙·저장·라우트, 랭킹 계산, 서비스 워커의 캐시 방식.</li>
+</ul>
+
+<h2 id="content">8. 준비할 콘텐츠</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>게임</th><th>필요한 것</th><th>분량</th><th>검수</th></tr></thead>
+<tbody>
+<tr><td>식 만들기</td><td>난이도별 목표 숫자 범위, 풍선에 나올 숫자 분포(목표를 만들 수 있는 조합이 늘 3개 이상 보이게)</td><td>규칙 표 1장</td><td>자동 검사: 모든 목표에서 가능한 식 개수 확인</td></tr>
+<tr><td>나만의 짝꿍</td><td>그림 36개와 속성 태그(종류·색·장소·크기·같이 쓰는 것), 이유 문구</td><td>36 × 5 태그</td><td>짝마다 인정 이유가 1개 이상인지 자동 검사, 문구는 사람이 검수</td></tr>
+<tr><td>단어 만들기</td><td>어린이 어휘 목록(2~4글자 명사·동작어), 글자 묶음 20개</td><td>단어 약 400개</td><td>초등 저학년 교과서 어휘 기준으로 사람이 검수, 묶음별 만들 수 있는 단어 8개 이상 자동 검사</td></tr>
+<tr><td>색칠 놀이</td><td>도형으로 된 그림 6개(칸 8~20개)</td><td>SVG 6개</td><td>320px 폭에서 칸이 48px 이상인지 확인</td></tr>
+<tr><td>10 만들기 두더지</td><td>난이도별 목표와 두더지 숫자 분포</td><td>규칙 표 1장</td><td>자동 검사</td></tr>
+<tr><td>나만의 리듬</td><td>패드 소리 4개(지금 순서 맞추기 음 재사용)</td><td>—</td><td>—</td></tr>
+<tr><td>도형 그림 만들기</td><td>주제 제안 10개, 도형 4종</td><td>문구 10개</td><td>—</td></tr>
+</tbody></table></div>
+
+<h2 id="phases">9. 단계별 계획</h2>
+<p>리뉴얼 때처럼 단계마다 파일을 나눠 여러 작업자가 동시에 만들고, 단계 사이마다 빌드·린트·실제 플레이·스크린샷으로 확인합니다. 홈 토글은 7종이 모두 준비될 때까지 숨겨 두었다가 한 번에 공개하는 것을 권합니다(<a href="#decisions">결정 4</a>).</p>
+<div class="table-wrap"><table>
+<thead><tr><th>단계</th><th>내용</th><th>병렬</th><th>완료 기준</th></tr></thead>
+<tbody>
+<tr><td>1 기반</td><td><code>creativeStore</code>(hydration · 프로필 인계/삭제), <code>types/creative.ts</code>, 홈 토글과 켜짐 상태(머리 영역 · 띠 7개 · 전환 모션), <code>/create/*</code> 라우트 뼈대, 공용 부품(<code>CreativeReadyScreen</code> · <code>IdeaHeader</code> · <code>IdeaTray</code> · <code>useCreativeSession</code>), 창의 결과 화면과 저장 규칙</td><td>작업자 1~2</td><td>토글 켜고 끄기 · 새로고침 · 프로필 전환에서 상태 유지, 결과 저장 규칙 확인, hydration 오류 없음</td></tr>
+<tr><td>2 자동 판정 4종</td><td>식 만들기 · 10 만들기 두더지(숫자 쪽), 나만의 짝꿍 · 단어 만들기(콘텐츠 쪽 — 태그 표 · 어휘 목록 포함)</td><td>작업자 2</td><td>게임마다 결과 화면까지 플레이, 중복 · 새 아이디어 판정 테스트, 콘텐츠 자동 검사 통과</td></tr>
+<tr><td>3 만들기 3종 + 작품</td><td>색칠 놀이, 도형 그림 만들기(<code>ShapeCanvas</code>), 나만의 리듬, "나" 화면 내 작품, 리포트 창의력 항목, 배지 4종</td><td>작업자 3</td><td>작품 저장 · 다시 그리기 · 삭제, 끌기 없이도 조작 가능, 저장 상한 동작</td></tr>
+<tr><td>4 점검 · 공개</td><td>고대비 · 큰 글씨 · 모션 감소 전 화면, 320~430px, 독립 리뷰와 반영, OG 이미지, 문서(<code>docs/</code>) 갱신, 토글 공개</td><td>작업자 1 + 리뷰 1</td><td>리뉴얼 때와 같은 기준(빌드 · 린트 · 화면 모음 · 콘솔 오류 없음)</td></tr>
+</tbody></table></div>
+<p>규모: 창의 게임 7종은 지금 게임 7종과 비슷한 분량입니다. 다만 화면 틀(준비 화면 · 셸 · 결과)을 재사용하므로 리뉴얼 3단계(게임 7개 전환)보다 조금 큰 정도로 봅니다.</p>
+
+<h2 id="decisions">10. 결정이 필요한 것</h2>
+<p>각 항목에 권장안을 적었습니다. 권장안대로 진행해도 되는지 확인 부탁드립니다.</p>
+<ol>
+  <li><strong>토글 상태를 어디에 저장할까</strong>
+    <div class="rec">권장: <strong>프로필별</strong>. 형제마다 켜고 끄는 상태가 다를 수 있습니다. (대안: 기기 전체 하나)</div></li>
+  <li><strong>자동 판정 놀이의 시간 제한</strong>
+    <div class="rec">권장: <strong>기본 90초 라운드 + 준비 화면에서 "시간 없이" 선택</strong>. 시간이 있으면 끝이 분명하고, 없으면 천천히 생각할 수 있습니다. (대안: 늘 무제한)</div></li>
+  <li><strong>창의 놀이를 랭킹에 넣을까</strong>
+    <div class="rec">권장: <strong>넣지 않음</strong>. 형제끼리 아이디어 수로 순위를 매기면 "많이 빨리"로 기울어 창의 놀이의 취지와 어긋납니다. 리포트와 내 작품으로만 보여 줍니다.</div></li>
+  <li><strong>공개 방식</strong>
+    <div class="rec">권장: <strong>7종을 모두 만든 뒤 토글을 한 번에 공개</strong>. 토글을 켰는데 일부 띠가 "곧 열려요"이면 바뀐 느낌이 약합니다. (대안: 먼저 된 게임부터 공개하고 나머지 띠는 "곧 열려요")</div></li>
+  <li><strong>기존 통계에 얼마나 넣을까</strong>
+    <div class="rec">권장: <strong>플레이 횟수와 연속 플레이일에만 포함</strong>. 점수 통계·랭킹·점수 배지는 기존 게임 기준으로 유지합니다.</div></li>
+  <li><strong>결과 문구의 말투</strong>
+    <div class="rec">권장: <strong>등급 없이 칭찬 중심</strong>("새 아이디어 3개!", "다른 방법도 찾았네!"). 지난 나와 비교할 때만 숫자를 씁니다.</div></li>
+</ol>
+
+<h2 id="risks">11. 위험과 대응</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>위험</th><th>대응</th></tr></thead>
+<tbody>
+<tr><td>규모가 큼(새 놀이 7종)</td><td>화면 틀과 부품을 1단계에서 먼저 만들고, 2·3단계에서 작업자를 나눠 동시에 진행합니다. 콘텐츠(어휘·태그)는 코드와 따로 준비합니다.</td></tr>
+<tr><td>단어 목록 · 카드 태그의 품질</td><td>사람이 검수하는 목록과 자동 검사(묶음별 단어 수, 짝마다 인정 이유)를 둘 다 둡니다. 애매한 단어는 빼는 쪽으로 정합니다.</td></tr>
+<tr><td>아이가 실수로 토글을 켬</td><td>켜짐 상태는 머리 영역 바탕색이 남색으로 확 바뀌고 인사말도 달라져 바로 알아볼 수 있습니다. 끄기도 같은 자리에서 한 번이면 됩니다.</td></tr>
+<tr><td>도형 캔버스 조작이 어려움(작은 손, 끌기)</td><td>누르면 가운데에 놓이고, 격자에 맞춰지며, 화살표 버튼으로도 옮길 수 있게 합니다. 도형 최소 크기는 48px입니다.</td></tr>
+<tr><td>같은 아이디어 판정 오류(표기만 다른 식 등)</td><td>게임별 정규화 규칙을 표로 정하고, 경계 사례를 테스트 데이터로 확인합니다.</td></tr>
+<tr><td>저장 공간</td><td>아이디어·작품·리듬에 상한을 두고, 오래된 것부터 지웁니다(프로필당 약 50KB 이내).</td></tr>
+<tr><td>홈 첫 화면 깜빡임(켜짐 상태 복원)</td><td>hydration 플래그 패턴을 쓰고, 복원할 때는 전환 모션 없이 바로 그립니다.</td></tr>
+</tbody></table></div>
+</main>
+</div>
+</body>
+</html>
