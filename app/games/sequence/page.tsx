@@ -16,17 +16,16 @@ type PadShape = 'triangle' | 'circle' | 'square' | 'star';
 
 interface PadConfig {
   id: number;
-  name: string;
   shape: PadShape;
 }
 
 /** Each pad carries a shape as well as a colour so the pattern is still
  *  readable for a colour-blind child (red/green in particular). */
 const PADS: PadConfig[] = [
-  { id: 0, name: '빨강', shape: 'triangle' },
-  { id: 1, name: '파랑', shape: 'circle' },
-  { id: 2, name: '노랑', shape: 'square' },
-  { id: 3, name: '초록', shape: 'star' },
+  { id: 0, shape: 'triangle' },
+  { id: 1, shape: 'circle' },
+  { id: 2, shape: 'square' },
+  { id: 3, shape: 'star' },
 ];
 
 /** Flat ink shapes on a 24 grid — crisper than the ▲●■★ glyphs they replace,
@@ -45,6 +44,13 @@ const PAD_BLOCKS: Record<ColorMode, string[]> = {
   default: ['bg-block-red', 'bg-block-sky', 'bg-block-yellow', 'bg-block-green'],
   colorblind: ['bg-block-orange', 'bg-block-sky', 'bg-block-yellow', 'bg-block-teal'],
   highContrast: ['bg-block-red', 'bg-block-sky', 'bg-block-yellow', 'bg-block-green'],
+};
+
+/** Each pad's accessible name: the color it is painted in PAD_BLOCKS */
+const PAD_NAMES: Record<ColorMode, string[]> = {
+  default: ['빨강', '파랑', '노랑', '초록'],
+  colorblind: ['주황', '파랑', '노랑', '청록'],
+  highContrast: ['빨강', '파랑', '노랑', '초록'],
 };
 
 /** Short screens (390×664 with browser bars, 320×568): a tighter question
@@ -81,6 +87,7 @@ export default function SequenceGame() {
   sessionRef.current = session;
 
   const padBlocks = PAD_BLOCKS[a11y.colorMode];
+  const padNames = PAD_NAMES[a11y.colorMode];
 
   const schedule = useCallback((fn: () => void, ms: number) => {
     const timer = setTimeout(() => {
@@ -295,7 +302,7 @@ export default function SequenceGame() {
                   type="button"
                   onClick={() => handlePadClick(pad.id)}
                   disabled={phase !== 'input'}
-                  aria-label={pad.name}
+                  aria-label={padNames[pad.id]}
                   data-lit={isActive || undefined}
                   className={`relative flex aspect-square touch-target items-center justify-center text-ink transition-transform duration-75 active:translate-y-[2px] disabled:cursor-default ${padBlocks[pad.id]}`}
                 >
