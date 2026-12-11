@@ -82,8 +82,7 @@ kiply/
 │   └── user/             # 사용자 관련 컴포넌트
 ├── stores/               # Zustand 스토어
 ├── types/                # TypeScript 타입 정의
-├── public/               # 정적 파일
-│   └── images/           # 이미지 및 SVG
+├── public/               # 앱 아이콘, manifest.json, sw.js
 └── ...
 ```
 

@@ -328,3 +328,59 @@
 - **아이템 색**: `types/powerup.ts`의 `color`(옛 hex)는 쓰지 않고 `PowerUpTray` 안 표로 블록 색을 정했다(위 목록).
 - **진행 점**: 남은 칸은 `bg-ink/20`(토큰 + 불투명도) — 크림 위 흰 점은 보이지 않아서.
 - **미이전 페이지**: 6개 게임은 새 셸 부품을 이전 레이아웃 안에서 그대로 쓴다. 그 사이 어색한 점(카드 안 흰 난이도 블록이 흰 카드와 붙어 보임, 아이템 바가 화면 중간에 있음)은 Phase 3에서 사라진다.
+
+---
+
+## 13. 구현 노트 — Phase 4
+
+정리·접근성 단계. 게임 로직·스토어·저장 데이터·라우트·사운드·SW는 그대로다. 이 절이 §11·§12의 다음 내용을 대체한다: §11 `Button` 레거시 variant, §11 `GAME_MODES[].icon` 유지, §12.2 "`QuestionBlock` children에 `<span>` 금지", §12.4 큰 글씨 모드, §12.4 `types/powerup.ts`의 `color`.
+
+### 13.1 지운 것
+- **레거시 토큰·클래스**(§11 목록 전부): `--paper` `--paper-raised` `--ink-faint` `--line` `--primary/secondary/accent/success/error(…)` `--radius-{chip,btn,card,pill}` `--shadow-{sticker,lifted}` `--gradient-candy`와 그 `--color-*`, 클래스 `.sticker` `.game-sticker` `.press-tile(-selected)` `.chip-sticker` `.btn-press` `.bg-gradient-candy`. 고대비 외곽선 목록은 `.press`만 남음.
+- **`Button` 레거시 variant**(`secondary` `ghost` `candy` `success`) — 쓰는 곳이 없어 별칭 표째 삭제. variant는 `primary` `accent` `surface` `danger` `game`.
+- **데이터**: `GAMES[].iconImage` `GAMES[].icon`(이모지) `GAME_MODES[].icon`, `types/powerup.ts`의 `icon` `color` `glowColor`, `ACCESSIBLE_COLORS`(`types/accessibility.ts`), `RARITY_COLORS`(`types/achievement.ts`) — 전부 사용처 0건.
+- **자산**: `public/images/games/*.svg`(7개), `public/images/badges/*.svg`(6개). 앱 아이콘(`public/icon-*.png`)은 그대로.
+
+### 13.2 큰 글씨(`.large-text`) — 키우기만
+`h1`/`p`/`span`에 `!important`를 걸던 규칙을 없애고, 크기 토큰을 다시 선언한다. Tailwind v4의 `--text-*`는 plain `@theme`에 있어 유틸이 요소에서 `var()`로 읽으므로 body의 클래스 하나로 전부 바뀐다.
+
+| 유틸 | 기본 | 큰 글씨 | 증가 |
+|---|---|---|---|
+| `text-3xs`(신규) | 10 | 12 | 20% |
+| `text-2xs`(신규) | 11 | 13 | 18% |
+| `text-xs` | 12 | 14 | 17% |
+| `text-sm` | 14 | 16.5 | 18% |
+| `text-base` / 크기 없는 글자 | 16 | 19 | 19% |
+| `text-lg` | 18 | 21 | 17% |
+| `text-xl` 이상, px 값, `clamp()` | — | 그대로 | 0 |
+
+- 본문 크기에 쓰이던 임의 px를 표준 유틸로: `text-[10px]`→`text-3xs`, `[11px]`→`text-2xs`, `[13px]`→`text-sm`, `[15px]`→`text-base`, `[17px]`→`text-lg`.
+- 우회책 제거: 준비 화면 제목의 `text-[…]!`, 점수·이름을 `div`로 쓰던 것(GameCard, LeaderboardTable), 관련 주석.
+- 큰 글씨에서 좁아지는 곳: `ReadyOptionGroup` 캡션과 리더보드 필터 칩에 `break-keep`(단어 중간 줄바꿈 방지), 리더보드 4열 칩은 `compact`(좌우 4px) — 원래 `px-1`을 넘겼지만 기본 `px-4`와 충돌해 적용되지 않던 것.
+- math-pop 필드 위치는 큰 글씨에서도 같다(문제 블록 높이 108 고정): 390×844·375×667 모두 클래식 180, 스테이지 220.
+- memory-match 5×4 보드는 320×568 큰 글씨에서도 스크롤 없이 들어간다.
+
+### 13.3 OG 이미지
+- 홈: 코발트 면 + 크림 글자, 히어로와 같은 도형(노랑 원·하늘 사각·분홍 삼각), 아래 7개 게임 색 띠.
+- 게임: 게임 색 면 + 오른쪽 아래 `GameArt`(600, `palette="hex"`), "번호 · 분류", 두 줄 이름, 설명, "Kiply" 워드마크.
+- 폰트: `lib/ogImage.ts` — Black Han Sans는 기존처럼 Google Fonts `text=` 부분집합을 받아 오고, Pretendard(400·800)는 `node_modules/pretendard` OTF를 읽는다. Satori는 글리프가 있는 아무 폰트나 고르므로 본문 폰트를 명시하지 않으면 디스플레이 부분집합이 본문에 섞인다. 둘 다 실패해도 빌드는 된다(빈 배열).
+- `GameArt`: Satori가 SVG 안 fragment와 `<text>`를 못 그려서 그림은 `<g>`로, 글자(math-pop "7", word-hunt "가/나")는 `GLYPHS` 표로 뺐다. css 모드는 `<text>`, hex 모드는 SVG 위에 절대 배치한 div로 그린다. `gameArtText(id)`가 필요한 글자를 돌려준다(폰트 부분집합용).
+- `themeColor`·manifest `theme_color`/`background_color` = `#FFF4D6`(`--ground`).
+
+### 13.4 결과 화면
+390×844에서 기록 블록과 버튼 사이 빈 공간을 없앴다: 헤더가 `flex-1`로 남는 높이를 가져가고 점수는 헤더 아래쪽(`mt-auto`), 버튼은 기록 바로 아래. 로직은 그대로.
+
+### 13.5 리뷰 반영(Phase 4B 리뷰 2·5·6·7)
+- **포커스가 하단 바에 가려짐**: `html { scroll-padding-bottom: 탭바 높이 + safe-area + 8px }` — 탭바와 시작 바가 같은 높이라 하나로 된다.
+- **아이템 시간 막대가 다시 가득 참**: `usePowerUps`의 `active`에 `startedAt`·`seconds`(표시용)를 실었고, 막대는 남은 비율에서 시작한다. 막대는 `PowerUpTimeBar`(`@/components/ui`)로 `PowerUpTray`와 math-pop `PowerUpBar`가 함께 쓴다.
+- **프로필 대화상자 포커스**: `useModalFocus(panelRef, onClose, fallbackRef?)`(`@/hooks`) — 열 때 `[data-autofocus]` 또는 패널, Tab/Shift+Tab 순환, Escape, 닫을 때 원래 버튼으로(삭제로 버튼이 사라졌으면 `fallbackRef` = 프로필 목록). 결과 화면 `ResultModal`도 같은 훅으로.
+- **320px에서 "아이템" 라벨 겹침**: 보유 3 + 사용 중 1(칸 4개)일 때 400px 미만에서 라벨을 `sr-only`로.
+
+### 13.6 고대비 · 모션 감소 점검
+- **고대비**: 모든 화면·상태(모달, 대화상자, 스위처, 잠금, 각 게임 준비·플레이)를 계산으로 검사(글자 7:1, 외곽선이 배경과 같은 색인지, 잘림). 걸린 것은 이모지 글리프(대비 계산 대상 아님)와 의도된 가로 스크롤 칩뿐.
+- **모션 감소**(앱 설정·OS 각각): 무한 애니메이션 0. 화면을 30ms 간격으로 샘플링해 중간 프레임이 있는지 봤고, 남은 움직임은 math-pop 풍선(게임 메커니즘, §1 규칙 5 예외)뿐.
+  - Framer `MotionConfig reducedMotion`은 transform·크기·위치만 즉시로 바꾸고 opacity는 그대로 페이드한다. 장식적 등장은 `useReducedMotionConfig()`가 true면 `initial={false}`: QuestionBlock, ProfileSwitcher, 프로필 대화상자, ResultModal, 결과 화면 메시지·기록·배지·업적·등급, ShareCard 상태 줄, PowerUpTray·PowerUpBar 칸, math-pop 풍선, 두더지 정답 표시.
+  - 결과 점수 카운트업(1.5초)은 모션 감소면 최종 점수를 바로 보여 준다.
+  - 같은 이유로 너비 애니메이션인 아이템 시간 막대가 모션 감소에서 처음부터 0%로 보였다 → `PowerUpTimeBar`가 250ms마다 단계적으로 줄인다(정보라서).
+  - `useGameEffects().reducedMotion`이 앱 설정만 읽어 OS 설정에서는 confetti·흔들기·떠오르는 점수가 남았다 → `useReducedMotionConfig()`(앱 설정 또는 OS)로.
+- 남은 것(이번 단계에서 손대지 않은 게임 파일): 정답/오답 표시의 opacity 페이드 — color-touch·word-hunt·shape-match의 `feedback` 표시, math-pop의 얼리기 덮개와 `feedback` 표시. 같은 방식(`initial={reducedMotion ? false : …}`)으로 끄면 된다.

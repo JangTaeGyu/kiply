@@ -31,7 +31,8 @@ Next.js 15.5.9 (App Router) · React 18 · TypeScript · Tailwind CSS v4 · Fram
 
 ```
 app/games/<game>/page.tsx
-  └─ endGame(): useGameStore.setResult(GameResult) → router.push('/result')
+  └─ session.endGame() (hooks/useGameSession.ts; math-pop은 자체 endGame)
+       → useGameStore.setResult(GameResult) → router.push('/result')
        (gameStore는 persist 없는 순수 메모리 전달용 슬롯)
 
 app/result/page.tsx  ── useEffect + hasSaved 가드로 정확히 1회 실행
@@ -45,22 +46,28 @@ app/result/page.tsx  ── useEffect + hasSaved 가드로 정확히 1회 실행
 
 ### 새 게임을 추가할 때 건드려야 하는 곳
 
-1. `app/games/<id>/page.tsx` — 게임 구현
-2. `types/game.ts`의 `GAMES` 배열 — 홈 화면 카드가 여기서 생성됨
-3. `types/badge.ts`의 `ALL_GAME_IDS` — "마스터" 배지(모든 게임 플레이) 조건
-4. `app/result/page.tsx`의 `GAME_ID_MAP`, `GAME_PATH_MAP` — 한글 이름 ↔ id/경로
-5. 게임별 배지를 넣는다면 `types/badge.ts`의 `BADGES` + `stores/playerStore.ts`의 `checkBadges()` switch
+1. `app/games/<id>/page.tsx` — 게임 구현(아래 "게임 페이지 관례"의 셸로)
+2. `app/games/<id>/layout.tsx` · `opengraph-image.tsx` · `twitter-image.tsx` — `lib/gameMetadata.tsx`의 `gameMetadata` / `gameOgImage` / `gameOgAlt`를 부르는 세 줄짜리 파일. 기존 게임 폴더를 복사하면 된다
+3. `types/game.ts`의 `GAMES` 배열 — 홈 화면 띠가 여기서 생성됨. `color`(hex 리터럴, OG용)와 `category`
+4. 게임 색 — `app/globals.css`에 `--game-<id>`(블록 토큰 참조, `:root, .high-contrast` 블록)와 `@theme inline`의 `--color-game-<id>`, `components/ui/GameCard.tsx`의 `BAND_BG` 표
+5. 그림 — `components/art/GameArt.tsx`의 `ART` 항목(글자가 들어가면 `GLYPHS`에도)
+6. `types/gameMode.ts`의 `GAME_MODE_RULES` — 지원 모드와 라이프·시간·스테이지 수치. 아이템을 쓰면 `types/powerup.ts`의 `GAME_POWER_UPS`
+7. `types/badge.ts`의 `ALL_GAME_IDS` — "마스터" 배지(모든 게임 플레이) 조건
+8. `app/result/page.tsx`의 `GAME_ID_MAP`, `GAME_PATH_MAP` — 한글 이름 ↔ id/경로
+9. 게임별 배지를 넣는다면 `types/badge.ts`의 `BADGES` + `stores/playerStore.ts`의 `checkBadges()` switch
 
 ### 게임 페이지 관례
 
-각 게임 페이지는 자체 게임 루프를 통째로 갖는 `'use client'` 컴포넌트입니다. 공유되는 것은 상태가 아니라 패턴입니다:
+각 게임 페이지는 `'use client'` 컴포넌트이고, 점수 엔진과 화면 셸은 공유합니다. 게임이 직접 갖는 것은 보드·문제·게임 고유 연출뿐입니다.
 
-- `const [gameState, setGameState] = useState<'ready' | 'playing' | 'ended'>('ready')` — `ready`에서 난이도/모드 선택 화면을 렌더링하고, 그 외에는 게임 화면
-- `score` / `combo` / `maxCombo` / `correctCount` / `wrongCount` / `startTimeRef` — `GameResult`를 채우기 위한 최소 집합
-- `<GameHeader>`에 score, lives, timeLeft, stage를 넘김. `<DifficultySelector>` / `<ModeSelector>`는 ready 화면용
-- `endGame`은 `useCallback`으로 감싸고, 종료 조건(라이프 0, 타이머 0)은 `useEffect`에서 감지
+- **점수 엔진** `useGameSession({ gameId, gameName })`(`@/hooks`) — 모드·난이도, `state`(`'ready' | 'playing' | 'ended'`), 점수·콤보·라이프·타이머·스테이지·동적 난이도, `registerCorrect()` / `registerWrong()`, `endGame()`(결과 저장 파이프라인으로 넘김), `headerProps`. 모드별 수치는 `types/gameMode.ts`의 `GAME_MODE_RULES`에서 읽습니다.
+- **준비 화면** `state === 'ready'`이면 `<GameReadyScreen>`(`@/components/game`) 하나 — 게임 색 헤더, 기록 띠, 모드·난이도, 게임별 옵션(`ReadyOptionGroup` / `ReadySection`을 children으로), 하단 고정 시작 바.
+- **플레이 셸** 위에서 아래로 `<GameHeader {...session.headerProps} />` → `<QuestionBlock>`(문제/지시, 콤보 배지) → `<GamePlayArea gameId flash>`(게임 색 판, 정답/오답 색 전환) → `<PowerUpTray>`(아이템 칸).
+- **아이템** `usePowerUps({ gameId, combo, onActivate, onExpire })` — 콤보마다 보유 아이템 지급, 사용 중인 아이템과 남은 시간(`active.startedAt` / `seconds`, 표시용).
+- **효과** `useGameEffects()` — confetti(블록 색으로 맞춤), 흔들기, 떠오르는 점수. `reducedMotion`(앱 설정 또는 OS)이면 전부 생략하고, 게임도 이 값으로 자기 연출을 끈다.
+- 가장 작은 참고 구현은 `app/games/sequence/page.tsx`. 셸 부품의 props와 옮기기 체크리스트는 `tasks/004-color-block-redesign.md` §12.
 
-`math-pop`(숫자 팡팡)만 예외적으로 고도화되어 있습니다 — 1300줄에 4가지 게임 모드(`classic`/`timeAttack`/`endless`/`stage`), 파워업 풍선, 동적 난이도 조절, 키보드 조작, 접근성 설정 연동이 들어 있습니다. 나머지 6개 게임은 270~410줄의 기본 구현이며 게임 모드와 파워업이 없습니다. 다른 게임을 고도화할 때는 `math-pop`을 참고 구현으로 삼되, 그 파일의 크기와 로컬 상태 밀도를 그대로 복제하지는 마세요.
+`math-pop`(숫자 팡팡, 약 1070줄)만 예외입니다. 준비 화면과 플레이 셸(`GameReadyScreen`, `GameHeader`, `QuestionBlock`, `GamePlayArea`)은 똑같이 쓰지만 **`useGameSession`은 쓰지 않고** 점수·라이프·타이머·스테이지·동적 난이도를 자체 상태로 갖습니다. 아이템도 보유형 `PowerUpTray` 대신 풍선 속 아이템을 바로 터뜨리는 자체 `PowerUpBar`(`app/games/math-pop/PowerUpBar.tsx`)를 씁니다. 풍선 속도 설정 연동은 이 게임에만 있습니다(키보드 조작·풍선 크기·색각 모드는 몇몇 게임도 `accessibilityStore`에서 읽음). 다른 게임을 고도화할 때 기능은 참고하되 그 파일의 크기와 로컬 상태 밀도를 복제하지 말고 `useGameSession` 위에 얹으세요.
 
 ### Stores (`stores/`)
 
@@ -92,20 +99,48 @@ app/result/page.tsx  ── useEffect + hasSaved 가드로 정확히 1회 실행
 
 ## Styling
 
-`app/globals.css`의 CSS 변수가 단일 색상 소스입니다(Fresh Mint 팔레트, `--primary: #2DD4BF`). 하드코딩 hex 대신 Tailwind 유틸(`bg-primary`, `text-text-secondary`, `bg-gradient-candy`, `shadow-candy`)을 쓰세요. 게임 내 파티클/풍선처럼 JS가 계산해야 하는 색만 예외입니다.
+컬러 블록 그림책 디자인입니다. 명세는 `tasks/004-color-block-redesign.md`(§1 규칙, §2 토큰, §11–§13 구현 노트).
 
-접근성 모드는 클래스 토글로 동작합니다 — `.high-contrast`(변수 재정의), `.large-text`(폰트 스케일), `.reduced-motion`. `app/components/AccessibilityProvider.tsx`가 `accessibilityStore`를 읽어 hydration 후 `document.body`에 클래스를 붙입니다.
+**다섯 규칙** (§1)
+1. 면으로 나눈다 — 테두리·그림자·그라디언트 없음. 예외는 포커스 링, 고대비 외곽선, 빈 슬롯 점선뿐.
+2. 모서리는 직각, 둥근 건 원뿐 — `rounded-none`(기본) 아니면 `rounded-round`(완전한 원).
+3. 글자가 그림이다 — 제목·점수·게임 이름은 Black Han Sans로 크게. 장식 이모지 금지.
+4. 색 블록 위 글자는 항상 `text-ink`. 크림 글자(`text-on-dark`)는 `bg-ink`·`bg-block-cobalt` 위에서만.
+5. 움직임은 반응으로만 — 무한 반복 장식 애니메이션 금지. 게임 메커니즘(풍선, 두더지)만 예외.
 
-아동 대상이므로 터치 타깃은 `touch-target`(48px) / `touch-target-lg`(64px) 클래스를 사용합니다.
+**토큰** — `app/globals.css`의 CSS 변수가 단일 소스이고 Tailwind 유틸로 씁니다.
+- 역할: `ground`(크림 바탕 #FFF4D6) `surface`(흰 블록) `ink`(글자·크롬 바) `ink-soft`(보조 글자, 크림/흰 위에서만) `on-dark`(남색·코발트 위 글자) → `bg-ground` `text-ink` 등
+- 블록 팔레트: `block-{cobalt,yellow,pink,orange,sky,lavender,green,teal,blue,red}` → `bg-block-yellow`
+- 게임 색: `game-<id>` → `bg-game-math-pop`, 인라인은 `var(--game-<id>)`
+- 반경 `rounded-round`, 폰트 `font-display`(Black Han Sans) / 기본 `font-sans`(Pretendard)
+- 작은 라벨 크기 `text-3xs`(10px) `text-2xs`(11px)를 추가로 둡니다
+- **금지**: 컴포넌트 안 hex, Tailwind 기본 팔레트 유틸(`bg-yellow-400` 등), 새 그림자·그라디언트·반경 값. hex가 허용되는 곳은 JS가 색을 계산해야 하는 곳뿐입니다 — `GAMES[].color`, 풍선·confetti·파티클 색(`useGameEffects`, 게임별 burst 색), `GameArt`의 `palette="hex"`, OG 이미지(`lib/ogImage.ts`), color-touch의 색각/고대비 스와치 표. 값은 명세 §2의 블록 색만.
+
+**폰트** — 디스플레이는 Black Han Sans(`next/font/google`, 변수 `--font-black-han-sans`, 단일 웨이트라 400 강제). 본문은 셀프호스팅 Pretendard Variable. 이 둘 말고 다른 폰트는 넣지 않습니다. OG 이미지는 `lib/ogImage.ts`가 같은 두 폰트를 따로 불러옵니다.
+
+**유틸리티**
+- `press` — 탭 가능한 블록 전부. 누르면 2px 내려가고, `:disabled`/`aria-disabled`는 opacity .45
+- `on-dark` — 남색·코발트 면 컨테이너에. 안쪽 포커스 링이 크림으로 바뀜
+- `touch-target`(48px) / `touch-target-lg`(64px) — 아동 대상이라 터치 타깃은 최소 48
+- `app-column` — 640px 이상에서 560px 가운데 열
+- 포커스는 전역 `:focus-visible`(3px 링 + 2px 틈)이 처리하므로 따로 스타일링하지 않습니다
+
+**접근성 모드** — `app/components/AccessibilityProvider.tsx`가 hydration 후 `document.body`에 클래스를 붙입니다.
+- `.high-contrast` — `--ink`를 검정으로 바꾸는 등 변수 재정의 + 인터랙티브 블록에 2px 검정 외곽선. 모든 글자 7:1 이상.
+- `.large-text` — 키우기만 합니다. 18px 이하 본문·라벨 크기(`text-3xs`…`text-lg`, 크기 미지정 글자)만 약 17–20% 커지고, 20px 이상 디스플레이 크기(`text-xl` 이상, px 값, `clamp()`)는 그대로라 제목·점수·보드 배치가 유지됩니다. 크기 유틸을 쓰면 자동으로 따라오므로 `!important`나 태그 선택으로 피해 갈 필요가 없습니다. 본문 크기를 임의 px(`text-[15px]`)로 쓰면 큰 글씨에서 커지지 않으니 표준 크기 유틸을 쓰세요.
+- `.reduced-motion` / OS `prefers-reduced-motion` — CSS 애니메이션·트랜지션은 전역으로 즉시 끝납니다. Framer Motion은 `MotionConfig`가 움직임(transform·크기·위치)을 즉시로 바꾸지만 opacity 페이드는 남기므로, 장식적 등장은 `useReducedMotionConfig()`가 true일 때 `initial={false}`로 둡니다. 남은 시간 막대처럼 정보인 것은 단계적으로 줄어들게(`PowerUpTimeBar`).
+- 모달은 `useModalFocus(panelRef, onClose, fallbackRef?)`(`@/hooks`) — Tab 가두기, Escape, 닫을 때 포커스 복귀.
 
 ## Conventions
 
-- import는 `@/*` 절대 경로, 배럴 파일(`components/ui/index.ts`, `hooks/index.ts` 등) 경유
-- 게임 카탈로그·난이도·모드·배지·업적은 전부 `types/`의 `const` 객체/배열로 선언됩니다. 새 항목은 컴포넌트가 아니라 이 상수 테이블에 추가하세요
-- 아이콘은 이미지가 아니라 이모지 문자열
+- import는 `@/*` 절대 경로, 배럴 파일(`components/ui/index.ts`, `components/game/index.ts`, `hooks/index.ts` 등) 경유
+- 게임 카탈로그·난이도·모드·모드 규칙·아이템·배지·업적은 전부 `types/`의 `const` 객체/배열로 선언됩니다. 새 항목은 컴포넌트가 아니라 이 상수 테이블에 추가하세요
+- **아이콘 정책**: UI 크롬(내비, 버튼, 모드, 아이템)은 `@/components/icons`의 SVG 선 아이콘(`currentColor`, 의미가 있으면 `label`). 게임 그림은 `@/components/art`의 `GameArt`. 이모지는 아이가 고르거나 모으는 콘텐츠(프로필 아바타, 배지·업적 아이콘, 게임 속 카드 그림)에만. 이미지 파일 아이콘은 쓰지 않습니다(`public/`에는 앱 아이콘만)
 - 커밋 메시지: `feat:` / `fix:` / `chore:` / `style:` 프리픽스, 제목과 본문 모두 영어 (UI 텍스트만 한국어)
 
 ## Docs
 
+- `docs/` — 프로젝트 문서(기획·설계·리포트)는 정적 HTML로 여기에 둡니다. 시작점은 `docs/index.html`
+- `tasks/004-color-block-redesign.md` — 현재 디자인(컬러 블록) 명세와 Phase별 구현 노트(§11–§13). `tasks/004-color-block/*.dc.html`은 원천 시안(값의 출처로만)
 - `plans/kiply-game-plan.md` — 브랜드/게임 기획, 로드맵 (gitignore 처리되어 있음)
 - `tasks/001-math-pop-enhancement.md` — math-pop Phase 1~7 고도화 체크리스트 (전부 완료 상태)
