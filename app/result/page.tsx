@@ -457,8 +457,14 @@ export default function ResultPage() {
         </div>
       )}
 
-      {/* Game-color header band: name, count-up score, grade + message, art */}
-      <header className="relative overflow-hidden px-5 pt-6 pb-7 text-ink" style={{ backgroundColor: bandColor }}>
+      {/* Game-color header band: name, count-up score, grade + message, art.
+          It takes the screen's spare height (flex-1), so on a tall phone the
+          band grows and the score sits on its bottom edge, right above the
+          records and the buttons, instead of a gap opening between them. */}
+      <header
+        className="relative flex flex-1 flex-col overflow-hidden px-5 pt-6 pb-7 text-ink"
+        style={{ backgroundColor: bandColor }}
+      >
         {gameId && <GameArt gameId={gameId} size={140} className="absolute top-0 right-0" />}
 
         <span className="relative text-xs font-extrabold">{playInfo}</span>
@@ -467,7 +473,7 @@ export default function ResultPage() {
         </h1>
 
         {/* The count-up is visual only; screen readers get the final score once */}
-        <div aria-hidden="true" className="relative mt-3 flex items-baseline gap-1 font-display tabular-nums">
+        <div aria-hidden="true" className="relative mt-auto flex items-baseline gap-1 pt-3 font-display tabular-nums">
           <div className="text-[64px] leading-none">{displayScore}</div>
           <div className="text-2xl leading-none">점</div>
         </div>
@@ -509,8 +515,8 @@ export default function ResultPage() {
         <StatBlock label="걸린 시간" parts={durationParts(currentResult.timeSpent)} className="bg-block-sky" />
       </motion.dl>
 
-      {/* Actions, pinned to the bottom of the screen */}
-      <div className="mt-auto flex flex-col gap-2 px-5 pt-6 pb-[calc(20px+env(safe-area-inset-bottom))]">
+      {/* Actions right under the records, at the bottom of the screen */}
+      <div className="flex flex-col gap-2 px-5 pt-5 pb-[calc(20px+env(safe-area-inset-bottom))]">
         <Button onClick={handlePlayAgain} fullWidth size="lg" variant="primary" icon={<PlayIcon size={24} />}>
           다시 하기
         </Button>
