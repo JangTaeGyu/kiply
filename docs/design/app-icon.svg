@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#2B44E8"/>
+  <!-- sun, as in the home hero; cropped by the platform mask like a corner decoration -->
+  <circle cx="436" cy="84" r="52" fill="#FFC83D"/>
+  <!-- ears -->
+  <path d="M112 214 L150 92 L232 182 Z" fill="#FF8A3D"/>
+  <path d="M400 214 L362 92 L280 182 Z" fill="#FF8A3D"/>
+  <path d="M140 194 L156 132 L200 182 Z" fill="#10213A"/>
+  <path d="M372 194 L356 132 L312 182 Z" fill="#10213A"/>
+  <!-- head -->
+  <path d="M104 196 L408 196 L256 420 Z" fill="#FF8A3D"/>
+  <!-- cheeks -->
+  <path d="M104 196 L224 300 L256 420 Z" fill="#FFF4D6"/>
+  <path d="M408 196 L288 300 L256 420 Z" fill="#FFF4D6"/>
+  <!-- eyes and nose -->
+  <circle cx="200" cy="262" r="19" fill="#10213A"/>
+  <circle cx="312" cy="262" r="19" fill="#10213A"/>
+  <circle cx="256" cy="392" r="22" fill="#10213A"/>
+</svg>
