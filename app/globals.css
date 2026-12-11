@@ -64,35 +64,6 @@
   --game-mole-math: var(--block-orange);
   --game-sequence: var(--block-yellow);
   --game-shape-match: var(--block-blue);
-
-  /* legacy: removed in Phase 4 — sticker-book token names, aliased onto
-     the block palette so unmigrated screens keep rendering. */
-  --paper: var(--ground);
-  --paper-raised: var(--surface);
-  --ink-faint: var(--ink-soft);
-  --line: color-mix(in srgb, var(--ink) 15%, transparent);
-  --primary: var(--block-teal);
-  --primary-light: var(--block-teal);
-  --primary-deep: var(--ink);
-  --secondary: var(--block-sky);
-  --secondary-light: var(--block-sky);
-  --secondary-deep: var(--ink);
-  --accent: var(--block-yellow);
-  --accent-light: var(--block-yellow);
-  --accent-deep: var(--ink);
-  --success: var(--block-green);
-  --success-light: var(--block-green);
-  --success-deep: var(--ink);
-  --error: var(--block-red);
-  --error-light: var(--block-red);
-  --error-deep: var(--ink);
-  --radius-chip: var(--radius-none);
-  --radius-btn: var(--radius-none);
-  --radius-card: var(--radius-none);
-  --radius-pill: var(--radius-round);
-  --shadow-sticker: none;
-  --shadow-lifted: none;
-  --gradient-candy: var(--block-cobalt);
 }
 
 /* Large text mode */
@@ -157,26 +128,6 @@
   --font-sans: var(--font-body-stack);
   --font-display: var(--font-display-stack);
 
-  /* legacy: removed in Phase 4 */
-  --color-paper: var(--paper);
-  --color-paper-raised: var(--paper-raised);
-  --color-ink-faint: var(--ink-faint);
-  --color-line: var(--line);
-  --color-primary: var(--primary);
-  --color-primary-light: var(--primary-light);
-  --color-primary-deep: var(--primary-deep);
-  --color-secondary: var(--secondary);
-  --color-secondary-light: var(--secondary-light);
-  --color-secondary-deep: var(--secondary-deep);
-  --color-accent: var(--accent);
-  --color-accent-light: var(--accent-light);
-  --color-accent-deep: var(--accent-deep);
-  --color-success: var(--success);
-  --color-success-light: var(--success-light);
-  --color-success-deep: var(--success-deep);
-  --color-error: var(--error);
-  --color-error-light: var(--error-light);
-  --color-error-deep: var(--error-deep);
 }
 
 /* ===== Base Styles ===== */
@@ -259,11 +210,7 @@ h3,
   [role="radio"],
   [role="switch"],
   [role="tab"],
-  .press,
-  .btn-press,
-  .press-tile,
-  .game-sticker,
-  .chip-sticker
+  .press
 ) {
   outline: 2px solid var(--ink);
   outline-offset: -2px;
@@ -305,71 +252,3 @@ h3,
   white-space: nowrap;
   border: 0;
 }
-
-/* ===== legacy: removed in Phase 4 =====
-   Sticker-book classes kept as flat aliases so unmigrated screens still
-   build and read as part of the new look: no borders, no shadows, square
-   corners. Each screen drops them as it is migrated (Phases 2–3). */
-
-/* legacy: removed in Phase 4 */
-.sticker {
-  background: var(--surface);
-}
-
-/* legacy: removed in Phase 4 — a light tint of --g keeps the ink-soft text
-   inside the old GameCard readable (ink-soft on a full block is < 4.5:1) */
-.game-sticker {
-  --g: var(--primary);
-  background: color-mix(in srgb, var(--g) 18%, var(--surface));
-  transition: transform 80ms ease-out;
-}
-
-.game-sticker:active {
-  transform: translateY(2px);
-}
-
-/* legacy: removed in Phase 4 — selected = the tile's own block color
-   (children still hard-code ink text, so an ink fill would hide them) */
-.press-tile {
-  --g: var(--primary);
-  background: var(--surface);
-  cursor: pointer;
-  transition: transform 80ms ease-out, background-color 0.15s ease;
-}
-
-.press-tile:active {
-  transform: translateY(2px);
-}
-
-.press-tile-selected {
-  background: var(--g);
-}
-
-/* legacy: removed in Phase 4 */
-.chip-sticker {
-  background: var(--surface);
-}
-
-/* legacy: removed in Phase 4 */
-.btn-press {
-  --press-edge: var(--line);
-  position: relative;
-  border: 0;
-  font-family: var(--font-display-stack);
-  font-weight: 400;
-  cursor: pointer;
-  transition: transform 80ms ease-out;
-}
-
-.btn-press:active {
-  transform: translateY(2px);
-}
-
-.btn-press:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-  transform: none;
-}
-
-/* legacy: removed in Phase 4 — now the flat cobalt hero block */
-.bg-gradient-candy { background: var(--gradient-candy); }
