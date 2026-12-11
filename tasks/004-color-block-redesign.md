@@ -242,3 +242,89 @@
 | ink / green · teal · blue · red | 8.38 · 6.29 · 7.47 · 5.82 | 10.90 · 8.18 · 9.71 · 7.57 |
 
 기본 모드에서 7 미만인 쌍(ink/teal·orange·red)은 명세 §2.2가 허용한 값이고, 고대비에서는 모두 7 이상. ink-soft를 색 블록 위에 쓰면 2.98~4.95로 떨어지므로 금지(§2.1) — 레거시 `.game-sticker`는 그래서 옅은 색(18%)을 유지한다.
+
+---
+
+## 12. 구현 노트 — Phase 2C (게임 셸)
+
+파일럿: `app/games/sequence/page.tsx`(순서 맞추기)가 아래 컴포넌트만으로 준비·플레이 화면을 그린다. Phase 3에서 옮길 때 그대로 따라 하면 된다.
+
+### 12.1 준비 화면 — `@/components/game`
+
+**`GameReadyScreen`** (시안 C-Detail, §7.2)
+| prop | 타입 | 설명 |
+|---|---|---|
+| `gameId` | `string` | `GAMES[].id`. 번호("06"), 분류, 이름(첫 공백에서 두 줄), 헤더 색 `var(--game-<id>)`, GameArt(180) |
+| `description?` | `string` | 제목 아래 한 줄. 기본 `GAMES[].description`. 게임이 쓰던 준비 화면 문구를 넘기면 된다 |
+| `modes` | `GameMode[]` | 보여줄 모드(순서 그대로). `session.supportedModes`. math-pop은 `getSupportedModes('math-pop')` |
+| `mode` / `onModeChange` | | 선택 모드 / `session.setMode` |
+| `modeCaptions?` | `Partial<Record<GameMode,string>>` | 모드 블록 아래 12px 캡션 덮어쓰기. 기본은 게임 규칙에서 계산(`modeCaption`): 스테이지 "N문제씩"(없으면 "한 판씩 클리어") → 시간 "N초 도전" → 라이프 "라이프 N개" → 무한 "끝없이 도전" → "끝까지 도전해요" |
+| `difficulty?` / `onDifficultyChange?` | | **둘 다** 넘길 때만 난이도 줄이 나온다. 스테이지 모드에서 숨기려면 `difficulty={session.isStageMode ? undefined : session.difficulty}` |
+| `children?` | `ReactNode` | 게임별 옵션. 난이도 다음에 놓인다. `ReadyOptionGroup` / `ReadySection`으로 만든다 |
+| `modeDescription?` | `ReactNode` | 선택 모드 설명 한 줄(모드 원형 아이콘 + "라벨 · 설명"). 기본 `describeMode(gameId, mode)` |
+| `modeNote?` | `ReactNode` | 그 아래 12px 보조 줄(ink-soft). 게임이 모드 설명 상자에 덧붙이던 문장을 여기로 |
+| `onStart` | `() => void` | 하단 고정 시작 바 |
+| `startLabel?` / `startDisabled?` | | 기본 "시작하기" / false |
+| `backHref?` | `string` | 기본 `/`(원형 뒤로가기, aria-label "홈으로") |
+
+- 기록 띠: `useBestRecord(gameId)` → `{ score, combo } | null`. 리더보드에서 `gameId` 일치 + `profileId === useActiveProfileId()`인 엔트리의 최고 점수·최고 `maxCombo`(서로 다른 판일 수 있음). 마운트 전·`userStore._hasHydrated` 전·기록 없음은 null → "—" + "아직 기록이 없어요". `profileId`가 없는 옛 엔트리는 누구 것인지 알 수 없어 세지 않는다.
+- 시작 바: `app-column fixed bottom-0`, 높이 76 + safe-area, 본문은 그만큼 `padding-bottom`.
+
+**`ReadySection`** — `title`, `children`, `headingId?`. h2(22) 제목 + 내용. 놀이 방법 같은 자유 내용용.
+
+**`ReadyOptionGroup<T>`** — `title`, `options: { value, label, caption?, icon? }[]`, `value`, `onChange`, `columns?`(기본 옵션 개수). 난이도와 같은 블록(흰 면 / 선택 시 남색 + 크림 글자), `role="radiogroup"` + 제목으로 이름. color-touch "진행 방식", memory-match "카드 수"·"테마"용.
+
+**`ModeSelector`**(`@/components/ui`, 준비 화면이 내부에서 사용) — 기존 `selected` `onSelect` `modes?` + 추가 `gameId?`(캡션을 게임 규칙에서), `captions?`, `labelledBy?`. 2열 블록 높이 88: ModeIcon 22, 라벨 Black Han Sans 20, 캡션 12/800. 선택 = 남색 + 크림 + 노랑 원 체크(오른쪽 위). `gameId` 없이 쓰면 `GAME_MODES[].description`을 캡션으로.
+
+**`DifficultySelector`** — `selected` `onSelect` + 추가 `labelledBy?`. `color`는 무시(남겨 둔 호환용, @deprecated). 3칸 높이 64, 라벨 18, 점 green/yellow/orange 1·2·3개. 설명 문구는 시안에 없어 `sr-only`로만 남겼다.
+
+### 12.2 플레이 셸
+
+화면 구조(위→아래): `GameHeader` → `QuestionBlock` → `GamePlayArea`(flex-1) → `PowerUpTray`. 루트는 `<div className="flex flex-1 flex-col">`.
+
+**`GameHeader`**(`@/components/ui`) — props 그대로: `title`(시각적으로 숨긴 h1), `score`, `lives?`, `maxLives?`(기본 3), `timeLeft?`, `showBack?`(기본 true), `stage?`, `stageProgress?: { current, total }`. `session.headerProps`를 펼쳐 넣으면 된다.
+- 남색 바 72: 왼쪽 크림 원형 버튼 48(오늘과 같이 `/`로 나가기, BackIcon, "홈으로 돌아가기"), 가운데 점수(노랑 32 + "점"), 오른쪽 하트(분홍 채움/크림 외곽선, `max(maxLives, lives)`칸, 4칸 이상이면 18px) 또는 타이머 칩(ClockIcon + 숫자; 기본 크림 블록, 10초 이하 노랑, 5초 이하 빨강, `role="timer"`).
+- 점수 증감 표시: 직전 점수와의 실제 차이(+15, +60, −5)를 "점" 오른쪽에 띄운다(기존 "+10" 고정 버그 수정).
+- `stage`/`stageProgress`가 있으면 바 아래 노랑 띠(높이 40): "스테이지 N" + 진행 칸(남색/크림 사각형) + "n/N".
+
+**`QuestionBlock`**(`@/components/game`) — `children`(문제/지시, Black Han Sans), `label?`(위 12px 줄), `footer?`(아래 줄: 진행 점 등), `combo?` + `comboThreshold?`(기본 3) + `comboTone?: 'yellow' | 'ink'`, `size?: 'lg'(48–64 clamp) | 'md'(48)`, `contentKey?`(바뀌면 등장 애니메이션 재생), `className?`. 크림 면, 최소 높이 128, 글자는 안정된 `aria-live="polite"` 영역 안. 콤보 배지는 블록 오른쪽 아래에 반쯤 걸친다(z-10).
+- 문장형 지시(순서 맞추기 "따라 해보세요!")는 `size="md"`.
+- `children`에는 `<span>`을 쓰지 말 것 — `.large-text span`이 1.1rem을 강제한다(§12.4).
+
+**`ComboBadge`**(`@/components/ui`) — 기존 `combo` `threshold?` + 추가 `tone?`(`'yellow'` 기본, `'ink'` = 남색 면 + 노랑 글자), `className?`. 노랑 직사각형 높이 40 "콤보 ×N", 콤보마다 한 번 튐. 게임 색이 노랑(sequence)이면 `tone="ink"`.
+
+**`GamePlayArea`**(`@/components/game`) — `gameId`, `flash?: 'correct' | 'wrong' | null`, 그 밖의 div 속성. 배경 `var(--game-<id>)`, `flash`가 있는 동안 `--block-green` / `--block-red`로 바뀐다(150ms 색 전환, 움직임 없음). `relative flex flex-1 flex-col overflow-hidden`. 흔들기(`effects.shakeControls`)는 안쪽 `motion.div`에.
+
+**`PowerUpTray`**(`@/components/ui`) — 기존 `held` `active` `onActivate` + 추가 `slots?`(기본 3 = usePowerUps 최대 보유 수). 크림 바(최소 100 + safe-area): 왼쪽 "아이템"(+ 비었을 때 "3콤보마다 아이템을 받아요"), 오른쪽 64×64 칸. 보유 아이템 = 아이템별 블록 색(얼리기 sky · 폭탄 orange · 하트 pink · 2배 yellow · 미리보기 lavender · 힌트 green · 건너뛰기 blue) + PowerUpIcon + 10px 라벨. 사용 중 = 남색 블록 + 크림 아이콘 + 아래 노랑 남은 시간 막대(`duration`, 즉시형은 1초). 빈 칸 = 남색 점선. 칸 수는 `slots`로 고정(사용 중 + 보유 + 빈 칸).
+
+**`FloatingScores`** — 기존 `scores` + 추가 `tone?: 'ink' | 'cream'`(어두운 면 위). Black Han Sans 34, "+N".
+
+**`useGameEffects`** — API 그대로. confetti 색 = §2.2 블록 색: `burst(x, y, color)`는 넘긴 색을 가장 가까운 블록 색으로 맞춘 뒤(옛 hex를 넘겨도 팔레트 밖 색이 안 나옴) 노랑(노랑이면 분홍)을 섞는다. `starBurst` 노랑·주황·분홍, `celebrate` 블록 10색. 앱 "모션 줄이기"는 그대로 생략, OS 모션 감소도 `disableForReducedMotion`으로 생략.
+
+### 12.3 게임 페이지 옮기기 체크리스트 (Phase 3)
+
+1. **준비 화면**: `if (session.state === 'ready')` 블록 전체를 `<GameReadyScreen>` 하나로. `Image`·`Button`·`ModeSelector`·`DifficultySelector`·`GAME_MODES` 아이콘 사용을 지운다.
+   - 설명 문구 → `description`, 모드 설명 상자의 추가 문장 → `modeNote`(난이도별 문장도 여기).
+   - 난이도가 스테이지 모드에서 숨던 게임은 `difficulty={session.isStageMode ? undefined : session.difficulty}`.
+   - 게임 옵션(진행 방식·카드 수·테마) → `children`에 `ReadyOptionGroup`. 이모지 아이콘은 UI 크롬이면 SVG 아이콘으로(§5), 콘텐츠면 유지.
+   - math-pop: `useGameSession`이 없으므로 자기 상태(`gameMode`, `difficulty`, `startGame`)를 그대로 연결. 모드 설명은 지금 문장을 `modeDescription`으로.
+2. **헤더**: `<GameHeader {...session.headerProps} />` 그대로(math-pop은 `getHeaderProps()` 그대로).
+3. **문제/지시**: 기존 `bg-paper-raised border-b-2 …` 줄과 그 안의 `ComboBadge`를 `<QuestionBlock combo={session.combo} comboThreshold={…}>`로. 패턴 길이·단계 같은 작은 정보는 `label`, 진행 점·답 칸은 `footer`.
+4. **플레이 영역**: 보드를 `<GamePlayArea gameId={GAME_ID} flash={…}>`로 감싼다. 기존 `feedback` 상태가 있으면 `flash={feedback?.type ?? null}`. 게임 요소는 평평한 블록/원(`bg-block-*`, `rounded-round`은 원만) + 남색 글자, 그림자·테두리·그라디언트·광택 없음. hex 팔레트(`PALETTES` 등)는 `bg-block-*` 클래스 표로 바꾸고, 색각 모드(`a11y.colorMode`)가 있으면 블록 색 안에서 대응표를 유지(예: red/green → orange/teal). 게임 색과 같은 색 요소가 배경에 묻히면 남색 판 위에 올린다(sequence의 노랑 패드).
+5. **아이템**: `<PowerUpTray … />`를 화면 맨 아래(플레이 영역 다음)로 옮긴다.
+6. **효과**: `effects.burst(…, color)`에는 블록 색 hex를 넘긴다(아니어도 근사되지만). `<FloatingScores>`는 그대로, 어두운 면 위면 `tone="cream"`.
+7. **정리**: 레거시 클래스/토큰(§규칙 3) 0건, 이모지 장식 제거(지시문 끝의 👀👆🎉💪 등), 크기가 중요한 글자는 `div`(§12.4), `npm run build` + `npm run lint`, 390×844·1280×800·고대비·큰 글씨 스크린샷.
+
+### 12.4 명세에 없어 정한 것
+
+- **큰 글씨 모드**: 전역 `.large-text`가 `h1`을 2rem, `p`/`span`을 1.1rem으로 `!important` 강제한다(그대로면 64px 제목·32px 점수가 줄어든다). 셸에서는 크기가 디자인인 글자(점수·타이머·모드 라벨·아이템 라벨·문제)는 `div`로, 커져도 되는 설명·라벨은 `p`/`span`으로 썼고, 준비 화면 h1 제목만 `text-[…]!`(layered important가 unlayered important를 이김)로 고정했다. 규칙 자체 정리는 Phase 4 몫.
+- **나가기 버튼**: 시안의 일시정지 아이콘 대신 BackIcon — 동작이 "홈으로 나가기"라서 일시정지 모양이면 아이가 판을 잃는다. 일시정지 기능은 어느 게임에도 없다.
+- **스테이지 진행**: 하트 5칸과 스테이지 칩이 가운데 점수와 한 줄에 들어가지 않아 헤더 바 아래 노랑 띠로 뺐다.
+- **타이머 칩 기본색**: 크림 블록(남색 글자) → 노랑 → 빨강. 5초 이하 무한 맥동은 없애고 초마다 한 번 튀게.
+- **하트 칸 수**: `useGameSession`은 `maxLives = 라이프 + 2`(하트 아이템 여유분)라 클래식은 채운 3 + 빈 2. 라이프가 `maxLives`보다 많으면 칸을 늘린다(예전엔 안 보였다).
+- **모드 블록**: 시안엔 아이콘이 없지만 과제가 ModeIcon을 요구해 라벨 위에 22px로 두었다(블록 높이 72 → 88).
+- **노랑 게임(sequence)**: 콤보 배지는 `tone="ink"`, 패드는 남색 판 위. 기록 띠의 노랑 칸은 명세 색을 지켜 노랑 헤더와 이어져 보인다.
+- **패드**: 기호 ▲●■★ 글리프를 같은 모양의 SVG로 교체(폰트마다 크기가 달라서). 불 켜짐 = 패드 가운데가 크림으로 바뀌고 색은 테두리처럼 남음. 정답/오답은 `GamePlayArea` 전체가 1초(기존 단계 길이) 초록/빨강.
+- **아이템 색**: `types/powerup.ts`의 `color`(옛 hex)는 쓰지 않고 `PowerUpTray` 안 표로 블록 색을 정했다(위 목록).
+- **진행 점**: 남은 칸은 `bg-ink/20`(토큰 + 불투명도) — 크림 위 흰 점은 보이지 않아서.
+- **미이전 페이지**: 6개 게임은 새 셸 부품을 이전 레이아웃 안에서 그대로 쓴다. 그 사이 어색한 점(카드 안 흰 난이도 블록이 흰 카드와 붙어 보임, 아이템 바가 화면 중간에 있음)은 Phase 3에서 사라진다.
