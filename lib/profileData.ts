@@ -3,6 +3,7 @@ import { useReportStore } from '@/stores/reportStore';
 import { useAchievementStore } from '@/stores/achievementStore';
 import { useLeaderboardStore } from '@/stores/leaderboardStore';
 import { useUserStore } from '@/stores/userStore';
+import { useCreativeStore } from '@/stores/creativeStore';
 import { DEFAULT_PROFILE_KEY } from '@/lib/profileScope';
 
 /**
@@ -21,6 +22,7 @@ export function deleteProfileWithData(profileId: string): void {
   useReportStore.getState().clearProfile(profileId);
   useAchievementStore.getState().clearProfile(profileId);
   useLeaderboardStore.getState().clearProfile(profileId);
+  useCreativeStore.getState().clearProfile(profileId);
   useUserStore.getState().deleteProfile(profileId);
 }
 
@@ -43,6 +45,7 @@ export function createProfileWithGuestData(name: string, avatar: string) {
   useReportStore.getState().transferProfile(DEFAULT_PROFILE_KEY, profile.id);
   useAchievementStore.getState().transferProfile(DEFAULT_PROFILE_KEY, profile.id);
   useLeaderboardStore.getState().transferProfile(DEFAULT_PROFILE_KEY, profile.id, profile.name);
+  useCreativeStore.getState().transferProfile(DEFAULT_PROFILE_KEY, profile.id);
 
   return profile;
 }
