@@ -1,39 +1,47 @@
 'use client';
 
-import { ReactNode } from 'react';
+import type { ButtonHTMLAttributes, CSSProperties, ReactNode } from 'react';
 
-interface ButtonProps {
+/** Color-block variants (spec §1, §7) */
+export type ButtonVariant = 'primary' | 'accent' | 'surface' | 'danger' | 'game';
+
+/** legacy: removed in Phase 4 — sticker-book names, mapped onto the block variants */
+type LegacyButtonVariant = 'secondary' | 'success' | 'ghost' | 'candy';
+
+interface ButtonProps
+  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children' | 'color'> {
   children: ReactNode;
-  variant?: 'primary' | 'secondary' | 'accent' | 'success' | 'danger' | 'ghost' | 'candy';
+  variant?: ButtonVariant | LegacyButtonVariant;
+  /** sm 48 · md 56 · lg 64 px minimum height */
   size?: 'sm' | 'md' | 'lg';
   fullWidth?: boolean;
-  className?: string;
-  disabled?: boolean;
-  onClick?: () => void;
-  type?: 'button' | 'submit' | 'reset';
-  icon?: string;
+  /** For variant="game": GAMES[].id — the block takes var(--game-<id>) */
+  gameId?: string;
+  /** Leading icon: an icon component element (e.g. <PlayIcon />) or, for now, an emoji string */
+  icon?: ReactNode;
 }
 
-// 3D press button (signature): solid bottom edge drawn by .btn-press,
-// compressed on :active. Edge color comes from --press-edge per variant.
-const variantStyles: Record<
-  NonNullable<ButtonProps['variant']>,
-  { surface: string; edge: string }
-> = {
-  primary: { surface: 'bg-primary text-ink', edge: 'var(--primary-deep)' },
-  secondary: { surface: 'bg-paper-raised text-ink', edge: 'var(--line)' },
-  accent: { surface: 'bg-accent text-ink', edge: 'var(--accent-deep)' },
-  success: { surface: 'bg-success text-ink', edge: 'var(--success-deep)' },
-  danger: { surface: 'bg-error-light text-ink', edge: 'var(--error)' },
-  ghost: { surface: 'bg-paper-raised text-ink', edge: 'var(--line)' },
-  // Legacy alias — treated as primary
-  candy: { surface: 'bg-primary text-ink', edge: 'var(--primary-deep)' },
+const LEGACY_VARIANTS: Record<LegacyButtonVariant, ButtonVariant> = {
+  secondary: 'surface',
+  ghost: 'surface',
+  candy: 'primary',
+  success: 'accent',
+};
+
+// Flat blocks: no border, no shadow, square corners. Text is ink on every
+// color block; cream only on the ink block (spec §1 rule 4).
+const variantStyles: Record<ButtonVariant, string> = {
+  primary: 'bg-ink text-on-dark',
+  accent: 'bg-block-yellow text-ink',
+  surface: 'bg-surface text-ink',
+  danger: 'bg-block-red text-ink',
+  game: 'text-ink',
 };
 
 const sizeStyles = {
-  sm: 'px-5 py-2 text-sm min-h-[44px]',
-  md: 'px-7 py-3 text-base min-h-[52px]',
-  lg: 'px-9 py-4 text-lg min-h-[60px]',
+  sm: 'min-h-12 px-5 text-lg',
+  md: 'min-h-14 px-6 text-[22px]',
+  lg: 'min-h-16 px-7 text-[28px]',
 };
 
 export function Button({
@@ -42,29 +50,41 @@ export function Button({
   size = 'md',
   fullWidth = false,
   className = '',
-  disabled,
-  onClick,
   type = 'button',
+  gameId,
   icon,
+  style,
+  ...rest
 }: ButtonProps) {
-  const styles = variantStyles[variant];
+  const resolved: ButtonVariant =
+    variant in LEGACY_VARIANTS ? LEGACY_VARIANTS[variant as LegacyButtonVariant] : (variant as ButtonVariant);
+
+  const gameStyle: CSSProperties | undefined =
+    resolved === 'game'
+      ? { backgroundColor: gameId ? `var(--game-${gameId})` : 'var(--block-yellow)' }
+      : undefined;
 
   return (
     <button
       type={type}
-      className={`
-        btn-press
-        ${styles.surface}
-        ${sizeStyles[size]}
-        ${fullWidth ? 'w-full' : ''}
-        touch-target
-        inline-flex items-center justify-center gap-2
-      `.trim().replace(/\s+/g, ' ') + ` ${className}`}
-      style={{ '--press-edge': styles.edge } as React.CSSProperties}
-      disabled={disabled}
-      onClick={onClick}
+      className={[
+        'press touch-target rounded-none inline-flex items-center justify-center gap-2',
+        'font-display leading-none',
+        variantStyles[resolved],
+        sizeStyles[size],
+        fullWidth ? 'w-full' : '',
+        className,
+      ]
+        .filter(Boolean)
+        .join(' ')}
+      style={gameStyle ? { ...gameStyle, ...style } : style}
+      {...rest}
     >
-      {icon && <span className="text-lg" aria-hidden="true">{icon}</span>}
+      {icon && (
+        <span className="inline-flex shrink-0" aria-hidden="true">
+          {icon}
+        </span>
+      )}
       {children}
     </button>
   );

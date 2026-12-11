@@ -1,4 +1,5 @@
 export { Button } from './Button';
+export type { ButtonVariant } from './Button';
 export { GameCard } from './GameCard';
 export { GameHeader } from './GameHeader';
 export { DifficultySelector } from './DifficultySelector';
@@ -6,6 +7,8 @@ export { ModeSelector } from './ModeSelector';
 export { PowerUpTray } from './PowerUpTray';
 export { ComboBadge } from './ComboBadge';
 export { FloatingScores } from './FloatingScores';
-export { Nav } from './Nav';
 export { Footer } from './Footer';
+export { TabBar } from './TabBar';
+export { PageHeader } from './PageHeader';
+export type { PageHeaderProps, PageHeaderTone } from './PageHeader';
 export { ShareCard } from './ShareCard';

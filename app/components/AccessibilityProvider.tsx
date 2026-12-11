@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, ReactNode } from 'react';
+import { MotionConfig } from 'framer-motion';
 import { useAccessibilityStore } from '@/stores/accessibilityStore';
 
 interface AccessibilityProviderProps {
@@ -37,5 +38,11 @@ export function AccessibilityProvider({ children }: AccessibilityProviderProps) 
     }
   }, [settings, _hasHydrated]);
 
-  return <>{children}</>;
+  // The .reduced-motion class only reaches CSS animations; Framer Motion
+  // animations (incl. infinite loops) need MotionConfig. 'user' follows the
+  // OS prefers-reduced-motion setting; the in-app toggle forces 'always'.
+  // Until the store hydrates we stay on 'user', matching the server render.
+  const reducedMotion = _hasHydrated && settings.reducedMotion ? 'always' : 'user';
+
+  return <MotionConfig reducedMotion={reducedMotion}>{children}</MotionConfig>;
 }

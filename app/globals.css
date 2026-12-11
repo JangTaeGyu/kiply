@@ -1,97 +1,98 @@
 @import "tailwindcss";
 
+/* Color Block Picture Book — spec: tasks/004-color-block-redesign.md
+   Rules (§1): areas are split by flat color only — no borders, shadows or
+   gradients; blocks are square, only true circles are round; text on a
+   color block is always ink (cream only on ink and cobalt). */
+
 :root {
-  /* 🏷️ Sticker-book Playground palette
-     Spec: tasks/002-design-refresh-proposal.md */
+  /* Role tokens (§2.1) */
+  --ground: #FFF4D6;
+  --surface: #FFFFFF;
+  --ink: #10213A;
+  --ink-soft: #45546E; /* only on ground/surface, never on a color block */
+  --on-dark: #FFF4D6;
 
-  /* Surfaces & ink */
-  --paper: #FDF9F0;
-  --paper-raised: #FFFFFF;
-  --ink: #1E3A38;
-  --ink-soft: #5A7370;
-  --ink-faint: #66807C;
-  --line: rgba(30, 58, 56, 0.15);
+  /* Block palette (§2.2) */
+  --block-cobalt: #2B44E8; /* home hero only — cream text */
+  --block-yellow: #FFC83D;
+  --block-pink: #FF8FB8;
+  --block-orange: #FF8A3D;
+  --block-sky: #4CC3FF;
+  --block-lavender: #B9A4FF;
+  --block-green: #3DD47A;
+  --block-teal: #12B5A5;
+  --block-blue: #7FB2FF;
+  --block-red: #FF6B6B;
 
-  /* Brand & semantic */
-  --primary: #14B8A6;
-  --primary-light: #99F6E4;
-  --primary-deep: #0F766E;
+  /* Radius (§4) — the only two values allowed */
+  --radius-none: 0px;
+  --radius-round: 999px;
 
-  --secondary: #38BDF8;
-  --secondary-light: #BAE6FD;
-  --secondary-deep: #0284C7;
+  /* Layout (§6) */
+  --tabbar-height: 76px;
+  --app-column-width: 560px;
 
-  --accent: #FFB637;
-  --accent-light: #FFE9A8;
-  --accent-deep: #96660A;
-
-  --success: #3ECF8E;
-  --success-light: #C8F4DF;
-  --success-deep: #1FA76B;
-  --error: #FF6B6B;
-  --error-light: #FFD3D3;
-  --error-deep: #B93838;
-
-  /* Per-game accents — color is each game's identity */
-  --game-math-pop: #2DD4BF;
-  --game-memory-match: #A78BFA;
-  --game-word-hunt: #4ADE80;
-  --game-color-touch: #38BDF8;
-  --game-mole-math: #FB923C;
-  --game-sequence: #FBBF24;
-  --game-shape-match: #60A5FA;
-
-  /* Radius scale — the only four values allowed.
-     Named -chip/-btn/-card/-pill (not -sm/-md/-lg) to avoid clobbering
-     Tailwind v4's own --radius-* theme variables. */
-  --radius-chip: 12px;
-  --radius-btn: 16px;
-  --radius-card: 24px;
-  --radius-pill: 999px;
-
-  /* Hard shadows — sticker rule: no blur, offset only */
-  --shadow-sticker: 0 3px 0 var(--line);
-  --shadow-lifted: 0 6px 0 var(--line);
-
-  /* The one allowed gradient: hero background (and skip-link) */
-  --gradient-candy: linear-gradient(160deg, #2DD4BF 0%, #38BDF8 100%);
-
-  /* Font stacks */
-  --font-display-stack: var(--font-jua), 'Jua', sans-serif;
+  /* Font stacks (§3) */
+  --font-display-stack: var(--font-black-han-sans), 'Black Han Sans', sans-serif;
   --font-body-stack: 'Pretendard Variable', Pretendard, -apple-system,
     BlinkMacSystemFont, system-ui, 'Noto Sans KR', sans-serif;
 }
 
-/* High contrast mode — text/border contrast is always carried by ink,
-   accents shift one step darker */
+/* High contrast (§2.6) — ink goes pure black, cobalt one step deeper.
+   Every block color keeps ink text at >= 7:1 once ink is black. */
 .high-contrast {
-  --ink: #0B1F1E;
-  --ink-soft: #3D5450;
-  --ink-faint: #5A7370;
-  --line: rgba(11, 31, 30, 0.35);
-  --primary: #0D9488;
-  --primary-deep: #115E59;
-  --secondary: #0284C7;
-  --secondary-deep: #075985;
-  --accent: #D97706;
-  --accent-deep: #B45309;
-  --success: #059669;
-  --success-deep: #047857;
-  --error: #DC2626;
-  --error-deep: #B91C1C;
-  --game-math-pop: #0D9488;
-  --game-memory-match: #7C3AED;
-  --game-word-hunt: #16A34A;
-  --game-color-touch: #0284C7;
-  --game-mole-math: #EA580C;
-  --game-sequence: #D97706;
-  --game-shape-match: #2563EB;
+  --ink: #000000;
+  --ink-soft: #1F2A3D;
+  --block-cobalt: #1E33C4;
 }
 
-/* In high-contrast mode the hero drops its gradient for a solid deep
-   surface — white hero text passes AA against it */
-.high-contrast .bg-gradient-candy {
-  background: var(--primary-deep);
+/* Derived tokens. Declared on .high-contrast as well as :root because a
+   custom property's var() is resolved where it is declared: declared on
+   :root alone, these would keep the normal-mode values inside the
+   .high-contrast body. */
+:root,
+.high-contrast {
+  --focus: var(--ink);
+  --focus-gap: var(--ground);
+
+  /* Game colors (§2.3) — mirror GAMES[].color in types/game.ts */
+  --game-math-pop: var(--block-teal);
+  --game-memory-match: var(--block-lavender);
+  --game-word-hunt: var(--block-green);
+  --game-color-touch: var(--block-sky);
+  --game-mole-math: var(--block-orange);
+  --game-sequence: var(--block-yellow);
+  --game-shape-match: var(--block-blue);
+
+  /* legacy: removed in Phase 4 — sticker-book token names, aliased onto
+     the block palette so unmigrated screens keep rendering. */
+  --paper: var(--ground);
+  --paper-raised: var(--surface);
+  --ink-faint: var(--ink-soft);
+  --line: color-mix(in srgb, var(--ink) 15%, transparent);
+  --primary: var(--block-teal);
+  --primary-light: var(--block-teal);
+  --primary-deep: var(--ink);
+  --secondary: var(--block-sky);
+  --secondary-light: var(--block-sky);
+  --secondary-deep: var(--ink);
+  --accent: var(--block-yellow);
+  --accent-light: var(--block-yellow);
+  --accent-deep: var(--ink);
+  --success: var(--block-green);
+  --success-light: var(--block-green);
+  --success-deep: var(--ink);
+  --error: var(--block-red);
+  --error-light: var(--block-red);
+  --error-deep: var(--ink);
+  --radius-chip: var(--radius-none);
+  --radius-btn: var(--radius-none);
+  --radius-card: var(--radius-none);
+  --radius-pill: var(--radius-round);
+  --shadow-sticker: none;
+  --shadow-lifted: none;
+  --gradient-candy: var(--block-cobalt);
 }
 
 /* Large text mode */
@@ -103,7 +104,8 @@
 .large-text h3 { font-size: 1.25rem !important; }
 .large-text p, .large-text span { font-size: 1.1rem !important; }
 
-/* Reduced motion */
+/* Reduced motion (CSS side; Framer Motion is covered by MotionConfig in
+   AccessibilityProvider) */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
@@ -118,10 +120,46 @@
 }
 
 @theme inline {
-  --color-paper: var(--paper);
-  --color-paper-raised: var(--paper-raised);
+  /* Role tokens */
+  --color-ground: var(--ground);
+  --color-surface: var(--surface);
   --color-ink: var(--ink);
   --color-ink-soft: var(--ink-soft);
+  --color-on-dark: var(--on-dark);
+  --color-focus: var(--focus);
+
+  /* Block palette */
+  --color-block-cobalt: var(--block-cobalt);
+  --color-block-yellow: var(--block-yellow);
+  --color-block-pink: var(--block-pink);
+  --color-block-orange: var(--block-orange);
+  --color-block-sky: var(--block-sky);
+  --color-block-lavender: var(--block-lavender);
+  --color-block-green: var(--block-green);
+  --color-block-teal: var(--block-teal);
+  --color-block-blue: var(--block-blue);
+  --color-block-red: var(--block-red);
+
+  /* Game colors */
+  --color-game-math-pop: var(--game-math-pop);
+  --color-game-memory-match: var(--game-memory-match);
+  --color-game-word-hunt: var(--game-word-hunt);
+  --color-game-color-touch: var(--game-color-touch);
+  --color-game-mole-math: var(--game-mole-math);
+  --color-game-sequence: var(--game-sequence);
+  --color-game-shape-match: var(--game-shape-match);
+
+  /* Radius: rounded-round (rounded-none is built in). Same name on purpose:
+     Tailwind's copy lands in @layer theme, the unlayered :root value above
+     (999px) wins the cascade, so the utility reads the single source. */
+  --radius-round: var(--radius-round);
+
+  --font-sans: var(--font-body-stack);
+  --font-display: var(--font-display-stack);
+
+  /* legacy: removed in Phase 4 */
+  --color-paper: var(--paper);
+  --color-paper-raised: var(--paper-raised);
   --color-ink-faint: var(--ink-faint);
   --color-line: var(--line);
   --color-primary: var(--primary);
@@ -139,20 +177,11 @@
   --color-error: var(--error);
   --color-error-light: var(--error-light);
   --color-error-deep: var(--error-deep);
-  --color-game-math-pop: var(--game-math-pop);
-  --color-game-memory-match: var(--game-memory-match);
-  --color-game-word-hunt: var(--game-word-hunt);
-  --color-game-color-touch: var(--game-color-touch);
-  --color-game-mole-math: var(--game-mole-math);
-  --color-game-sequence: var(--game-sequence);
-  --color-game-shape-match: var(--game-shape-match);
-  --font-sans: var(--font-body-stack);
-  --font-display: var(--font-display-stack);
 }
 
 /* ===== Base Styles ===== */
 body {
-  background: var(--paper);
+  background: var(--ground);
   color: var(--ink);
   font-family: var(--font-body-stack);
   min-height: 100dvh;
@@ -160,8 +189,8 @@ body {
   position: relative;
 }
 
-/* Display face carries titles, scores, and button labels.
-   Jua is single-weight — force 400 so it never gets faux-bolded. */
+/* Display face carries titles, scores, numbers and button labels.
+   Black Han Sans is single-weight — force 400 so it is never faux-bolded. */
 h1,
 h2,
 h3,
@@ -186,18 +215,66 @@ h3,
   min-height: 64px;
 }
 
-/* ===== Focus & Accessibility ===== */
-:focus-visible {
-  outline: 4px solid var(--primary);
-  outline-offset: 3px;
-  border-radius: var(--radius-btn);
+/* Press feedback (§4): the whole block sinks 2px. Disabled = .45 opacity. */
+@utility press {
+  cursor: pointer;
+  transition: transform 80ms ease-out;
+
+  &:active:not(:disabled):not([aria-disabled="true"]) {
+    transform: translateY(2px);
+  }
+
+  &:disabled,
+  &[aria-disabled="true"] {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
 }
 
-button:focus-visible,
-a:focus-visible,
-[role="button"]:focus-visible {
-  outline: 4px solid var(--primary);
-  outline-offset: 3px;
+/* Put on a dark (ink / cobalt) surface: focus rings inside it turn cream */
+@utility on-dark {
+  --focus: var(--on-dark);
+  --focus-gap: var(--ink);
+}
+
+/* App column (§6): full width on phones, 560px centered from 640px up */
+@utility app-column {
+  width: 100%;
+  margin-inline: auto;
+
+  @variant sm {
+    max-width: var(--app-column-width);
+  }
+}
+
+/* ===== High contrast: interactive blocks get a black edge (§2.6) =====
+   :where() keeps this at the specificity of :focus-visible, which comes
+   after it and so still wins on the focused element. */
+.high-contrast :where(
+  button,
+  input:not([type="range"]),
+  select,
+  textarea,
+  [role="button"],
+  [role="radio"],
+  [role="switch"],
+  [role="tab"],
+  .press,
+  .btn-press,
+  .press-tile,
+  .game-sticker,
+  .chip-sticker
+) {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+
+/* ===== Focus & Accessibility ===== */
+/* 3px ink ring with a 2px ground gap (§4); cream ring inside .on-dark */
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--focus-gap);
 }
 
 .skip-link {
@@ -205,13 +282,12 @@ a:focus-visible,
   top: -100px;
   left: 50%;
   transform: translateX(-50%);
-  background: var(--gradient-candy);
-  color: white;
+  background: var(--ink);
+  color: var(--on-dark);
   padding: 1rem 2rem;
-  border-radius: 0 0 var(--radius-btn) var(--radius-btn);
   z-index: 100;
   transition: top 0.3s;
-  font-weight: bold;
+  font-weight: 800;
 }
 
 .skip-link:focus {
@@ -230,90 +306,70 @@ a:focus-visible,
   border: 0;
 }
 
-/* ===== Sticker Surface =====
-   Card rule: 2px ink-tint border + hard offset shadow, no blur */
+/* ===== legacy: removed in Phase 4 =====
+   Sticker-book classes kept as flat aliases so unmigrated screens still
+   build and read as part of the new look: no borders, no shadows, square
+   corners. Each screen drops them as it is migrated (Phases 2–3). */
+
+/* legacy: removed in Phase 4 */
 .sticker {
-  background: var(--paper-raised);
-  border: 2px solid var(--line);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-sticker);
+  background: var(--surface);
 }
 
-/* Game accent sticker — set --g to the game's accent color.
-   Background/edge are derived from --g so one class serves all games. */
+/* legacy: removed in Phase 4 — a light tint of --g keeps the ink-soft text
+   inside the old GameCard readable (ink-soft on a full block is < 4.5:1) */
 .game-sticker {
   --g: var(--primary);
-  background: color-mix(in srgb, var(--g) 12%, white);
-  border: 2px solid var(--g);
-  border-radius: var(--radius-card);
-  box-shadow: 0 4px 0 color-mix(in srgb, var(--g) 55%, var(--ink));
-  transition: transform 0.08s ease, box-shadow 0.08s ease;
+  background: color-mix(in srgb, var(--g) 18%, var(--surface));
+  transition: transform 80ms ease-out;
 }
 
 .game-sticker:active {
-  transform: translateY(3px);
-  box-shadow: 0 1px 0 color-mix(in srgb, var(--g) 55%, var(--ink));
+  transform: translateY(2px);
 }
 
-/* Selectable press tile (difficulty/mode selectors).
-   Selected = stays pressed down, tinted with --g. */
+/* legacy: removed in Phase 4 — selected = the tile's own block color
+   (children still hard-code ink text, so an ink fill would hide them) */
 .press-tile {
   --g: var(--primary);
-  background: var(--paper-raised);
-  border: 2px solid var(--line);
-  border-radius: var(--radius-btn);
-  box-shadow: 0 4px 0 var(--line);
+  background: var(--surface);
   cursor: pointer;
-  transition: transform 0.08s ease, box-shadow 0.08s ease,
-    background-color 0.15s ease, border-color 0.15s ease;
+  transition: transform 80ms ease-out, background-color 0.15s ease;
 }
 
 .press-tile:active {
-  transform: translateY(3px);
-  box-shadow: 0 1px 0 var(--line);
+  transform: translateY(2px);
 }
 
 .press-tile-selected {
-  border-color: var(--g);
-  background: color-mix(in srgb, var(--g) 12%, white);
-  transform: translateY(3px);
-  box-shadow: 0 1px 0 color-mix(in srgb, var(--g) 55%, var(--ink));
+  background: var(--g);
 }
 
-/* Sticker chip — small stat/action pills (game header, quick actions) */
+/* legacy: removed in Phase 4 */
 .chip-sticker {
-  background: var(--paper-raised);
-  border: 2px solid var(--line);
-  border-radius: var(--radius-btn);
-  box-shadow: var(--shadow-sticker);
+  background: var(--surface);
 }
 
-/* ===== 3D Press Button (signature) =====
-   Bottom edge is drawn with a solid box-shadow; pressing sinks the
-   button and compresses the edge. Set --press-edge per variant. */
+/* legacy: removed in Phase 4 */
 .btn-press {
   --press-edge: var(--line);
   position: relative;
-  border: 2px solid var(--ink);
-  border-radius: var(--radius-btn);
+  border: 0;
   font-family: var(--font-display-stack);
   font-weight: 400;
   cursor: pointer;
-  box-shadow: 0 5px 0 var(--press-edge);
-  transition: transform 0.08s ease, box-shadow 0.08s ease;
+  transition: transform 80ms ease-out;
 }
 
 .btn-press:active {
-  transform: translateY(4px);
-  box-shadow: 0 1px 0 var(--press-edge);
+  transform: translateY(2px);
 }
 
 .btn-press:disabled {
-  opacity: 0.5;
+  opacity: 0.45;
   cursor: not-allowed;
   transform: none;
-  box-shadow: 0 5px 0 var(--press-edge);
 }
 
-/* Hero gradient — the single allowed gradient surface */
+/* legacy: removed in Phase 4 — now the flat cobalt hero block */
 .bg-gradient-candy { background: var(--gradient-candy); }
