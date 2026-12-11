@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>시안 C 숫자 팡팡 플레이</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@600;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#10213A}a:hover{color:#2B44E8}
+button{font:inherit;cursor:pointer}
+.bh{font-family:'Black Han Sans',sans-serif;font-weight:400}
+.bal{position:absolute;width:86px;height:86px;border:0;border-radius:999px;color:#10213A;font-family:'Black Han Sans',sans-serif;font-size:34px}
+.str{position:absolute;width:2px;height:40px;background:#10213A}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; box-sizing: border-box; background: #12B5A5; font-family: 'Gothic A1', sans-serif; color: #10213A; overflow: hidden">
+
+<div style="height: 72px; background: #10213A; color: #FFF4D6; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; box-sizing: border-box">
+<a href="C-Detail.dc.html" aria-label="일시정지" style="width: 44px; height: 44px; border-radius: 999px; background: #FFF4D6; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" fill="#10213A"></rect><rect x="14" y="5" width="4" height="14" fill="#10213A"></rect></svg></a>
+<div style="display: flex; align-items: baseline; gap: 4px"><span class="bh" style="font-size: 32px; line-height: 36px; color: #FFC83D">120</span><span style="font-size: 13px; font-weight: 800">점</span></div>
+<svg width="76" height="22" viewBox="0 0 76 22" role="img" aria-label="라이프 3개 중 2개"><path d="M11 20S2 14.5 2 8a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 6.5-9 12-9 12z" fill="#FF8FB8"></path><path d="M38 20s-9-5.5-9-12a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 6.5-9 12-9 12z" fill="#FF8FB8"></path><path d="M65 20s-9-5.5-9-12a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 6.5-9 12-9 12z" fill="none" stroke="#FFF4D6" stroke-width="2"></path></svg>
+</div>
+
+<div style="position: relative; height: 128px; background: #FFF4D6; display: flex; align-items: center; justify-content: center">
+<span class="bh" style="font-size: 64px; line-height: 1">7 + 5 = ?</span>
+<span class="bh" style="position: absolute; right: 0; bottom: -20px; background: #FFC83D; font-size: 18px; line-height: 40px; padding: 0 16px">콤보 ×4</span>
+</div>
+
+<svg width="390" height="560" viewBox="0 0 390 560" aria-hidden="true" style="position: absolute; left: 0; top: 200px"><path d="M0 560V470h70v90z" fill="#0E9C8E"></path><circle cx="360" cy="120" r="34" fill="#0E9C8E"></circle></svg>
+
+<button class="bal" aria-label="12" style="left: 28px; top: 300px; background: #FFF4D6">12</button>
+<span class="str" aria-hidden="true" style="left: 70px; top: 386px"></span>
+<button class="bal" aria-label="11" style="left: 152px; top: 240px; background: #FF8FB8">11</button>
+<span class="str" aria-hidden="true" style="left: 194px; top: 326px"></span>
+<button class="bal" aria-label="13" style="left: 276px; top: 322px; background: #FFC83D">13</button>
+<span class="str" aria-hidden="true" style="left: 318px; top: 408px"></span>
+<button class="bal" aria-label="10" style="left: 64px; top: 492px; background: #4CC3FF">10</button>
+<span class="str" aria-hidden="true" style="left: 106px; top: 578px"></span>
+<button class="bal" aria-label="14" style="left: 236px; top: 520px; background: #B9A4FF">14</button>
+<span class="str" aria-hidden="true" style="left: 278px; top: 606px"></span>
+
+<div aria-hidden="true" style="position: absolute; left: 148px; top: 404px; width: 100px; height: 72px">
+<svg width="100" height="72" viewBox="0 0 100 72" style="position: absolute; inset: 0"><path d="M4 22l8-14 8 14z" fill="#FFC83D"></path><rect x="84" y="8" width="10" height="10" fill="#FF8FB8"></rect><circle cx="88" cy="60" r="5" fill="#FFF4D6"></circle><rect x="6" y="56" width="8" height="8" fill="#10213A"></rect></svg>
+<span class="bh" style="position: absolute; left: 24px; top: 16px; font-size: 34px">+10</span>
+</div>
+
+<div style="position: absolute; left: 0; right: 0; bottom: 0; height: 100px; background: #FFF4D6; display: flex; align-items: center; gap: 8px; padding: 0 20px 8px; box-sizing: border-box">
+<span class="bh" style="font-size: 20px; flex: 1">아이템</span>
+<button aria-label="시간 정지 사용" style="width: 64px; height: 64px; border: 0; background: #4CC3FF; color: #10213A; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#10213A" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7"></path></svg><span style="font-size: 10px; font-weight: 800">시간 정지</span></button>
+<button aria-label="2배 점수 사용" style="width: 64px; height: 64px; border: 0; background: #FFC83D; color: #10213A; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px"><span class="bh" style="font-size: 22px; line-height: 24px">×2</span><span style="font-size: 10px; font-weight: 800">2배 점수</span></button>
+<div aria-hidden="true" style="width: 64px; height: 64px; border: 2px dashed #10213A; box-sizing: border-box"></div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

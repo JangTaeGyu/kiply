@@ -1,0 +1,193 @@
+# 004 — 컬러 블록 그림책 리디자인 (명세 + 실행 계획)
+
+> 작성일: 2026-12-11 · 상태: 진행 중
+> 원천 시안: `tasks/004-color-block/` 의 `C-Block.dc.html`(홈) · `C-Detail.dc.html`(게임 준비) · `C-Play.dc.html`(게임 플레이). 브라우저로 열면 마크업과 인라인 스타일로 값을 그대로 읽을 수 있다(디자인 캔버스용 포맷이라 `support.js`가 없어 렌더는 깨질 수 있음 — 값의 출처로만 쓴다).
+> 이전 디자인(스티커북, `002`/`003` 문서)을 대체한다. 게임 로직·스토어·라우트·저장 데이터는 바꾸지 않는다 — 표면만 교체.
+
+---
+
+## 1. 컨셉: 컬러 블록 그림책
+
+그림책과 바우하우스 어린이 포스터처럼 **넓은 단색 면 + 아주 큰 글자 + 기하 도형 그림**으로 화면을 만든다. 게임마다 자기 색 띠(블록)를 가지며, 아이는 색과 도형으로 게임을 기억한다.
+
+**5가지 규칙**
+1. **면으로 나눈다** — 카드 테두리·그림자·그라디언트를 쓰지 않는다. 영역은 색 면의 경계로만 구분한다. (예외: 포커스 링, 고대비 모드의 외곽선, 빈 슬롯의 점선)
+2. **모서리는 직각, 둥근 건 원뿐** — 블록은 `border-radius: 0`. 둥근 것은 완전한 원(아바타, 원형 버튼, 풍선, 점)만.
+3. **글자가 그림이다** — 화면 제목·점수·게임 이름은 Black Han Sans로 크게. 장식이 필요하면 글자를 키우거나 도형을 놓는다. 이모지 장식 금지.
+4. **색 블록 위 글자는 항상 남색(ink)** — 유일한 예외는 코발트(`--block-cobalt`)와 남색(`--ink`) 면 위의 크림색 글자.
+5. **움직임은 반응으로만** — 무한 반복 장식 애니메이션 금지. 탭·정답·화면 진입에 대한 반응만. 게임 메커니즘으로 움직이는 것(떠오르는 풍선, 튀어나오는 두더지)은 예외.
+
+---
+
+## 2. 컬러 토큰 (`app/globals.css`가 단일 소스)
+
+### 2.1 역할 토큰
+| 토큰 | 값 | 용도 |
+|---|---|---|
+| `--ground` | `#FFF4D6` | 앱 바탕(크림) |
+| `--surface` | `#FFFFFF` | 선택 안 된 선택지 블록, 입력칸 |
+| `--ink` | `#10213A` | 기본 글자, 크롬 바(탭바·게임 헤더·시작 바), 선택된 블록 |
+| `--ink-soft` | `#45546E` | 보조 글자 — **크림/흰 바탕 위에서만** (크림 6.98:1, 흰 7.65:1). 색 블록 위 보조 글자는 `--ink` + 작은 크기/굵기로 구분 |
+| `--on-dark` | `#FFF4D6` | 남색·코발트 면 위 글자 |
+| `--focus` | `#10213A` | 포커스 링 (3px 실선 + 2px 크림 오프셋) |
+
+### 2.2 블록 팔레트
+| 토큰 | 값 | ink 대비 | 비고 |
+|---|---|---|---|
+| `--block-cobalt` | `#2B44E8` | 2.38 ✗ → **크림 글자 6.19** | 홈 히어로 전용 |
+| `--block-yellow` | `#FFC83D` | 10.44 | 강조, 점수, 콤보 |
+| `--block-pink` | `#FF8FB8` | 7.59 | 하트 |
+| `--block-orange` | `#FF8A3D` | 6.88 | |
+| `--block-sky` | `#4CC3FF` | 8.12 | |
+| `--block-lavender` | `#B9A4FF` | 7.55 | |
+| `--block-green` | `#3DD47A` | 8.38 | 정답 피드백 |
+| `--block-teal` | `#12B5A5` | 6.29 | |
+| `--block-blue` | `#7FB2FF` | 7.47 | |
+| `--block-red` | `#FF6B6B` | 5.82 | 오답 피드백, 위험 동작 |
+
+### 2.3 게임 색 (`--game-<id>`, `types/game.ts`의 `GAMES[].color`도 같은 값)
+| 게임 | 토큰 값 | 분류 라벨(`category`) | 그림(GameArt) |
+|---|---|---|---|
+| 숫자 팡팡 `math-pop` | `#12B5A5` teal | 덧셈 뺄셈 | 크림 원 안에 숫자 7 + 작은 노랑 원 |
+| 짝꿍 찾기 `memory-match` | `#B9A4FF` lavender | 기억력 | 기울어진 카드 2장(크림, 남색) |
+| 단어 퍼즐 `word-hunt` | `#3DD47A` green | 어휘력 | 글자 타일 "가"(크림)·"나"(남색) |
+| 색깔 터치 `color-touch` | `#4CC3FF` sky | 집중력 | 원 3개(노랑, 분홍, 크림) |
+| 두더지 암산 `mole-math` | `#FF8A3D` orange | 암산 | 남색 반원 두더지 + 크림 눈 + 땅선 |
+| 순서 맞추기 `sequence` | `#FFC83D` yellow | 패턴 기억 | 계단 블록 3개(크림, 남색, 주황) |
+| 도형 맞추기 `shape-match` | `#7FB2FF` blue | 공간 지각력 | 남색 삼각형 + 크림 원 + 노랑 사각형 |
+
+그림의 정확한 좌표는 `C-Block.dc.html`의 각 띠 `<svg class="art">`를 그대로 옮긴다.
+
+### 2.4 페이지 색 (상단 헤더 띠)
+홈 `--block-cobalt`(크림 글자) · 랭킹 `--block-yellow` · 리포트 `--block-sky` · 나(프로필) `--block-pink` · 설정 `--block-lavender` · 결과 = 그 게임 색 · 소개/개인정보/약관 = `--ink`(크림 글자).
+
+### 2.5 모드·난이도 색
+- 모드(`GAME_MODES[].color`): 클래식 `--block-green`, 타임어택 `--block-pink`, 무한 `--block-lavender`, 스테이지 `--block-yellow`. **선택된 모드는 색과 무관하게 `--ink` 면 + 크림 글자 + 오른쪽 위 노랑 원 체크.**
+- 난이도: 선택 안 됨 `--surface`, 선택됨 `--ink`. 난이도 점(쉬움 1·보통 2·어려움 3) 색은 green / yellow / orange.
+
+### 2.6 고대비 모드 (`.high-contrast`)
+- 글자 `--ink`를 `#000000`으로, `--ink-soft`를 `#1F2A3D`로.
+- 모든 인터랙티브 블록(버튼·링크 블록·선택지)에 `outline: 2px solid #000; outline-offset: -2px`.
+- 코발트 히어로는 `#1E33C4`로 한 단계 진하게(크림 글자 대비 ≥ 8:1 확인).
+- 목표: 모든 글자 대비 ≥ 7:1. 구현자가 실제 쌍을 계산해 표로 남긴다.
+
+### 2.7 금지
+- 컴포넌트 안 하드코딩 hex 금지 — 토큰 유틸(`bg-block-yellow`, `text-ink`, `bg-game-math-pop` 등)이나 `var(--…)`만. 예외: JS가 계산하는 파티클/풍선 색(그 경우도 이 표의 값만).
+- Tailwind 기본 팔레트 유틸(`bg-yellow-400` 등) 금지 — 토큰 이름에 `block-` 접두사를 둔 이유.
+
+---
+
+## 3. 타이포그래피
+
+| 역할 | 폰트 | 로딩 | 사용처 |
+|---|---|---|---|
+| 디스플레이 | **Black Han Sans** (400 단일) | `next/font/google`, 변수 `--font-black-han-sans`, `<html>`에 클래스 | 화면 제목, 게임 이름, 점수·숫자, 버튼 라벨, 문제 |
+| 본문/UI | **Pretendard Variable** (기존 셀프호스팅 유지) | 기존 그대로 | 설명, 라벨, 목록, 법률 문서 |
+
+- Jua는 제거한다. Gothic A1/Noto Sans KR은 시안 캔버스 제약 때문에 쓴 대체 폰트일 뿐 — 앱에 넣지 않는다.
+- 디스플레이 스케일(px): 18 · 22 · 28 · 34 · 44 · 64. 본문: 12 · 14 · 16(기본) · 18. 라벨은 12px/800.
+- 큰 제목은 `clamp()`로 좁은 화면과 `.large-text`에서 넘치지 않게. 숫자(점수·타이머)는 `font-variant-numeric: tabular-nums`.
+- Black Han Sans는 단일 웨이트 — `font-weight: 400` 강제(가짜 볼드 방지).
+
+---
+
+## 4. 형태 · 인터랙션 · 모션
+
+- **반경**: `--radius-none: 0`(블록), `--radius-round: 999px`(원). 그 외 값 금지.
+- **그림자·테두리·그라디언트**: 없음(§1 규칙 1의 예외만).
+- **누름 피드백** `.press`: `transition: transform 80ms`, `:active { transform: translateY(2px) }`. 블록 전체가 눌리는 것으로 충분하다. 비활성은 `opacity: .45`.
+- **포커스**: 모든 인터랙티브 요소 `:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; box-shadow: 0 0 0 2px var(--ground) }`(남색 면 위에서는 크림 링).
+- **터치 타깃**: 최소 48×48(`touch-target`), 주요 동작 64 이상. 시안의 44px 원형 버튼은 48로 키운다.
+- **모션 감소**: `AccessibilityProvider`에서 Framer Motion `<MotionConfig reducedMotion>`을 `accessibilityStore`의 설정 + OS `prefers-reduced-motion`에 연결한다(현재 CSS만 적용돼 Framer Motion 무한 애니메이션이 멈추지 않는 문제를 함께 해결).
+- **confetti**(canvas-confetti) 팔레트는 §2.2 블록 색으로 교체. 모션 감소 시 생략(이미 그렇다면 유지).
+
+---
+
+## 5. 아이콘 · 일러스트
+
+- **`components/icons/`** — 선 아이콘 세트(24 viewBox, `stroke="currentColor"`, 굵기 2.4~2.8, 둥근 끝). 필요한 것: home, trophy, chart, user, settings, back(chevron-left), pause, help, play, arrow-right, check, close, heart, clock(stopwatch), infinity, flag, snowflake, bomb, eye, bulb, skip, share, link, lock, star. 장식이면 `aria-hidden`, 의미가 있으면 `role="img"` + `aria-label`.
+- **`components/art/GameArt.tsx`** — 게임별 기하 그림(§2.3), `gameId`와 크기(prop)를 받는 순수 SVG. 홈 띠·게임 준비 헤더·결과 헤더에서 재사용.
+- **이모지 정책 변경**: UI 크롬(모드·아이템·내비·버튼) 아이콘은 SVG로 바꾼다. **콘텐츠 이모지(프로필 아바타, 배지·업적 아이콘)는 유지**한다 — 아이가 고른 것/수집하는 것이므로.
+- `public/images/games/*.svg`(기존 게임 아이콘)는 GameArt로 대체되면 Phase 4에서 사용처 0건 확인 후 삭제. `public/images/badges/*.svg`(이미 미사용)도 함께.
+
+---
+
+## 6. 레이아웃 · 내비게이션
+
+- **상단 Nav(로고 바) 제거** → 홈은 히어로 안에 워드마크, 하위 페이지는 `PageHeader` 띠.
+- **하단 `TabBar`** 신설: 홈 `/` · 랭킹 `/leaderboard` · 리포트 `/report` · 나 `/profile`. 남색 바, 크림 아이콘·라벨(11px/800), 현재 탭은 노랑(`aria-current="page"`). 높이 76 + `env(safe-area-inset-bottom)`. **`/games/*`와 `/result`에서는 숨김.** 설정은 "나" 화면에서 진입(헤더 오른쪽 설정 버튼 + 목록 항목).
+- **`PageHeader`** 신설: 페이지 색 띠, 왼쪽 원형 뒤로가기(크림, 48), 큰 제목(Black Han Sans 34~44), 선택적 부제·오른쪽 액션·도형 장식 슬롯.
+- **Footer**: 평평한 스타일로 유지(소개/개인정보/약관 링크 + 저작권), 게임·결과 화면에서는 숨김, 탭바에 가리지 않게 하단 여백 확보.
+- **폭**: 모바일 우선. 640px 이상에서는 앱 열을 `max-width: 560px` 가운데 정렬(바깥은 `--ground`), 탭바도 같은 폭으로 가운데.
+- 본문 영역은 탭바 높이만큼 `padding-bottom`.
+
+---
+
+## 7. 화면별 명세
+
+### 7.1 홈 `app/page.tsx` — 시안 `C-Block`
+- 코발트 히어로(높이 ~260): 워드마크 "Kiply"(크림, 24), 오른쪽 원형 크림 아바타 버튼(현재 프로필 아바타 이모지, 누르면 기존 ProfileSwitcher 동작/프로필 관리). 제목: 프로필 있으면 "{이름}야,\n뭐하고 놀까?"(받침에 따라 "아/야" 처리 — 받침 있으면 "아") / 없으면 "오늘은\n뭐하고 놀까?". 부제: "게임 7개" + 연속 플레이일이 1 이상이면 " · N일째 연속 플레이 중". 도형 장식(노랑 원·분홍 삼각형·하늘 사각형)은 글자와 겹치지 않게.
+- 게임 띠 목록: 게임마다 높이 104, 게임 색 면, 왼쪽 "0N · 분류"(12/800) + 게임 이름(Black Han Sans 30), 오른쪽 GameArt. 띠 전체가 링크(`aria-label="{이름} 게임 시작하기 - {설명}"`).
+- 그 아래 ShareCard(평평한 블록 스타일)와 Footer.
+- hydration: 프로필·연속일은 `_hasHydrated` 전에는 서버와 같은 기본값.
+
+### 7.2 게임 준비 화면 — 시안 `C-Detail`, 공용 `components/game/GameReadyScreen.tsx`
+- 7개 게임의 `ready` 화면을 이 컴포넌트 하나로 통일한다. 게임별 옵션(예: 색깔 터치의 진행 방식)은 `children` 슬롯.
+- 구성: 게임 색 헤더 띠(뒤로가기 원형 버튼 → `/`, "0N · 분류", 제목 64px 두 줄 가능, 설명 한 줄, GameArt 크게) → 기록 띠 2칸(노랑 "최고 기록 N점", 분홍 "최고 콤보 N연속" — 현재 프로필의 그 게임 리더보드 기록에서 계산, hydration 전·기록 없음은 "—"와 "아직 기록이 없어요") → 모드 2×2 블록 → 난이도 3칸 → (게임별 옵션) → 모드 설명 한 줄 → 하단 고정 남색 시작 바("시작하기" 노랑 28 + 화살표, 높이 76 + safe-area).
+- 지원하지 않는 모드는 목록에서 빠진다(`session.supportedModes`). math-pop은 공용 코어를 쓰지 않으므로 같은 컴포넌트를 자기 상태로 연결한다.
+
+### 7.3 게임 플레이 셸 — 시안 `C-Play`
+- **GameHeader**: 남색 바(높이 72): 왼쪽 원형 크림 일시정지/나가기 버튼(48), 가운데 점수(노랑 Black Han Sans 32 + "점"), 오른쪽 하트(분홍 채움/크림 외곽선) 또는 타이머 칩(10초 이하 노랑, 5초 이하 빨강 블록) · 스테이지 진행. 증감 표시("+10")는 실제 증감값으로(현재 항상 +10인 버그 수정).
+- **문제/지시 블록**: 크림 면, 큰 글자(Black Han Sans 48~64). 콤보 배지는 노랑 직사각형 "콤보 ×N"을 블록 오른쪽 아래에 걸친다.
+- **플레이 영역**: 바탕 = 게임 색. 게임 요소(풍선·카드·타일·원·두더지·패드·도형)는 평평한 면 + 남색 글자, 그림자·광택 없음. 정답 강조는 `--block-green`, 오답은 `--block-red` 면/외곽 플래시.
+- **아이템 칸(PowerUpTray)**: 하단 크림 바(높이 100 + safe-area), "아이템" 라벨, 64×64 정사각 블록(아이템별 블록 색 + SVG 아이콘 + 10px 라벨), 빈 칸은 남색 점선. 활성 아이템은 남색 면 + 남은 시간 막대.
+- **FloatingScores**: Black Han Sans, 남색(어두운 면 위에서는 크림).
+- 모든 게임 화면에서 탭바·Footer 숨김.
+
+### 7.4 결과 `app/result/page.tsx`
+- 게임 색 헤더 띠: 게임 이름, 큰 점수(64, 카운트업), 등급/메시지, GameArt.
+- 기록 블록 2×2(정답·오답·최고 콤보·걸린 시간), 새 배지/업적은 평평한 모달(크림 면, 남색 제목, 닫기 48).
+- 하단 버튼: "다시 하기"(남색 블록, 크림 글자) · "홈으로"(흰 블록, 남색 글자), 각각 높이 64 이상.
+- 저장 로직(`resultId`, `claimSave`, 이동 순서)은 건드리지 않는다.
+
+### 7.5 하위 페이지
+- **랭킹**(노랑 헤더): 필터(게임/기간/난이도)는 평평한 칩 블록(선택 = 남색), 순위 목록은 줄 단위 블록(1~3위 노랑/파랑/주황 원형 순위 배지), 내 기록 강조 = 크림 면 + 남색 왼쪽 굵은 막대 금지(§1 규칙 1) → 대신 행 전체를 노랑 면으로.
+- **리포트**(하늘 헤더): ParentLock은 크림 화면 + 큰 문제 + 숫자 입력 블록. 주간 차트는 막대 = 블록 색, 축/눈금 최소화. 게임별 진행 카드 = 게임 색 띠. 인사이트 = 흰 블록.
+- **나/프로필**(분홍 헤더, 오른쪽 설정 버튼): 프로필 카드 = 큰 아바타 원 + 이름, 프로필 목록·추가는 블록, 삭제는 빨강 블록(확인 대화 유지).
+- **설정**(라벤더 헤더): 항목 = 흰 블록 행, 토글은 평평한 스위치(켜짐 = 남색 트랙 + 노랑 손잡이), 슬라이더 평평하게.
+- **소개/개인정보/약관**(남색 헤더, 크림 글자): 본문은 크림 바탕 + Pretendard 16/1.7, 섹션 제목 Black Han Sans 22.
+
+---
+
+## 8. 그 밖에
+
+- `public/manifest.json`·`viewport.themeColor`: `theme_color`/`background_color` = `#FFF4D6`.
+- OG 이미지(`app/opengraph-image.tsx`, `lib/gameMetadata.tsx`): 홈은 코발트 + 크림 글자 + 도형, 게임별은 게임 색 + 남색 글자 + GameArt 도형. 기존 폰트 로딩 방식은 유지.
+- 아이콘 파일(`app/icon.png` 등 여우 마크)은 바꾸지 않는다.
+- `CLAUDE.md`의 Styling·Conventions(이모지 아이콘 정책, 토큰 이름, 팔레트 이름)를 새 체계로 갱신.
+
+## 9. 바꾸지 않는 것
+스토어와 persist 키·마이그레이션, 게임 규칙·점수 계산·타이머, 라우트, `GameResult` 파이프라인, 사운드, 서비스 워커, 프로필 스코프. 화면 구조를 바꾸다 로직을 건드려야 하면 멈추고 보고한다.
+
+---
+
+## 10. 실행 계획 (Phase)
+
+통합 브랜치 `design/color-block`. 각 Phase의 워커는 그 시점의 통합 브랜치에서 자기 워크트리를 만들고, 끝나면 코디네이터가 통합 브랜치에 일렬로 쌓는다. Phase 사이마다 통합 트리에서 `npm run build` + `npm run lint`(에러 0, 새 경고 0) + 스크린샷 검토.
+
+| Phase | 내용 | 파일 범위 |
+|---|---|---|
+| 1 기반 | 토큰·폰트·`.press`/포커스 유틸, `components/icons`, `components/art/GameArt`, `Button`, `TabBar`, `PageHeader`, Nav 제거·Footer, `layout.tsx`, `types/game.ts`(색·category·모드 색), MotionConfig, 구 클래스는 **임시 별칭으로 유지** | globals.css, layout.tsx, types/game.ts, components/{icons,art}, components/ui/{Button,TabBar,PageHeader,Nav,Footer,index}, AccessibilityProvider |
+| 2A 홈·결과 | 7.1, 7.4, GameCard→띠, ShareCard | app/page.tsx, app/result/page.tsx, components/ui/{GameCard,ShareCard} |
+| 2B 하위 페이지 | 7.5 | app/{leaderboard,report,profile,settings,about,privacy,terms}, components/{leaderboard,report,user,accessibility} |
+| 2C 게임 셸 | 7.2, 7.3 공용 부분 + 파일럿 1개(순서 맞추기) | components/game/GameReadyScreen, components/ui/{GameHeader,ModeSelector,DifficultySelector,PowerUpTray,ComboBadge,FloatingScores}, hooks/useGameEffects(색만), app/games/sequence |
+| 3 게임 6개 | 각 게임 ready→GameReadyScreen, 플레이 요소 평면화 | 3A math-pop · 3B mole-math, memory-match · 3C word-hunt, color-touch, shape-match |
+| 4 정리·QA | 구 클래스/토큰/폰트/에셋 삭제, 접근성 3모드 전수 점검, 대비표, manifest/OG, CLAUDE.md, 전 화면 스크린샷 | 전역 |
+| 5 독립 리뷰 | 명세 대비 전체 diff 리뷰 → 수정 | 리뷰 결과에 따름 |
+
+### 공통 완료 기준
+- `npm run build` 통과, `npm run lint` 에러 0 · 이 브랜치가 만든 새 경고 0.
+- 맡은 화면을 390×844와 1280×800에서 스크린샷(가능하면 `.high-contrast`, `.large-text` 켠 상태도) — 파일 경로를 보고.
+- 하드코딩 hex 0건(§2.7 예외 제외), Tailwind 기본 팔레트 유틸 0건, `box-shadow`/`border-radius`(0·999 외)/`gradient` 신규 0건.
+- 터치 타깃 48 이상, 포커스 링 보임, 대비 기준 충족.
+- 커밋 메시지 영어, `feat:`/`fix:`/`style:`/`chore:` 프리픽스(CLAUDE.md).
