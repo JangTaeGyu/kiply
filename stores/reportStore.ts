@@ -18,6 +18,14 @@ interface ReportState {
   transferProfile: (from: string, to: string) => void;
 }
 
+/**
+ * Classic-game entries: the ones whose score is a game score. Creative rounds
+ * (kind: 'creative') count as plays but their score is an idea count, so the
+ * score views leave them out. Entries saved before creativity mode have no
+ * kind and stay classic.
+ */
+const isScored = (entry: GameHistoryEntry) => entry.kind !== 'creative';
+
 const formatDate = (timestamp: number): string => {
   const date = new Date(timestamp);
   return date.toISOString().split('T')[0];
@@ -80,7 +88,7 @@ export const useReportStore = create<ReportState>()(
           const activity = activityMap.get(date);
           if (activity) {
             activity.gamesPlayed += 1;
-            activity.totalScore += entry.score;
+            if (isScored(entry)) activity.totalScore += entry.score;
             activity.totalTime += entry.timeSpent;
           }
         });
@@ -91,7 +99,7 @@ export const useReportStore = create<ReportState>()(
       getGameProgress: (gameId, profileId) => {
         const gameHistory = get()
           .getProfileHistory(profileId)
-          .filter((e) => e.gameId === gameId);
+          .filter((e) => e.gameId === gameId && isScored(e));
 
         if (gameHistory.length === 0) return null;
 
@@ -187,7 +195,7 @@ export const useReportStore = create<ReportState>()(
         }
 
         // Suggestions
-        const playedGameIds = new Set(history.map((e) => e.gameId));
+        const playedGameIds = new Set(history.filter(isScored).map((e) => e.gameId));
         const unplayedGames = GAMES.filter((g) => !playedGameIds.has(g.id));
         if (unplayedGames.length > 0 && playedGameIds.size > 0) {
           insights.push({

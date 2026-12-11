@@ -10,6 +10,25 @@ export interface GameHistoryEntry {
   timeSpent: number;
   date: number;
   difficulty?: string;
+  /**
+   * 'creative' for a creativity-mode round: `score` is then its idea count
+   * and the score views (progress, weekly score) leave it out. Unset for the
+   * classic games, including every entry saved before creativity mode.
+   */
+  kind?: 'creative';
+  /** Creative rounds only: what the round made, for the report's creativity section. */
+  creative?: CreativeHistoryDetail;
+}
+
+export interface CreativeHistoryDetail {
+  /** Ideas this profile had never made before */
+  newIdeas: number;
+  /** Number of different methods used */
+  methods: number;
+  /** Labels of the methods used ("두 마리", "덧셈") */
+  methodLabels?: string[];
+  /** Saved artwork or rhythm id (making games) */
+  savedId?: string;
 }
 
 export interface DailyActivity {
