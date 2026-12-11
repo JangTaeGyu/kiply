@@ -17,7 +17,7 @@ import { BADGES } from '@/types/badge';
 import { getAchievement, RARITY_LABELS, Achievement, AchievementId } from '@/types/achievement';
 import { DIFFICULTIES, GAME_MODES } from '@/types/game';
 import { CREATIVE_GAMES, CreativeGameId, CreativeResultDetail, isCreativeGameId } from '@/types/creative';
-import { CREATIVE_RECORD_BLOCKS } from '@/components/creative';
+import { ArtworkView, CREATIVE_RECORD_BLOCKS, describeArtwork, useProfileArtworks } from '@/components/creative';
 import type { StoredGameResult } from '@/stores/gameStore';
 
 const getResultMessage = (score: number): { message: string; subMessage: string } => {
@@ -324,6 +324,29 @@ interface CreativeResultBodyProps {
 }
 
 /**
+ * "오늘 만든 작품": the artwork a making game saved this round, drawn again
+ * from its data on a block of the game color. Read after hydration from the
+ * active profile's artworks; nothing when the id is not there (a rhythm, or
+ * an artwork the 30-artwork cap has dropped since).
+ */
+function SavedArtwork({ savedId, gameId }: { savedId: string; gameId: CreativeGameId }) {
+  const headingId = useId();
+  const artwork = useProfileArtworks()?.find((a) => a.id === savedId);
+  if (!artwork) return null;
+
+  return (
+    <section aria-labelledby={headingId} className="px-5 pt-5">
+      <h2 id={headingId} className="mb-2 font-sans text-xs font-extrabold">
+        오늘 만든 작품
+      </h2>
+      <div className="flex justify-center p-3" style={{ backgroundColor: `var(--game-${gameId})` }}>
+        <ArtworkView artwork={artwork} size={200} label={describeArtwork(artwork)} />
+      </div>
+    </section>
+  );
+}
+
+/**
  * The creative result (plan §5, mockup board 10): the game-color band with
  * the idea count and a praise line instead of a score and grade, the round's
  * record blocks, today's ideas with their "새" tags, and 다시 만들기 / 홈으로.
@@ -404,6 +427,8 @@ function CreativeResultBody({
           />
         ))}
       </motion.dl>
+
+      {making && detail?.savedId && <SavedArtwork savedId={detail.savedId} gameId={gameId} />}
 
       {ideas.length > 0 && (
         <section aria-labelledby={listHeadingId} className="px-5 pt-5">
