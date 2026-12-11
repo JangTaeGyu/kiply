@@ -1,6 +1,6 @@
 'use client';
 
-import { motion } from 'framer-motion';
+import { CheckIcon } from '@/components/icons';
 import { UserProfile } from '@/types/user';
 
 interface ProfileCardProps {
@@ -12,6 +12,11 @@ interface ProfileCardProps {
   showActions?: boolean;
 }
 
+/**
+ * Profile row block: white, or yellow for the profile in use (the same "this
+ * is me" color as the leaderboard). The row itself switches profiles; edit
+ * and delete are separate blocks beside it, not nested inside it.
+ */
 export function ProfileCard({
   profile,
   isActive,
@@ -21,61 +26,54 @@ export function ProfileCard({
   showActions = false,
 }: ProfileCardProps) {
   return (
-    <motion.div
-      whileTap={{ scale: 0.98 }}
-      onClick={onClick}
-      className={`sticker relative p-4 cursor-pointer transition-all
-        ${isActive ? 'border-primary!' : ''}`}
-    >
-      <div className="flex items-center gap-3">
-        <div className={`w-14 h-14 rounded-[var(--radius-chip)] border-2 border-line flex items-center justify-center text-3xl
-          ${isActive ? 'bg-primary-light/40' : 'bg-paper'}`}
+    <div className={`flex items-stretch ${isActive ? 'bg-block-yellow' : 'bg-surface'}`}>
+      <button
+        type="button"
+        onClick={onClick}
+        aria-pressed={isActive}
+        className="press touch-target flex min-h-[76px] min-w-0 flex-1 items-center gap-3 px-3 text-left text-ink"
+      >
+        <div
+          aria-hidden="true"
+          className="flex h-14 w-14 shrink-0 items-center justify-center rounded-round bg-ground text-[30px] leading-none"
         >
           {profile.avatar}
         </div>
-        <div className="flex-1">
-          <h3 className="text-ink">{profile.name}</h3>
-          {isActive && (
-            <span className="text-xs text-primary-deep font-medium">현재 사용 중</span>
-          )}
+        <div className="min-w-0 flex-1">
+          <div className="truncate font-display text-[22px] leading-tight">{profile.name}</div>
+          {isActive && <div className="mt-0.5 text-xs font-extrabold">현재 사용 중</div>}
         </div>
         {isActive && (
-          <motion.div
-            initial={{ scale: 0 }}
-            animate={{ scale: 1 }}
-            className="w-6 h-6 bg-primary border-2 border-ink rounded-full flex items-center justify-center"
-          >
-            <span className="text-white text-sm">✓</span>
-          </motion.div>
+          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-round bg-ink text-block-yellow">
+            <CheckIcon size={16} strokeWidth={3} />
+          </div>
         )}
-      </div>
+      </button>
 
-      {showActions && (
-        <div className="flex gap-2 mt-3 pt-3 border-t-2 border-line/50">
+      {showActions && (onEdit || onDelete) && (
+        <div className="flex shrink-0 items-center gap-1.5 pr-3">
           {onEdit && (
             <button
-              onClick={(e) => {
-                e.stopPropagation();
-                onEdit();
-              }}
-              className="flex-1 py-2 text-sm text-ink-soft hover:text-primary-deep transition-colors"
+              type="button"
+              onClick={onEdit}
+              aria-label={`${profile.name} 수정`}
+              className="press touch-target h-12 bg-ink px-3 font-display text-base leading-none text-on-dark"
             >
               수정
             </button>
           )}
           {onDelete && (
             <button
-              onClick={(e) => {
-                e.stopPropagation();
-                onDelete();
-              }}
-              className="flex-1 py-2 text-sm text-ink-soft hover:text-error-deep transition-colors"
+              type="button"
+              onClick={onDelete}
+              aria-label={`${profile.name} 삭제`}
+              className="press touch-target h-12 bg-block-red px-3 font-display text-base leading-none text-ink"
             >
               삭제
             </button>
           )}
         </div>
       )}
-    </motion.div>
+    </div>
   );
 }

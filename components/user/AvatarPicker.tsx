@@ -1,33 +1,34 @@
 'use client';
 
-import { motion } from 'framer-motion';
 import { AVATAR_OPTIONS } from '@/types/user';
 
 interface AvatarPickerProps {
   selected: string;
   onSelect: (avatar: string) => void;
+  /** id of the visible label naming this group */
+  labelledBy?: string;
 }
 
-export function AvatarPicker({ selected, onSelect }: AvatarPickerProps) {
+/** Grid of round avatar buttons; the selected one is an ink circle */
+export function AvatarPicker({ selected, onSelect, labelledBy }: AvatarPickerProps) {
   return (
-    <div className="grid grid-cols-5 gap-2">
-      {AVATAR_OPTIONS.map((avatar, index) => (
-        <motion.button
-          key={avatar}
-          initial={{ opacity: 0, scale: 0 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ delay: index * 0.02 }}
-          whileTap={{ scale: 0.9 }}
-          onClick={() => onSelect(avatar)}
-          className={`w-12 h-12 rounded-[var(--radius-chip)] flex items-center justify-center text-2xl transition-all
-            ${selected === avatar
-              ? 'bg-primary/20 ring-2 ring-primary scale-110'
-              : 'bg-paper hover:bg-primary/10'
+    <div role="group" aria-labelledby={labelledBy} className="grid grid-cols-5 gap-2">
+      {AVATAR_OPTIONS.map((avatar) => {
+        const isSelected = selected === avatar;
+        return (
+          <button
+            key={avatar}
+            type="button"
+            aria-pressed={isSelected}
+            onClick={() => onSelect(avatar)}
+            className={`press touch-target flex aspect-square w-full items-center justify-center rounded-round text-[28px] leading-none ${
+              isSelected ? 'bg-ink' : 'bg-surface'
             }`}
-        >
-          {avatar}
-        </motion.button>
-      ))}
+          >
+            {avatar}
+          </button>
+        );
+      })}
     </div>
   );
 }
