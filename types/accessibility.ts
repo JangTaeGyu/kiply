@@ -64,39 +64,37 @@ export const ACCESSIBLE_COLORS = {
   surface: '#FFFFFF',
 };
 
-// Balloon colors for different color modes
-// Default: Bright, colorful palette
+// Balloon colors for each color mode (math-pop only). Spec §2.2 block colors
+// as hex because the balloons are colored from JS (spec §2.7). Left out of
+// every set: teal (the play area itself), green / red (the correct / wrong
+// flash) and cobalt (ink on it is 2.38:1). Ink numbers on every color ≥ 6.88:1.
+// Default: a varied set
 export const BALLOON_COLORS_DEFAULT = [
-  '#FF6B6B', // Red
-  '#4ECDC4', // Teal
-  '#45B7D1', // Blue
-  '#96CEB4', // Green
-  '#FFEAA7', // Yellow
-  '#DDA0DD', // Purple
-  '#98D8C8', // Mint
+  '#FFC83D', // block-yellow   ink 10.44:1
+  '#FF8FB8', // block-pink     ink 7.59:1
+  '#FF8A3D', // block-orange   ink 6.88:1
+  '#4CC3FF', // block-sky      ink 8.12:1
+  '#B9A4FF', // block-lavender ink 7.55:1
+  '#7FB2FF', // block-blue     ink 7.47:1
 ];
 
-// Colorblind-friendly palette (optimized for deuteranopia and protanopia)
-// Uses blue-orange color scheme which is distinguishable by most color blind people
+// Colorblind: stays apart for red-green color blindness (simulated deutan /
+// protan ΔE ≥ 13.9 between colors and against the teal play area); sky,
+// lavender and blue merge for deutans, so only sky is kept of the three
 export const BALLOON_COLORS_COLORBLIND = [
-  '#0077BB', // Blue
-  '#EE7733', // Orange
-  '#009988', // Teal
-  '#CC3311', // Vermillion
-  '#33BBEE', // Cyan
-  '#EE3377', // Magenta
-  '#BBBBBB', // Gray
+  '#FFC83D', // block-yellow  ink 10.44:1
+  '#FF8A3D', // block-orange  ink 6.88:1
+  '#4CC3FF', // block-sky     ink 8.12:1
+  '#FF8FB8', // block-pink    ink 7.59:1
 ];
 
-// High contrast palette (for low vision users)
+// High contrast: the block colors with the strongest ink contrast (≥ 7.5:1);
+// the balloons also get an ink edge in this mode
 export const BALLOON_COLORS_HIGH_CONTRAST = [
-  '#FF0000', // Pure Red
-  '#0000FF', // Pure Blue
-  '#00AA00', // Green
-  '#FF00FF', // Magenta
-  '#00FFFF', // Cyan
-  '#FFFF00', // Yellow
-  '#FF8800', // Orange
+  '#FFC83D', // block-yellow   ink 10.44:1
+  '#4CC3FF', // block-sky      ink 8.12:1
+  '#FF8FB8', // block-pink     ink 7.59:1
+  '#B9A4FF', // block-lavender ink 7.55:1
 ];
 
 // Get balloon colors based on color mode
