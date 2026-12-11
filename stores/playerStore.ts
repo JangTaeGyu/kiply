@@ -4,11 +4,24 @@ import { PlayerStats, BADGES, ALL_GAME_IDS, Badge } from '@/types/badge';
 import { GameResult } from '@/types/game';
 import { getActiveProfileId, readPersistedProfileId } from '@/lib/profileScope';
 
+/**
+ * gamesPlayed key of a creativity-mode game: 'create:mole-math'. Kept apart
+ * from the classic keys ('mole-math'), which drive the per-game badges and the
+ * master badge (ALL_GAME_IDS) — creative play never counts toward those.
+ */
+export const creativePlayKey = (gameId: string) => `create:${gameId}`;
+
 interface PlayerState {
   /** Stats keyed by profile id. Never mutate — replace the bucket. */
   byProfile: Record<string, PlayerStats>;
   getStats: (profileId?: string) => PlayerStats;
   addGameResult: (gameId: string, result: GameResult) => string[];
+  /**
+   * A creativity-mode round (docs/planning/creative-mode.html §6, decision 5):
+   * +1 total play and +1 under creativePlayKey(gameId); score, combo and the
+   * classic per-game count stay as they were. Returns newly earned badges.
+   */
+  addCreativePlay: (gameId: string) => string[];
   checkBadges: () => string[];
   getUnlockedBadges: () => Badge[];
   getLockedBadges: () => Badge[];
@@ -64,6 +77,23 @@ export const usePlayerStore = create<PlayerState>()(
         });
 
         // Check for new badges
+        return get().checkBadges();
+      },
+
+      addCreativePlay: (gameId: string) => {
+        const profileId = getActiveProfileId();
+        const key = creativePlayKey(gameId);
+
+        set((state) => {
+          const stats = state.byProfile[profileId] ?? EMPTY_STATS;
+          const updated: PlayerStats = {
+            ...stats,
+            totalGamesPlayed: stats.totalGamesPlayed + 1,
+            gamesPlayed: { ...stats.gamesPlayed, [key]: (stats.gamesPlayed[key] || 0) + 1 },
+          };
+          return { byProfile: { ...state.byProfile, [profileId]: updated } };
+        });
+
         return get().checkBadges();
       },
 

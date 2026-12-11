@@ -394,7 +394,7 @@ td:first-child{white-space:nowrap}
 <thead><tr><th>스토어</th><th>창의 결과일 때</th></tr></thead>
 <tbody>
 <tr><td><code>creativeStore</code></td><td><code>finish()</code>에서 <code>recordIdeas(gameId, keys)</code> — 결과 화면 전에 기록</td></tr>
-<tr><td><code>playerStore</code></td><td><code>addGameResult(gameId, { ...result, score: 0, maxCombo: 0 })</code>: <code>totalGamesPlayed</code>와 <code>gamesPlayed[gameId]</code>만 늘고 총점·최고점·최고 콤보는 그대로. 플레이 횟수 배지("첫 걸음", "두더지 헌터" 같은 N회 플레이 배지)는 창의 플레이로도 받을 수 있습니다(결정 5의 "플레이 횟수에 포함").</td></tr>
+<tr><td><code>playerStore</code></td><td><code>addCreativePlay(gameId)</code>: <code>totalGamesPlayed</code> +1(결정 5의 "플레이 횟수에 포함")과 게임별 횟수는 따로 <code>gamesPlayed['create:&lt;id&gt;']</code>(<code>creativePlayKey(id)</code>) +1. 클래식 키 <code>gamesPlayed['&lt;id&gt;']</code>, 총점·최고점·최고 콤보는 그대로입니다. 그래서 게임별 배지("두더지 헌터" 등 5회 플레이)와 "마스터"(<code>ALL_GAME_IDS</code>)는 클래식 플레이로만 받고, 전체 횟수 배지("첫 걸음" 1회, "열정 만점" 20회)에는 창의 플레이도 들어갑니다. 나중의 창의 배지는 <code>create:</code> 키를 읽으면 됩니다.</td></tr>
 <tr><td><code>leaderboardStore</code></td><td>저장하지 않음</td></tr>
 <tr><td><code>reportStore</code></td><td><code>kind: 'creative'</code>, <code>score</code>=아이디어 수, <code>creative: { newIdeas, methods, methodLabels?, savedId? }</code>. 주간 게임 횟수·플레이 시간에는 들어가고, 주간 총점·게임별 진행(평균·최고 점수)·"새로운 도전" 제안에서는 빠집니다.</td></tr>
 <tr><td><code>achievementStore</code></td><td><code>recordPlayDate()</code>(연속 플레이일), 업적 검사는 점수·콤보·정답 0으로 — 연속 플레이 업적만 나올 수 있음</td></tr>

@@ -443,7 +443,7 @@ export default function ResultPage() {
   const currentResult = useGameStore((s) => s.currentResult);
   const clearResult = useGameStore((s) => s.clearResult);
   const claimSave = useGameStore((s) => s.claimSave);
-  const { addGameResult } = usePlayerStore();
+  const { addGameResult, addCreativePlay } = usePlayerStore();
   const { addEntry } = useLeaderboardStore();
   const { addHistoryEntry } = useReportStore();
   const { getCurrentProfile } = useUserStore();
@@ -509,9 +509,9 @@ export default function ResultPage() {
 
       recordPlayDate();
 
-      // Play count only: a zero score and combo leave total/best score and
-      // best combo as they were
-      const earnedBadges = addGameResult(gameId, { ...currentResult, score: 0, maxCombo: 0 });
+      // Total play count only, plus the game's 'create:<id>' count: score
+      // stats and the classic per-game counts (badges) stay as they were
+      const earnedBadges = addCreativePlay(gameId);
       if (earnedBadges.length > 0) {
         setNewBadges(earnedBadges);
         setTimeout(() => setShowBadgeModal(true), 2500);
@@ -608,7 +608,7 @@ export default function ResultPage() {
     // The modal timeouts above are deliberately not cleared: under StrictMode
     // the cleanup would cancel them and claimSave stops the re-run from
     // scheduling them again.
-  }, [currentResult, claimSave, addGameResult, addEntry, addHistoryEntry, getCurrentProfile, checkAndUnlockAchievements, recordPlayDate]);
+  }, [currentResult, claimSave, addGameResult, addCreativePlay, addEntry, addHistoryEntry, getCurrentProfile, checkAndUnlockAchievements, recordPlayDate]);
 
   // Score count-up and confetti. Kept apart from the save effect so that it
   // restarts after StrictMode's cleanup instead of being skipped by the save
