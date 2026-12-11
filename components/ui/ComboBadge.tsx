@@ -6,23 +6,30 @@ interface ComboBadgeProps {
   combo: number;
   /** Combo count at which the badge appears. */
   threshold?: number;
+  /**
+   * 'yellow' (default, spec §7.3). 'ink' (ink block, yellow text) for a
+   * yellow play area, where a yellow badge would lose its edge.
+   */
+  tone?: 'yellow' | 'ink';
+  /** Positioning from the parent, e.g. QuestionBlock hangs it bottom-right. */
+  className?: string;
 }
 
-/** The 🔥 N 콤보! chip, previously re-implemented in every game. */
-export function ComboBadge({ combo, threshold = 3 }: ComboBadgeProps) {
+/** Flat "콤보 ×N" block. Re-keyed on every combo so it bumps once per hit. */
+export function ComboBadge({ combo, threshold = 3, tone = 'yellow', className = '' }: ComboBadgeProps) {
   if (combo < threshold) return null;
 
   return (
     <motion.div
       key={combo}
-      initial={{ scale: 0, rotate: -6 }}
-      animate={{ scale: 1, rotate: 0 }}
+      initial={{ scale: 0.7 }}
+      animate={{ scale: 1 }}
       transition={{ type: 'spring', stiffness: 500, damping: 20 }}
-      className="inline-flex items-center chip-sticker px-3 py-0.5"
+      className={`inline-flex h-10 items-center px-4 font-display text-lg leading-none tabular-nums ${
+        tone === 'ink' ? 'bg-ink text-block-yellow' : 'bg-block-yellow text-ink'
+      } ${className}`}
     >
-      <span className="text-lg font-display tabular-nums bg-gradient-to-r from-orange-500 via-red-500 to-yellow-500 bg-clip-text text-transparent">
-        🔥 {combo} 콤보!{combo >= 10 ? ' ⚡' : combo >= 5 ? ' ✨' : ''}
-      </span>
+      콤보 ×{combo}
     </motion.div>
   );
 }
