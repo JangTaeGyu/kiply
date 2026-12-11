@@ -81,8 +81,17 @@ app/result/page.tsx  ── useEffect + hasSaved 가드로 정확히 1회 실행
 | `achievementStore` | `kiply-achievements` | 업적, 연속 플레이일 — 프로필별 |
 | `accessibilityStore` | `kiply-accessibility` | 고대비/큰글씨/음성/풍선 크기·속도 등 |
 | `settingsStore` | `kiply-settings` | 사운드 on/off, 볼륨 |
+| `creativeStore` | `kiply-creative` | 창의력 모드: 홈 토글 상태, 인정된 아이디어 키("새" 판정), 작품·리듬 — 프로필별. 공개 스위치가 꺼진 빌드에서는 읽지도 쓰지도 않음(`skipHydration`) |
 
 **Hydration**: persist된 값을 첫 렌더에서 바로 읽는 스토어(`userStore`, `accessibilityStore`)는 `_hasHydrated` 플래그 + `onRehydrateStorage` 패턴을 씁니다. UI는 `_hasHydrated`가 true가 될 때까지 서버 렌더와 동일한 fallback을 보여줘야 합니다(`app/page.tsx`의 프로필 표시 참고). 새로 만드는 persist 스토어가 초기 렌더에 영향을 준다면 같은 패턴을 따르세요.
+
+### 창의력 모드 (`/create/*`)
+
+홈 머리 영역의 "창의력 모드" 토글을 켜면 7개 게임 띠가 정답이 여러 개인 창의 게임(식 만들기 · 나만의 짝꿍 · 단어 만들기 · 색칠 놀이 · 10 만들기 두더지 · 나만의 리듬 · 도형 그림 만들기)으로 바뀝니다. 기획·구현 노트·공개 방법은 `docs/planning/creative-mode.html`(§12 셸 API, §13 구현 결과), 화면은 `docs/planning/creative-screens.html`.
+
+- **공개 스위치**: 빌드 시점 환경 변수 `NEXT_PUBLIC_CREATIVE_MODE=on`일 때만 토글·`/create/*`·창의 배지·공유 이미지가 존재합니다(`lib/creativeFlag.ts`, `next.config.ts`). 꺼져 있으면 `/create/*`는 404이고 저장소에도 흔적이 없습니다. 로컬에서 보려면 `NEXT_PUBLIC_CREATIVE_MODE=on npm run dev`.
+- **구조**: 카탈로그는 `types/creative.ts`, 콘텐츠(어휘·카드 태그·그림·식 규칙)는 `types/creative-content/`, 공용 셸은 `components/creative/`(`CreativeReadyScreen` · `IdeaHeader` · `IdeaTray` · `ArtworkView` · `ShapeCanvas` · `RhythmView`)와 `hooks/useCreativeSession.ts`(`@/hooks` 배럴에서는 빠져 있음 — 직접 import). 게임 화면은 `app/create/<id>/`.
+- **결과 저장 규칙**: `GameResult.kind === 'creative'`이면 결과 화면이 랭킹에 넣지 않고 점수 통계도 건드리지 않습니다. `totalGamesPlayed`와 연속 플레이일만 늘고, 게임별 횟수는 `gamesPlayed['create:<id>']`에 따로 쌓여 기존 게임별 배지와 섞이지 않습니다. 리포트 엔트리는 `kind: 'creative'`로 남고 점수 그래프에서 빠집니다.
 
 ### 프로필 스코프
 
@@ -144,5 +153,6 @@ app/result/page.tsx  ── useEffect + hasSaved 가드로 정확히 1회 실행
   - `docs/design/color-block-spec.html` — 현재 디자인(컬러 블록) 명세와 Phase별 구현 노트(§11–§13)
   - `docs/design/mockups/c-*.html` — 채택 시안(홈 · 게임 준비 · 게임 플레이), `docs/design/proposals.html` — 시안 3종 비교
   - `docs/maintenance-review.html` — 2026-12 유지보수 점검과 남은 과제, `docs/redesign/` — 리뉴얼 진행 기록과 화면 모음
+  - `docs/planning/` — 창의력 모드 기획·시안·구현 결과·화면 모음 (`plans/`라는 이름은 `.gitignore`에 걸리므로 쓰지 않음)
 - `plans/kiply-game-plan.md` — 브랜드/게임 기획, 로드맵 (gitignore 처리되어 있음)
 - `tasks/001-math-pop-enhancement.md` — math-pop Phase 1~7 고도화 체크리스트 (전부 완료 상태)
