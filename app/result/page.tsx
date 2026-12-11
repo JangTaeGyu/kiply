@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { GameArt } from '@/components/art';
 import { CloseIcon, HomeIcon, PlayIcon } from '@/components/icons';
 import { Button } from '@/components/ui';
+import { useModalFocus } from '@/hooks';
 import { useGameStore } from '@/stores/gameStore';
 import { usePlayerStore } from '@/stores/playerStore';
 import { useLeaderboardStore } from '@/stores/leaderboardStore';
@@ -173,49 +174,7 @@ function ResultModal({ title, description, confirmLabel, onClose, fallbackFocusR
   const titleId = useId();
   const descriptionId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
-  const onCloseRef = useRef(onClose);
-
-  useEffect(() => {
-    onCloseRef.current = onClose;
-  }, [onClose]);
-
-  useEffect(() => {
-    const panel = panelRef.current;
-    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const fallback = fallbackFocusRef.current;
-    panel?.querySelector<HTMLElement>('[data-autofocus]')?.focus();
-
-    const onKeyDown = (e: KeyboardEvent) => {
-      // Two dialogs can be up at once: only the one holding focus reacts
-      if (!panel || !panel.contains(document.activeElement)) return;
-
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        onCloseRef.current();
-        return;
-      }
-      if (e.key !== 'Tab') return;
-
-      const focusables = Array.from(panel.querySelectorAll<HTMLElement>('button:not(:disabled)'));
-      if (focusables.length === 0) return;
-      const first = focusables[0];
-      const last = focusables[focusables.length - 1];
-      if (e.shiftKey && (document.activeElement === first || document.activeElement === panel)) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && document.activeElement === last) {
-        e.preventDefault();
-        first.focus();
-      }
-    };
-
-    document.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.removeEventListener('keydown', onKeyDown);
-      if (previous && previous !== document.body && previous.isConnected) previous.focus();
-      else fallback?.focus();
-    };
-  }, [fallbackFocusRef]);
+  useModalFocus(panelRef, onClose, fallbackFocusRef);
 
   return (
     <motion.div

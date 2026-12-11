@@ -1,9 +1,10 @@
 'use client';
 
-import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useId, useRef, useState, type ReactNode, type RefObject } from 'react';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Button, PageHeader } from '@/components/ui';
+import { useModalFocus } from '@/hooks';
 import { ArrowRightIcon, CloseIcon, SettingsIcon } from '@/components/icons';
 import { AvatarPicker, ProfileCard } from '@/components/user';
 import { useUserStore } from '@/stores/userStore';
@@ -12,26 +13,24 @@ import { AVATAR_OPTIONS, MAX_PROFILES } from '@/types/user';
 
 type ModalState = 'none' | 'create' | 'edit' | 'delete';
 
-/** Flat modal: cream panel on an ink scrim. Escape or a scrim tap closes it. */
+/**
+ * Flat modal: cream panel on an ink scrim. Escape or a scrim tap closes it;
+ * Tab stays inside, and focus returns to the button that opened it (or to
+ * `fallbackRef` when that button is gone, e.g. after a delete).
+ */
 function Dialog({
   titleId,
   onClose,
+  fallbackRef,
   children,
 }: {
   titleId: string;
   onClose: () => void;
+  fallbackRef: RefObject<HTMLElement | null>;
   children: ReactNode;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    panelRef.current?.focus();
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onClose]);
+  useModalFocus(panelRef, onClose, fallbackRef);
 
   return (
     <motion.div
@@ -70,6 +69,7 @@ export default function ProfilePage() {
   } = useUserStore();
 
   const [modalState, setModalState] = useState<ModalState>('none');
+  const listRef = useRef<HTMLUListElement>(null);
   const [editingProfileId, setEditingProfileId] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [avatar, setAvatar] = useState(AVATAR_OPTIONS[0]);
@@ -168,8 +168,9 @@ export default function ProfilePage() {
         {_hasHydrated ? (
           <div className="space-y-2">
             {/* Profile List */}
+            {/* tabIndex -1: where a dialog returns focus when its trigger is gone */}
             {profiles.length > 0 && (
-              <ul className="flex flex-col gap-2">
+              <ul ref={listRef} tabIndex={-1} aria-label="프로필 목록" className="flex flex-col gap-2">
                 {profiles.map((profile) => (
                   <li key={profile.id}>
                     <ProfileCard
@@ -223,7 +224,7 @@ export default function ProfilePage() {
       {/* Create/Edit Modal */}
       <AnimatePresence>
         {(modalState === 'create' || modalState === 'edit') && (
-          <Dialog titleId={formTitleId} onClose={resetForm}>
+          <Dialog titleId={formTitleId} onClose={resetForm} fallbackRef={listRef}>
             <h2 id={formTitleId} className="text-[28px] leading-tight">
               {modalState === 'create' ? '새 프로필 만들기' : '프로필 수정'}
             </h2>
@@ -270,7 +271,7 @@ export default function ProfilePage() {
       {/* Delete Confirmation Modal */}
       <AnimatePresence>
         {modalState === 'delete' && profileToDelete && (
-          <Dialog titleId={deleteTitleId} onClose={resetForm}>
+          <Dialog titleId={deleteTitleId} onClose={resetForm} fallbackRef={listRef}>
             <div className="flex flex-col items-center text-center">
               <div
                 aria-hidden="true"
