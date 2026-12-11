@@ -122,6 +122,8 @@ export interface CreativeResultDetail {
   ideas: string[];
   /** How many of them this profile had never made before. */
   newIdeas: number;
+  /** Parallel to `ideas`: true where that idea was new for this profile (the "새" tag). */
+  newFlags?: boolean[];
   /** Number of different methods / reasons / kinds used (flexibility). */
   methods: number;
   /** Labels for the methods used, for the praise line ("덧셈", "뺄셈"). */

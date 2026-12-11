@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import Link from 'next/link';
 import { BackIcon, ClockIcon, HeartIcon } from '@/components/icons';
@@ -18,6 +18,12 @@ interface GameHeaderProps {
   showBack?: boolean;
   stage?: number;
   stageProgress?: { current: number; total: number };
+  /** Word after the score. Default '점'; creative games show '아이디어', '조합'… */
+  scoreUnit?: string;
+  /** Extra block at the right end of the bar, after the timer (e.g. a "끝내기" button) */
+  trailing?: ReactNode;
+  /** Exit button target. Default '/'. */
+  backHref?: string;
 }
 
 /** Score change shown above the number; id restarts the animation. */
@@ -41,6 +47,9 @@ export function GameHeader({
   showBack = true,
   stage,
   stageProgress,
+  scoreUnit = '점',
+  trailing,
+  backHref = '/',
 }: GameHeaderProps) {
   // Previous-value-in-state pattern: the pop shows the real change (+15,
   // +60 on a stage clear, -5 on an endless-mode miss), not a fixed "+10".
@@ -68,7 +77,7 @@ export function GameHeader({
         <div className="flex justify-start">
           {showBack && (
             <Link
-              href="/"
+              href={backHref}
               aria-label="홈으로 돌아가기"
               className="press touch-target flex h-12 w-12 items-center justify-center rounded-round bg-ground text-ink"
             >
@@ -88,7 +97,7 @@ export function GameHeader({
           >
             {score}
           </motion.div>
-          <div className="text-sm font-extrabold">점</div>
+          <div className="text-sm font-extrabold">{scoreUnit}</div>
 
           <AnimatePresence>
             {pop && pop.delta !== 0 && (
@@ -161,6 +170,8 @@ export function GameHeader({
               })}
             </div>
           )}
+
+          {trailing}
         </div>
       </div>
 
