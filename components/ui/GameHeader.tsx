@@ -1,19 +1,37 @@
 'use client';
 
+import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import Link from 'next/link';
+import { BackIcon, ClockIcon, HeartIcon } from '@/components/icons';
 
 interface GameHeaderProps {
+  /** Game name. Rendered as the page's (visually hidden) h1. */
   title: string;
   score: number;
   lives?: number;
+  /** Heart slots drawn; lives above it still show. Default 3. */
   maxLives?: number;
+  /** Seconds left. Shows the timer chip instead of nothing. */
   timeLeft?: number;
+  /** Round exit button on the left (links home). Default true. */
   showBack?: boolean;
   stage?: number;
   stageProgress?: { current: number; total: number };
 }
 
+/** Score change shown above the number; id restarts the animation. */
+interface ScorePop {
+  id: number;
+  delta: number;
+}
+
+/**
+ * Play-screen header (spec §7.3): a 72px ink bar with the exit button on the
+ * left, the score in the middle and lives or the timer on the right. Stage
+ * mode adds a yellow strip under the bar — five hearts plus a stage chip do
+ * not fit beside a centered score on a 390px phone.
+ */
 export function GameHeader({
   title,
   score,
@@ -24,119 +42,164 @@ export function GameHeader({
   stage,
   stageProgress,
 }: GameHeaderProps) {
+  // Previous-value-in-state pattern: the pop shows the real change (+15,
+  // +60 on a stage clear, -5 on an endless-mode miss), not a fixed "+10".
+  const [prevScore, setPrevScore] = useState(score);
+  const [pop, setPop] = useState<ScorePop | null>(null);
+  if (score !== prevScore) {
+    setPrevScore(score);
+    setPop({ id: (pop?.id ?? 0) + 1, delta: score - prevScore });
+  }
+
   const isTimeWarning = timeLeft !== undefined && timeLeft <= 10;
   const isTimeCritical = timeLeft !== undefined && timeLeft <= 5;
 
+  const heartCount = lives !== undefined ? Math.max(maxLives, lives) : 0;
+  const heartSize = heartCount > 3 ? 18 : 22;
+
+  const hasStage = stage !== undefined || stageProgress !== undefined;
+
   return (
-    <div className="bg-paper px-4 py-3 flex items-center justify-between gap-3 border-b-2 border-line">
-      <div className="flex items-center gap-3 min-w-0">
-        {/* Back button */}
-        {showBack && (
-          <Link href="/" aria-label="홈으로 돌아가기">
-            <div className="chip-sticker w-11 h-11 flex items-center justify-center text-xl text-ink active:translate-y-[2px] active:shadow-none transition-[transform,box-shadow] duration-75">
-              ←
-            </div>
-          </Link>
-        )}
+    <header className="on-dark bg-ink text-on-dark">
+      <h1 className="sr-only">{title}</h1>
 
-        <h1 className="text-lg text-ink truncate">{title}</h1>
-      </div>
-
-      <div className="flex items-center gap-2">
-        {/* Stage */}
-        {stage !== undefined && (
-          <motion.div
-            key={stage}
-            initial={{ scale: 1.15 }}
-            animate={{ scale: 1 }}
-            className="chip-sticker flex items-center gap-1.5 px-3 py-1.5 text-sm"
-          >
-            <span aria-hidden="true">🏆</span>
-            <span className="font-display">스테이지 {stage}</span>
-          </motion.div>
-        )}
-
-        {/* Stage progress */}
-        {stageProgress && (
-          <div className="chip-sticker flex items-center gap-1.5 px-3 py-1.5 text-sm text-ink-soft">
-            <span aria-hidden="true">📝</span>
-            <span className="font-display text-ink tabular-nums">
-              {stageProgress.current}/{stageProgress.total}
-            </span>
-          </div>
-        )}
-
-        {/* Timer — surface warns as time runs out */}
-        {timeLeft !== undefined && (
-          <motion.div
-            className={`chip-sticker flex items-center gap-1 px-3 py-1.5 ${
-              isTimeCritical
-                ? 'bg-error-light text-error-deep'
-                : isTimeWarning
-                  ? 'bg-accent-light text-accent-deep'
-                  : 'text-ink'
-            }`}
-            animate={isTimeCritical ? { scale: [1, 1.05, 1] } : {}}
-            transition={{ duration: 0.5, repeat: Infinity }}
-          >
-            <span aria-hidden="true">⏱️</span>
-            <span className="font-display tabular-nums min-w-[32px] text-center">
-              {timeLeft}s
-            </span>
-          </motion.div>
-        )}
-
-        {/* Lives */}
-        {lives !== undefined && (
-          <div className="chip-sticker flex gap-1 px-2.5 py-1.5">
-            {Array.from({ length: maxLives }).map((_, i) => (
-              <AnimatePresence key={i} mode="wait">
-                <motion.span
-                  initial={{ scale: 0 }}
-                  animate={{
-                    scale: i < lives ? 1 : 0.7,
-                    opacity: i < lives ? 1 : 0.35,
-                  }}
-                  exit={{ scale: 0, rotate: -30 }}
-                  transition={{ type: 'spring', stiffness: 500, damping: 15 }}
-                  className="text-base"
-                >
-                  {i < lives ? '❤️' : '🤍'}
-                </motion.span>
-              </AnimatePresence>
-            ))}
-          </div>
-        )}
+      <div className="grid h-[72px] grid-cols-[1fr_auto_1fr] items-center gap-2 px-4">
+        {/* Exit — same behavior as before: back to the game list */}
+        <div className="flex justify-start">
+          {showBack && (
+            <Link
+              href="/"
+              aria-label="홈으로 돌아가기"
+              className="press touch-target flex h-12 w-12 items-center justify-center rounded-round bg-ground text-ink"
+            >
+              <BackIcon size={22} strokeWidth={2.8} />
+            </Link>
+          )}
+        </div>
 
         {/* Score */}
-        <motion.div
-          className="relative"
-          key={score}
-          initial={{ scale: 1.2 }}
-          animate={{ scale: 1 }}
-          transition={{ type: 'spring', stiffness: 500, damping: 15 }}
-        >
+        <div className="relative flex items-baseline gap-1">
+          <motion.div
+            key={score}
+            initial={{ scale: 1.15 }}
+            animate={{ scale: 1 }}
+            transition={{ type: 'spring', stiffness: 500, damping: 18 }}
+            className="font-display text-[32px] leading-9 text-block-yellow tabular-nums"
+          >
+            {score}
+          </motion.div>
+          <div className="text-[13px] font-extrabold">점</div>
+
           <AnimatePresence>
-            {score > 0 && (
+            {pop && pop.delta !== 0 && (
               <motion.div
-                key={`pop-${score}`}
-                initial={{ scale: 0.8, opacity: 1, y: 0 }}
-                animate={{ scale: 1.5, opacity: 0, y: -20 }}
+                key={pop.id}
+                aria-hidden="true"
+                initial={{ opacity: 1, y: 6 }}
+                animate={{ opacity: [1, 1, 0], y: -6 }}
                 exit={{ opacity: 0 }}
-                transition={{ duration: 0.5 }}
-                className="absolute inset-0 flex items-center justify-center pointer-events-none"
+                transition={{ duration: 0.9, ease: 'easeOut', times: [0, 0.6, 1] }}
+                className={`pointer-events-none absolute left-full top-0 ml-1.5 whitespace-nowrap font-display text-lg leading-none tabular-nums ${
+                  pop.delta > 0 ? 'text-block-yellow' : 'text-on-dark'
+                }`}
               >
-                <span className="text-accent-deep font-display text-sm">+10</span>
+                {pop.delta > 0 ? `+${pop.delta}` : `−${Math.abs(pop.delta)}`}
               </motion.div>
             )}
           </AnimatePresence>
+        </div>
 
-          <div className="chip-sticker flex items-center justify-center gap-1 px-4 py-1.5 min-w-[72px]">
-            <span className="text-sm" aria-hidden="true">⭐</span>
-            <span className="font-display text-lg text-accent-deep tabular-nums">{score}</span>
-          </div>
-        </motion.div>
+        <div className="flex items-center justify-end gap-2">
+          {/* Timer chip: cream, then yellow at 10s, red at 5s */}
+          {timeLeft !== undefined && (
+            <motion.div
+              key={isTimeCritical ? timeLeft : 'timer'}
+              role="timer"
+              aria-label={`남은 시간 ${timeLeft}초`}
+              initial={isTimeCritical ? { scale: 1.12 } : false}
+              animate={{ scale: 1 }}
+              transition={{ type: 'spring', stiffness: 500, damping: 18 }}
+              className={`flex h-10 items-center gap-1 px-2.5 text-ink ${
+                isTimeCritical
+                  ? 'bg-block-red'
+                  : isTimeWarning
+                    ? 'bg-block-yellow'
+                    : 'bg-ground'
+              }`}
+            >
+              <ClockIcon size={20} strokeWidth={2.6} />
+              <div className="min-w-[2ch] text-center font-display text-[22px] leading-none tabular-nums">
+                {timeLeft}
+              </div>
+            </motion.div>
+          )}
+
+          {/* Lives: pink filled hearts, cream outline for the empty slots */}
+          {lives !== undefined && (
+            <div
+              role="img"
+              aria-label={`라이프 ${heartCount}개 중 ${lives}개`}
+              className="flex items-center gap-0.5"
+            >
+              {Array.from({ length: heartCount }).map((_, i) => {
+                const full = i < lives;
+                return (
+                  <motion.div
+                    key={i}
+                    initial={false}
+                    animate={{ scale: full ? 1 : 0.85 }}
+                    transition={{ type: 'spring', stiffness: 500, damping: 15 }}
+                    className={full ? 'text-block-pink' : 'text-on-dark'}
+                  >
+                    <HeartIcon
+                      size={heartSize}
+                      strokeWidth={full ? 1.5 : 2}
+                      fill={full ? 'currentColor' : 'none'}
+                    />
+                  </motion.div>
+                );
+              })}
+            </div>
+          )}
+        </div>
       </div>
-    </div>
+
+      {hasStage && (
+        <div className="flex h-10 items-center justify-between gap-3 bg-block-yellow px-4 text-ink">
+          {stage !== undefined ? (
+            <motion.div
+              key={stage}
+              initial={{ scale: 1.15 }}
+              animate={{ scale: 1 }}
+              className="font-display text-lg leading-none"
+            >
+              스테이지 {stage}
+            </motion.div>
+          ) : (
+            <div />
+          )}
+
+          {stageProgress && (
+            <div
+              role="img"
+              aria-label={`이번 스테이지 ${stageProgress.total}문제 중 ${stageProgress.current}문제`}
+              className="flex items-center gap-2"
+            >
+              <div className="flex items-center gap-1">
+                {Array.from({ length: stageProgress.total }).map((_, i) => (
+                  <div
+                    key={i}
+                    className={`h-2.5 w-2.5 ${i < stageProgress.current ? 'bg-ink' : 'bg-ground'}`}
+                  />
+                ))}
+              </div>
+              <div className="font-display text-base leading-none tabular-nums">
+                {stageProgress.current}/{stageProgress.total}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </header>
   );
 }
