@@ -2,18 +2,10 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import Image from 'next/image';
-import {
-  GameHeader,
-  Button,
-  DifficultySelector,
-  ModeSelector,
-  ComboBadge,
-  PowerUpTray,
-  FloatingScores,
-} from '@/components/ui';
-import { Difficulty, GAME_MODES } from '@/types/game';
-import { describeMode } from '@/types/gameMode';
+import { GameHeader, Button, PowerUpTray, FloatingScores } from '@/components/ui';
+import { GameReadyScreen, GamePlayArea, QuestionBlock } from '@/components/game';
+import { BulbIcon, CheckIcon, CloseIcon, createIcon } from '@/components/icons';
+import { Difficulty } from '@/types/game';
 import { PowerUpId } from '@/types/powerup';
 import { useAccessibilityStore } from '@/stores/accessibilityStore';
 import { useGameSession, usePowerUps, useGameEffects, useSound } from '@/hooks';
@@ -60,6 +52,32 @@ const WORDS: Record<Difficulty, WordData[]> = {
     { word: 'RAINBOW', hint: '무지개', image: '🌈' },
     { word: 'STAR', hint: '별', image: '⭐' },
   ],
+};
+
+/** Undo arrow for the 되돌리기 button. BackIcon would read as "leave the
+ *  game", which is what the header's back button does. */
+const UndoIcon = createIcon(
+  'UndoIcon',
+  <>
+    <path d="M9 14L4 9l5-5" />
+    <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+  </>
+);
+
+const SLOT_GAP = 4;
+
+/** Answer-slot size, and the row width that keeps long words on two even
+ *  rows (ELEPHANT → 4 + 4) instead of one row and a lonely last letter. */
+const slotLayout = (length: number, enlarged: boolean) => {
+  const size = enlarged ? 58 : 50;
+  // Widest single row that still fits a 390px phone with the play padding
+  const maxPerRow = enlarged ? 5 : 6;
+  const perRow = Math.max(1, length <= maxPerRow ? length : Math.ceil(length / 2));
+  return {
+    size,
+    text: enlarged ? 'text-[30px]' : 'text-[26px]',
+    maxWidth: perRow * size + (perRow - 1) * SLOT_GAP,
+  };
 };
 
 const shuffleArray = <T,>(array: T[]): T[] => {
@@ -118,7 +136,7 @@ export default function WordHuntGame() {
   const sessionRef = useRef(session);
   sessionRef.current = session;
 
-  const tileSize = a11y.enlargedTouchArea ? 'w-14 h-14 text-2xl' : 'w-12 h-12 text-xl';
+  const tileSize = a11y.enlargedTouchArea ? 'h-16 w-16 text-[32px]' : 'h-14 w-14 text-[28px]';
 
   const takeNextWord = useCallback((difficulty: Difficulty): WordData => {
     if (wordQueueRef.current.length === 0) {
@@ -171,7 +189,7 @@ export default function WordHuntGame() {
 
       if (element) {
         const rect = element.getBoundingClientRect();
-        effects.burst(rect.left + rect.width / 2, rect.top + rect.height / 2, '#4ADE80');
+        effects.burst(rect.left + rect.width / 2, rect.top + rect.height / 2, '#3DD47A');
         effects.addFloatingScore(earned, rect.left + rect.width / 2 - 12, rect.top);
       }
 
@@ -279,163 +297,149 @@ export default function WordHuntGame() {
 
   if (session.state === 'ready') {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center p-6 gap-4 overflow-auto">
-        <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }}>
-          <Image src="/images/games/word-hunt.svg" alt={GAME_NAME} width={80} height={80} />
-        </motion.div>
-        <h1 className="text-2xl text-ink">{GAME_NAME}</h1>
-        <p className="text-ink-soft text-center text-sm">흩어진 글자를 모아 단어를 완성해요!</p>
-
-        <div className="w-full max-w-xs sticker p-6 space-y-4">
-          <div>
-            <h3 className="text-sm text-ink-soft mb-2 px-1">게임 모드</h3>
-            <ModeSelector
-              selected={session.mode}
-              onSelect={session.setMode}
-              modes={session.supportedModes}
-            />
-          </div>
-
-          {!session.isStageMode && (
-            <div>
-              <h3 className="text-sm text-ink-soft mb-2 px-1">난이도</h3>
-              <DifficultySelector
-                selected={session.difficulty}
-                onSelect={session.setDifficulty}
-                color="var(--game-word-hunt)"
-              />
-            </div>
-          )}
-
-          <motion.div
-            key={session.mode}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="rounded-[var(--radius-btn)] border-2 border-line p-3 text-sm"
-            style={{ background: 'color-mix(in srgb, var(--game-word-hunt) 12%, white)' }}
-          >
-            <div className="flex items-center gap-2 mb-1">
-              <span className="text-lg" aria-hidden="true">{GAME_MODES[session.mode].icon}</span>
-              <span className="font-display text-ink">{GAME_MODES[session.mode].label}</span>
-            </div>
-            <p className="text-ink-soft text-xs">{describeMode(GAME_ID, session.mode)}</p>
-            {session.isStageMode && (
-              <p className="text-ink-soft text-xs mt-1">
-                스테이지가 오를수록 긴 단어와 영어가 나와요
-              </p>
-            )}
-          </motion.div>
-
-          <Button onClick={startGame} fullWidth size="lg">
-            게임 시작
-          </Button>
-        </div>
-      </div>
+      <GameReadyScreen
+        gameId={GAME_ID}
+        description="흩어진 글자를 모아 단어를 완성해요!"
+        modes={session.supportedModes}
+        mode={session.mode}
+        onModeChange={session.setMode}
+        difficulty={session.isStageMode ? undefined : session.difficulty}
+        onDifficultyChange={session.setDifficulty}
+        modeNote={session.isStageMode ? '스테이지가 오를수록 긴 단어와 영어가 나와요' : undefined}
+        onStart={startGame}
+      />
     );
   }
 
+  const solved = feedback?.type === 'correct';
+  const slots = slotLayout(currentWord?.word.length ?? 0, a11y.enlargedTouchArea);
+
   return (
-    <div className="flex-1 flex flex-col">
+    <div className="flex flex-1 flex-col">
       <GameHeader {...session.headerProps} />
 
-      <div className="bg-paper-raised border-b-2 border-line py-2 px-4 flex items-center justify-center gap-6 text-sm min-h-[40px]">
-        <div className="text-ink-soft">
-          맞힌 단어: <span className="font-display tabular-nums text-ink">{session.correctCount}</span>
-        </div>
-        <ComboBadge combo={session.combo} threshold={2} />
-      </div>
+      <QuestionBlock
+        label={`맞힌 단어: ${session.correctCount}`}
+        contentKey={currentWord?.word}
+        combo={session.combo}
+        comboThreshold={2}
+      >
+        {/* The picture is the clue (content emoji); the hint reads under it */}
+        <div className="text-[72px] leading-[1.15]">{currentWord?.image}</div>
+        <div className="mt-2 text-[22px] leading-tight">힌트: {currentWord?.hint}</div>
+      </QuestionBlock>
+
+      <GamePlayArea gameId={GAME_ID} flash={feedback?.type ?? null}>
+        <motion.div
+          animate={effects.shakeControls}
+          className="flex min-h-0 flex-1 flex-col overflow-y-auto px-5 pt-6 pb-6"
+        >
+          {/* my-auto, not justify-center: centered when it fits, and still
+              scrollable from the top when a long word + large rack do not */}
+          <div className="my-auto flex flex-col items-center gap-5">
+            {/* Correct / wrong mark, right above the answer. Its row is always
+                reserved so the slots never jump, and it never covers the rack
+                or the floating score. */}
+            <div aria-hidden="true" className="flex h-16 items-center justify-center">
+              <AnimatePresence>
+                {feedback && (
+                  <motion.div
+                    key={feedback.key}
+                    initial={{ scale: 0.5, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    exit={{ scale: 0.5, opacity: 0 }}
+                    className="flex h-16 w-16 items-center justify-center rounded-round bg-ink text-on-dark"
+                  >
+                    {feedback.type === 'correct' ? (
+                      <CheckIcon size={36} strokeWidth={3} />
+                    ) : (
+                      <CloseIcon size={36} strokeWidth={3} />
+                    )}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+
+            {/* Answer slots: dashed while empty, cream with an ink letter once
+                filled, ink with cream letters when the word is solved — the
+                play area is already green, so a green flash would not show. */}
+            <div
+              ref={answerSlotsRef}
+              className="flex flex-wrap items-center justify-center gap-1"
+              style={{ maxWidth: slots.maxWidth, minHeight: slots.size }}
+            >
+              {currentWord?.word.split('').map((_, index) => {
+                const letter = selectedLetters[index]?.letter;
+
+                return (
+                  <motion.div
+                    key={index}
+                    initial={{ scale: 0.8 }}
+                    animate={{ scale: 1 }}
+                    className={`flex items-center justify-center font-display leading-none ${slots.text} ${
+                      !letter
+                        ? 'border-2 border-dashed border-ink bg-ground'
+                        : solved
+                          ? 'bg-ink text-on-dark'
+                          : 'bg-ground text-ink'
+                    }`}
+                    style={{ width: slots.size, height: slots.size }}
+                  >
+                    {letter ?? ''}
+                  </motion.div>
+                );
+              })}
+            </div>
+
+            {/* Letter rack: cream tiles; a used tile sinks to an ink block with
+                a faded letter, so it reads as taken without relying on hue */}
+            <div className="flex max-w-[352px] flex-wrap justify-center gap-2">
+              {letters.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={(event) => !item.used && handleLetterClick(item, event.currentTarget)}
+                  disabled={item.used}
+                  className={`touch-target flex items-center justify-center font-display leading-none ${tileSize} ${
+                    item.used ? 'cursor-default bg-ink text-on-dark/40' : 'press bg-ground text-ink'
+                  }`}
+                >
+                  {item.letter}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex gap-3">
+              <Button
+                variant="surface"
+                size="sm"
+                icon={<UndoIcon size={20} strokeWidth={2.6} />}
+                onClick={handleUndo}
+                disabled={selectedLetters.length === 0}
+              >
+                되돌리기
+              </Button>
+              <Button
+                variant="accent"
+                size="sm"
+                icon={<BulbIcon size={20} strokeWidth={2.6} />}
+                onClick={handleFreeHint}
+                disabled={freeHintUsed}
+              >
+                힌트
+              </Button>
+            </div>
+          </div>
+        </motion.div>
+      </GamePlayArea>
+
+      <p role="status" className="sr-only">
+        {feedback ? (feedback.type === 'correct' ? '잘했어요!' : '다시 도전!') : ''}
+      </p>
 
       <PowerUpTray held={powerUps.held} active={powerUps.active} onActivate={powerUps.activate} />
 
-      <motion.div
-        animate={effects.shakeControls}
-        className="flex-1 flex flex-col items-center justify-center p-6 gap-5"
-      >
-        {/* Picture clue */}
-        <motion.div
-          key={currentWord?.word}
-          initial={effects.reducedMotion ? false : { scale: 0 }}
-          animate={{ scale: 1 }}
-          className="text-7xl"
-        >
-          {currentWord?.image}
-        </motion.div>
-
-        <p className="text-ink-soft text-sm">힌트: {currentWord?.hint}</p>
-
-        {/* Answer slots */}
-        <div
-          ref={answerSlotsRef}
-          className="flex flex-wrap justify-center gap-2 min-h-[56px] items-center"
-        >
-          {currentWord?.word.split('').map((_, index) => (
-            <motion.div
-              key={index}
-              initial={{ scale: 0.8 }}
-              animate={{ scale: 1 }}
-              className={`${tileSize} rounded-[var(--radius-btn)] flex items-center justify-center font-display
-                ${selectedLetters[index] ? 'text-ink' : 'bg-white border-2 border-dashed border-line'}`}
-              style={
-                selectedLetters[index]
-                  ? {
-                      background: 'var(--game-word-hunt)',
-                      border: '2px solid var(--ink)',
-                      boxShadow: '0 3px 0 color-mix(in srgb, var(--game-word-hunt) 55%, var(--ink))',
-                    }
-                  : undefined
-              }
-            >
-              {selectedLetters[index]?.letter || ''}
-            </motion.div>
-          ))}
-        </div>
-
-        {/* Letter rack */}
-        <div className="flex flex-wrap justify-center gap-2 max-w-xs">
-          {letters.map((item) => (
-            <button
-              key={item.id}
-              onClick={(event) => !item.used && handleLetterClick(item, event.currentTarget)}
-              disabled={item.used}
-              className={`${tileSize} rounded-[var(--radius-btn)] flex items-center justify-center font-display
-                transition-all touch-target border-2
-                ${item.used
-                  ? 'bg-paper text-ink-faint border-line translate-y-[3px] shadow-[0_1px_0_var(--line)]'
-                  : 'bg-white text-ink border-line shadow-[0_3px_0_var(--line)] active:translate-y-[3px] active:shadow-[0_1px_0_var(--line)]'
-                }`}
-            >
-              {item.letter}
-            </button>
-          ))}
-        </div>
-
-        <div className="flex gap-3">
-          <Button variant="ghost" onClick={handleUndo} disabled={selectedLetters.length === 0}>
-            ↩️ 되돌리기
-          </Button>
-          <Button variant="accent" onClick={handleFreeHint} disabled={freeHintUsed}>
-            💡 힌트
-          </Button>
-        </div>
-      </motion.div>
-
       <FloatingScores scores={effects.floatingScores} />
-
-      <AnimatePresence>
-        {feedback && (
-          <motion.div
-            key={feedback.key}
-            initial={{ scale: 0, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            exit={{ scale: 0, opacity: 0 }}
-            className="fixed inset-0 flex items-center justify-center pointer-events-none z-50"
-          >
-            <div className={`text-6xl ${feedback.type === 'correct' ? 'text-success' : 'text-error'}`}>
-              {feedback.type === 'correct' ? '🎉' : '🤔'}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
     </div>
   );
 }
