@@ -10,4 +10,6 @@ export const CREATIVE_RECORD_BLOCKS: Record<string, { label: string; unit: strin
   shapes: { label: '도형', unit: '개' },
   steps: { label: '리듬 길이', unit: '칸' },
   pads: { label: '쓴 소리', unit: '가지' },
+  regionsFilled: { label: '칠한 칸', unit: '칸' },
+  regionsTotal: { label: '그림의 칸', unit: '칸' },
 };

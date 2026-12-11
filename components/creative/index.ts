@@ -18,3 +18,17 @@ export {
   RHYTHM_PAD_NAMES,
 } from './RhythmView';
 export type { RhythmViewProps, RhythmPlayer } from './RhythmView';
+export {
+  ArtworkView,
+  ColoringRegions,
+  PictureFrame,
+  RegionShape,
+  describeArtwork,
+  ShapeOutline,
+  regionPaint,
+  shapeTransform,
+  useProfileArtworks,
+} from './ArtworkView';
+export type { ArtworkViewProps } from './ArtworkView';
+export { ShapeCanvas, useShapeCanvas, describeShape } from './ShapeCanvas';
+export type { ShapeCanvasProps, ShapeCanvasState, CanvasShape, MoveDirection, UseShapeCanvasOptions } from './ShapeCanvas';
