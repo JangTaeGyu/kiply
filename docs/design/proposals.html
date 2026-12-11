@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>디자인 시안 3종 · Kiply 문서</title>
+<link rel="stylesheet" href="../assets/docs.css">
+</head>
+<body>
+<header class="docs-top"><a href="../index.html">Kiply 문서</a> / 디자인 / 시안 비교</header>
+<main class="docs-main docs-wide">
+<h1>디자인 시안 3종</h1>
+<p class="lead">2026년 12월 리뉴얼을 위해 만든 세 가지 방향입니다. 화면마다 홈 · 게임 준비 · 게임 플레이 세 장씩, 390px 모바일 기준입니다. <strong>C · 컬러 블록 그림책을 채택</strong>했습니다(2026-12-11).</p>
+<p class="docs-meta">시안은 앱 코드가 아닌 정적 HTML입니다. 글꼴은 Google Fonts에서 불러오며, 앱의 본문 글꼴(Pretendard) 대신 비슷한 대체 글꼴(Gothic A1 · Noto Sans KR)을 썼습니다. 각 시안을 새 창에서 열려면 제목 아래 링크를 누르세요.</p>
+
+<h2>세 시안의 공통점</h2>
+<ul>
+  <li>상단 로고 바와 홈 화면의 빠른 메뉴 칩 대신 <strong>하단 탭바</strong>(홈 · 랭킹 · 리포트 · 나)</li>
+  <li>메뉴·모드·아이템 아이콘을 이모지에서 <strong>SVG 아이콘</strong>으로</li>
+  <li>게임마다 고유 색을 유지해 아이가 색으로 게임을 기억하게</li>
+  <li>앱에 실제로 있는 기능과 데이터만 표시(최근 게임 · 최고 기록 · 연속 플레이일 · 배지 13개)</li>
+</ul>
+
+<h2>콘셉트</h2>
+<div class="concept" style="--c:#6C4CF5">
+  <h3>A · 말랑 토이</h3>
+  <p>점토 장난감처럼 말랑한 입체감. 크게 둥근 카드(모서리 16~28px), 안쪽 하이라이트가 있는 부드러운 그림자, 보라(<code>#6C4CF5</code>)와 노랑(<code>#FFD23F</code>) 포인트, 제목 글꼴 Bagel Fat One. 홈 첫 카드에 "최근에 한 게임 · 최고 기록"을 두고 바로 다시 도전하게 했습니다.</p>
+</div>
+<div class="concept" style="--c:#121A3A">
+  <h3>B · 밤하늘 아케이드</h3>
+  <p>남색 밤하늘(<code>#121A3A</code>) 위에 주황·노랑 별빛 포인트(<code>#FFB547</code>, <code>#FF7A3D</code>). 반투명 타일 카드, 제목 글꼴 Do Hyeon. "지우의 별 탐험"처럼 탐험 서사를 입히고 연속 플레이일과 모은 배지 수를 홈에 보여 줍니다. 어두운 화면이라 저녁 사용에 편하지만 아동용 밝은 톤과는 거리가 있습니다.</p>
+</div>
+<div class="concept" style="--c:#2B44E8">
+  <h3>C · 컬러 블록 그림책 <span class="tag done">채택</span></h3>
+  <p>그림책과 바우하우스 어린이 포스터처럼 넓은 단색 면, 아주 큰 글자(Black Han Sans), 원·삼각형·사각형 기하 그림. 테두리·그림자·그라디언트 없이 색 면의 경계로만 영역을 나누고, 게임마다 자기 색 띠를 가집니다. 색 블록 위 글자는 항상 남색이라 모든 조합이 4.5:1 이상입니다. 자세한 규칙은 <a href="color-block-spec.html">컬러 블록 디자인 명세</a>를 보세요.</p>
+</div>
+
+<h2 id="home">홈</h2>
+<div class="boards">
+  <section class="board"><h3>A · 말랑 토이</h3><p class="open"><a href="mockups/a-home.html">새 창으로 보기</a></p><iframe src="mockups/a-home.html" title="시안 A 홈" height="1080" loading="lazy" scrolling="no"></iframe></section>
+  <section class="board"><h3>B · 밤하늘 아케이드</h3><p class="open"><a href="mockups/b-home.html">새 창으로 보기</a></p><iframe src="mockups/b-home.html" title="시안 B 홈" height="1080" loading="lazy" scrolling="no"></iframe></section>
+  <section class="board chosen" id="c"><h3>C · 컬러 블록 그림책 (채택)</h3><p class="open"><a href="mockups/c-home.html">새 창으로 보기</a></p><iframe src="mockups/c-home.html" title="시안 C 홈" height="1180" loading="lazy" scrolling="no"></iframe></section>
+</div>
+
+<h2 id="ready">게임 준비 화면</h2>
+<div class="boards">
+  <section class="board"><h3>A · 게임 준비</h3><p class="open"><a href="mockups/a-ready.html">새 창으로 보기</a></p><iframe src="mockups/a-ready.html" title="시안 A 게임 준비" height="924" loading="lazy" scrolling="no"></iframe></section>
+  <section class="board"><h3>B · 게임 준비</h3><p class="open"><a href="mockups/b-ready.html">새 창으로 보기</a></p><iframe src="mockups/b-ready.html" title="시안 B 게임 준비" height="924" loading="lazy" scrolling="no"></iframe></section>
+  <section class="board chosen"><h3>C · 게임 준비 (채택)</h3><p class="open"><a href="mockups/c-ready.html">새 창으로 보기</a></p><iframe src="mockups/c-ready.html" title="시안 C 게임 준비" height="924" loading="lazy" scrolling="no"></iframe></section>
+</div>
+
+<h2 id="play">게임 플레이 화면 (숫자 팡팡)</h2>
+<div class="boards">
+  <section class="board"><h3>A · 게임 플레이</h3><p class="open"><a href="mockups/a-play.html">새 창으로 보기</a></p><iframe src="mockups/a-play.html" title="시안 A 게임 플레이" height="924" loading="lazy" scrolling="no"></iframe></section>
+  <section class="board"><h3>B · 게임 플레이</h3><p class="open"><a href="mockups/b-play.html">새 창으로 보기</a></p><iframe src="mockups/b-play.html" title="시안 B 게임 플레이" height="924" loading="lazy" scrolling="no"></iframe></section>
+  <section class="board chosen"><h3>C · 게임 플레이 (채택)</h3><p class="open"><a href="mockups/c-play.html">새 창으로 보기</a></p><iframe src="mockups/c-play.html" title="시안 C 게임 플레이" height="924" loading="lazy" scrolling="no"></iframe></section>
+</div>
+</main>
+</body>
+</html>

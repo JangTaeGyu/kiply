@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A · 말랑 토이 — 게임 플레이</title>
+<link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Gothic+A1:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#4B2FD6}a:hover{color:#2E1A8F}
+button{font:inherit;cursor:pointer}
+.clay{box-shadow:0 12px 24px rgba(74,52,168,0.14),inset 0 -6px 0 rgba(42,35,80,0.08),inset 0 3px 0 rgba(255,255,255,0.7)}
+.pop{font-family:'Bagel Fat One',sans-serif;font-weight:400}
+.bal{position:absolute;width:84px;height:98px;border:0;border-radius:50% 50% 46% 46%/55% 55% 45% 45%;color:#2A2350;font-family:'Bagel Fat One',sans-serif;font-size:30px;box-shadow:inset -8px -10px 0 rgba(0,0,0,0.08),inset 8px 8px 0 rgba(255,255,255,0.35),0 10px 18px rgba(74,52,168,0.16)}
+.str{position:absolute;width:20px;height:30px}
+</style>
+<style>
+/* docs frame: centre the 390px phone board on a neutral page */
+html{background:#E9E6DF}
+body{margin:0;padding:12px 0 24px;display:flex;flex-direction:column;align-items:center}
+.docs-frame-note{margin:0 0 12px;font:12px/1.4 -apple-system,system-ui,sans-serif;color:#555}
+.docs-frame-note a{color:#333}
+</style>
+</head>
+<body>
+<p class="docs-frame-note"><a href="../proposals.html">← 시안 비교</a> · A · 말랑 토이 — 게임 플레이 · 정적 시안(앱 코드 아님)</p>
+<div style="width: 390px; height: 844px; position: relative; box-sizing: border-box; background: #EFEAFF; font-family: 'Gothic A1', sans-serif; color: #2A2350; overflow: hidden">
+
+<svg width="390" height="844" viewBox="0 0 390 844" aria-hidden="true" style="position: absolute; inset: 0"><ellipse cx="60" cy="260" rx="70" ry="26" fill="#FFFFFF" opacity="0.7"></ellipse><ellipse cx="340" cy="420" rx="80" ry="28" fill="#FFFFFF" opacity="0.7"></ellipse><ellipse cx="110" cy="640" rx="90" ry="30" fill="#FFFFFF" opacity="0.6"></ellipse></svg>
+
+<div style="position: relative; padding: 20px 20px 0; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: center; justify-content: space-between">
+<a href="A-Detail.dc.html" aria-label="일시정지" class="clay" style="width: 48px; height: 48px; border-radius: 18px; background: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.5" fill="#2A2350"></rect><rect x="14" y="5" width="4" height="14" rx="1.5" fill="#2A2350"></rect></svg></a>
+<div class="clay" style="background: #FFFFFF; border-radius: 999px; padding: 8px 20px; display: flex; align-items: baseline; gap: 4px"><span class="pop" style="font-size: 26px; line-height: 32px">120</span><span style="font-size: 13px; font-weight: 800; color: #5B5480">점</span></div>
+<div class="clay" style="background: #FFFFFF; border-radius: 999px; padding: 12px 14px; display: flex"><svg width="76" height="22" viewBox="0 0 76 22" role="img" aria-label="라이프 3개 중 2개"><path d="M11 20S2 14.5 2 8a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 6.5-9 12-9 12z" fill="#F43F5E"></path><path d="M38 20s-9-5.5-9-12a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 6.5-9 12-9 12z" fill="#F43F5E"></path><path d="M65 20s-9-5.5-9-12a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 6.5-9 12-9 12z" fill="none" stroke="#C9C2E8" stroke-width="2"></path></svg></div>
+</div>
+
+<div style="position: relative">
+<div class="clay" style="background: #FFFFFF; border-radius: 28px; height: 104px; display: flex; align-items: center; justify-content: center">
+<span class="pop" style="font-size: 46px; line-height: 1; letter-spacing: 1px">7 + 5 = ?</span>
+</div>
+<span class="clay pop" style="position: absolute; right: -6px; top: -12px; background: #6C4CF5; color: #FFFFFF; font-size: 15px; padding: 6px 12px; border-radius: 999px; transform: rotate(6deg)">콤보 ×4</span>
+</div>
+</div>
+
+<button class="bal" aria-label="12" style="left: 28px; top: 300px; background: #2DD4BF">12</button>
+<svg class="str" viewBox="0 0 20 30" aria-hidden="true" style="left: 60px; top: 398px"><path d="M10 0c0 10-6 12-2 30" stroke="#8C84B8" stroke-width="2" fill="none"></path></svg>
+<button class="bal" aria-label="11" style="left: 153px; top: 236px; background: #FB7185">11</button>
+<svg class="str" viewBox="0 0 20 30" aria-hidden="true" style="left: 185px; top: 334px"><path d="M10 0c0 10-6 12-2 30" stroke="#8C84B8" stroke-width="2" fill="none"></path></svg>
+<button class="bal" aria-label="13" style="left: 276px; top: 318px; background: #FFD23F">13</button>
+<svg class="str" viewBox="0 0 20 30" aria-hidden="true" style="left: 308px; top: 416px"><path d="M10 0c0 10-6 12-2 30" stroke="#8C84B8" stroke-width="2" fill="none"></path></svg>
+<button class="bal" aria-label="10" style="left: 64px; top: 486px; background: #38BDF8">10</button>
+<svg class="str" viewBox="0 0 20 30" aria-hidden="true" style="left: 96px; top: 584px"><path d="M10 0c0 10-6 12-2 30" stroke="#8C84B8" stroke-width="2" fill="none"></path></svg>
+<button class="bal" aria-label="14" style="left: 236px; top: 520px; background: #A78BFA">14</button>
+<svg class="str" viewBox="0 0 20 30" aria-hidden="true" style="left: 268px; top: 618px"><path d="M10 0c0 10-6 12-2 30" stroke="#8C84B8" stroke-width="2" fill="none"></path></svg>
+
+<div aria-hidden="true" style="position: absolute; left: 150px; top: 404px; width: 96px; height: 70px">
+<svg width="96" height="70" viewBox="0 0 96 70" style="position: absolute; inset: 0"><circle cx="10" cy="20" r="4" fill="#FFD23F"></circle><circle cx="86" cy="14" r="5" fill="#2DD4BF"></circle><circle cx="80" cy="58" r="3" fill="#FB7185"></circle><circle cx="14" cy="60" r="3" fill="#6C4CF5"></circle></svg>
+<span class="pop" style="position: absolute; left: 22px; top: 16px; font-size: 30px; color: #6C4CF5">+10</span>
+</div>
+
+<div class="clay" style="position: absolute; left: 16px; right: 16px; bottom: 16px; height: 88px; border-radius: 28px; background: #FFFFFF; display: flex; align-items: center; gap: 10px; padding: 0 16px; box-sizing: border-box">
+<span class="pop" style="font-size: 15px; flex: 1">아이템</span>
+<button class="clay" aria-label="시간 정지 사용" style="width: 60px; height: 60px; border: 0; border-radius: 20px; background: #D9F0FF; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: #2A2350"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0369A1" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7"></path></svg><span style="font-size: 10px; font-weight: 800">시간 정지</span></button>
+<button class="clay" aria-label="2배 점수 사용" style="width: 60px; height: 60px; border: 0; border-radius: 20px; background: #FFF1C2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: #2A2350"><span class="pop" style="font-size: 20px; line-height: 24px; color: #A16207">×2</span><span style="font-size: 10px; font-weight: 800">2배 점수</span></button>
+<div aria-hidden="true" style="width: 60px; height: 60px; border-radius: 20px; border: 2px dashed #C9C2E8; box-sizing: border-box"></div>
+</div>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>컬러 블록 리뉴얼 진행 기록 · Kiply 문서</title>
+<link rel="stylesheet" href="../assets/docs.css">
+</head>
+<body>
+<header class="docs-top"><a href="../index.html">Kiply 문서</a> / 리뉴얼 / 진행 기록</header>
+<main class="docs-main">
+<h1>컬러 블록 리뉴얼 진행 기록</h1>
+<p class="lead">채택한 시안 C(<a href="../design/proposals.html#c">컬러 블록 그림책</a>)를 실제 앱 전체에 적용하는 작업의 기록입니다. 기준 문서는 <a href="../design/color-block-spec.html">컬러 블록 디자인 명세</a>입니다.</p>
+<p class="docs-meta">시작 2026-12-11 · 통합 브랜치 <code>design/color-block</code> (main에는 아직 합치지 않음, 원격 푸시 없음) · 마지막 갱신 2026-12-11</p>
+
+<h2>진행 방식</h2>
+<ul>
+  <li>단계마다 서로 다른 파일만 맡는 작업자(Orca 워커)가 각자 작업 폴더(git worktree)와 브랜치에서 일하고, 끝나면 통합 브랜치에 차례로 쌓습니다.</li>
+  <li>단계 사이마다 합친 트리로 <code>npm run build</code> · <code>npm run lint</code>를 다시 돌리고, 작업자가 찍은 스크린샷(390×844 · 1280×800 · 고대비 · 큰 글씨)을 검토한 뒤 다음 단계로 넘어갑니다.</li>
+  <li>바꾸는 것은 화면뿐입니다. 스토어 · 저장 데이터 · 게임 규칙 · 점수 · 타이머 · 라우트 · 사운드 · 서비스 워커는 그대로 둡니다(명세 §9).</li>
+</ul>
+
+<h2>단계별 상태</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>단계</th><th>범위</th><th>상태</th><th>결과</th></tr></thead>
+<tbody>
+<tr><td>1 기반</td><td>색 · 글꼴 토큰, 고대비 재정의, 포커스 링, SVG 아이콘 세트, 게임별 도형 그림(GameArt), 평면 버튼, 하단 탭바, 페이지 헤더, Footer, 모션 감소 연결(MotionConfig)</td><td><span class="tag done">완료</span></td><td>커밋 3개. 빌드 통과, 린트 경고 14(변화 없음). 새 글자·배경 조합은 고대비에서 모두 7:1 이상.</td></tr>
+<tr><td>2A 홈 · 결과</td><td>코발트 히어로(이름에 맞춘 "아/야" 인사, 연속 플레이일), 게임 색 띠 목록, 공유 카드, 프로필 전환, 결과 화면(큰 점수, 기록 4칸, 배지·업적 창)</td><td><span class="tag done">완료</span></td><td>커밋 2개. 결과 저장 로직은 바뀌지 않음(바이트 단위 동일). 실제로 두 판을 플레이해 배지 창이 첫 판에만 뜨는 것 확인.</td></tr>
+<tr><td>2B 하위 페이지</td><td>랭킹 · 리포트(부모 잠금) · 나/프로필 · 설정 · 소개 · 개인정보 · 약관</td><td><span class="tag done">완료</span></td><td>커밋 6개. 랭킹 · 프로필 새로고침 hydration 오류 수정. 개인정보·약관 문구는 글자 단위 대조로 변경 없음 확인.</td></tr>
+<tr><td>2C 게임 셸</td><td>공용 게임 준비 화면, 헤더 · 문제 블록 · 플레이 영역 · 아이템 칸 · 콤보 배지 · 점수 팝업, 파일럿으로 순서 맞추기 전환</td><td><span class="tag done">완료</span></td><td>커밋 7개. 헤더 점수 증감이 항상 "+10"이던 버그 수정. 미전환 게임 6개도 새 부품으로 계속 동작 확인.</td></tr>
+<tr><td>3A 숫자 팡팡</td><td>평면 원 풍선 + 남색 끈, 아이템 풍선, 사용 중 아이템 막대, 4가지 모드</td><td><span class="tag wip">진행 중</span></td><td>첫 작업자가 사용량 한도로 멈춰 새 작업자가 이어받음(코드 초안 커밋 있음, 검증 전).</td></tr>
+<tr><td>3B 두더지 암산 · 짝꿍 찾기</td><td>남색 반원 두더지와 숫자 팻말, 평면 카드와 뒤집기</td><td><span class="tag wip">진행 중</span></td><td>두더지 암산 초안 커밋 있음. 짝꿍 찾기는 이어받은 작업자가 진행.</td></tr>
+<tr><td>3C 단어 퍼즐 · 색깔 터치 · 도형 맞추기</td><td>글자 타일, 색 이름과 맞는 색 원(색맹 · 고대비 모드 표), 평면 도형</td><td><span class="tag wip">진행 중</span></td><td>색 결정(색각 시뮬레이션 포함)까지 끝난 상태에서 이어받음.</td></tr>
+<tr><td>4 정리 · 점검</td><td>옛 클래스 · 토큰 · 글꼴 · 이미지 삭제, 큰 글씨 규칙 재작성, 전 화면 접근성 점검, manifest · OG 이미지 · theme-color, CLAUDE.md 갱신, 최종 스크린샷</td><td><span class="tag todo">대기</span></td><td></td></tr>
+<tr><td>5 독립 리뷰</td><td>명세 대비 전체 변경 리뷰 후 수정</td><td><span class="tag todo">대기</span></td><td></td></tr>
+</tbody></table></div>
+
+<h2>합친 트리 검증</h2>
+<ul>
+  <li>2단계까지 합친 통합 브랜치(<code>90d2b9c</code>): <code>npm run build</code> 통과, <code>npm run lint</code> 오류 0 · 경고 10(시작 시 14).</li>
+  <li>각 작업자 브랜치를 쌓은 결과가 작업자들이 검증한 파일과 정확히 같은지 파일 단위로 대조했습니다.</li>
+</ul>
+
+<h2>명세에 없어 정한 주요 결정</h2>
+<ul>
+  <li><strong>게임 나가기 버튼:</strong> 시안의 일시정지 아이콘 대신 뒤로가기 아이콘. 실제 동작이 "홈으로 나가기"라서, 일시정지 모양이면 아이가 판을 잃을 수 있습니다. 일시정지 기능은 어느 게임에도 없습니다.</li>
+  <li><strong>하트 칸 수:</strong> 공용 코어가 하트 아이템 여유분까지 최대치로 잡아 클래식은 채운 하트 3 + 빈 칸 2로 보입니다.</li>
+  <li><strong>스테이지 진행:</strong> 하트·점수와 한 줄에 들어가지 않아 헤더 아래 노랑 띠로 분리했습니다.</li>
+  <li><strong>"나" 탭:</strong> 설정 화면에서도 켜집니다. 설정은 "나" 화면의 헤더 버튼과 목록 항목으로 들어갑니다.</li>
+  <li><strong>내 기록 강조:</strong> 랭킹과 프로필에서 "현재 나"는 노랑 행 + "나" 표시(색만으로 구분하지 않음).</li>
+  <li><strong>이모지:</strong> 메뉴·모드·아이템·피드백 이모지는 SVG 아이콘으로 바꾸고, 프로필 아바타 · 배지 · 업적 · 게임 콘텐츠(짝꿍 카드, 단어 그림)는 이모지를 유지합니다.</li>
+  <li><strong>색깔 터치:</strong> "파랑"은 하늘색과 헷갈리지 않게 코발트로. 색 이름과 실제 색이 맞아야 하는 게임이라 색맹·고대비 모드에서만 팔레트 밖 색을 몇 개 쓰고, 이유를 코드에 표로 남깁니다.</li>
+</ul>
+
+<h2>알려진 문제 (4단계에서 처리)</h2>
+<ul>
+  <li><strong>큰 글씨 모드:</strong> 기존 전역 규칙이 제목을 2rem(32px)으로 고정해 새 44~64px 제목이 오히려 작아집니다. 지금은 크기가 중요한 글자를 <code>div</code>로 써서 피하고 있으며, 규칙 자체를 다시 씁니다.</li>
+  <li><strong>고대비 모드의 옛 색:</strong> 아직 옛 클래스를 쓰는 곳의 초록·빨강·청록 글자가 진해지지 않습니다. 3단계가 끝나면 옛 클래스 사용이 0건이 되어 함께 사라집니다.</li>
+  <li><strong>theme-color · manifest · OG 이미지:</strong> 아직 옛 색입니다.</li>
+  <li><strong>결과 화면:</strong> 390×844에서 기록 블록과 버튼 사이가 넓게 비어 보입니다(5단계 리뷰에서 다듬기).</li>
+</ul>
+</main>
+</body>
+</html>
