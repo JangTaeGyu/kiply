@@ -2,18 +2,17 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import Image from 'next/image';
+import { GameHeader, Button, PowerUpTray, FloatingScores } from '@/components/ui';
+import { GameReadyScreen, GamePlayArea, QuestionBlock, ReadyOptionGroup } from '@/components/game';
 import {
-  GameHeader,
-  Button,
-  ModeSelector,
-  ComboBadge,
-  PowerUpTray,
-  FloatingScores,
-} from '@/components/ui';
-import { GAME_MODES } from '@/types/game';
-import { describeMode } from '@/types/gameMode';
-import { PowerUpId } from '@/types/powerup';
+  CheckIcon,
+  CloseIcon,
+  FlagIcon,
+  SnowflakeIcon,
+  createIcon,
+  type IconComponent,
+} from '@/components/icons';
+import { PowerUpId, POWER_UPS } from '@/types/powerup';
 import { ColorMode } from '@/types/accessibility';
 import { useAccessibilityStore } from '@/stores/accessibilityStore';
 import { useGameSession, usePowerUps, useGameEffects, useGameFeedback } from '@/hooks';
@@ -24,15 +23,18 @@ const GAME_NAME = '색깔 터치';
 /** How the instruction is phrased — orthogonal to the game mode. */
 type PlayStyle = 'normal' | 'reverse' | 'english';
 
+type ColorName = 'RED' | 'BLUE' | 'YELLOW' | 'GREEN' | 'PURPLE' | 'ORANGE';
+
 interface ColorData {
-  name: string;
+  name: ColorName;
   nameKo: string;
-  hex: string;
+  /** CSS color of the circle in the current color mode */
+  swatch: string;
 }
 
 /** Hue names stay fixed; only the swatch changes with the colour mode, so a
  *  colour-blind child still gets "빨간색" pointing at a distinguishable chip. */
-const COLOR_NAMES: { name: string; nameKo: string }[] = [
+const COLOR_NAMES: { name: ColorName; nameKo: string }[] = [
   { name: 'RED', nameKo: '빨간색' },
   { name: 'BLUE', nameKo: '파란색' },
   { name: 'YELLOW', nameKo: '노란색' },
@@ -41,15 +43,68 @@ const COLOR_NAMES: { name: string; nameKo: string }[] = [
   { name: 'ORANGE', nameKo: '주황색' },
 ];
 
-const PALETTES: Record<ColorMode, string[]> = {
-  default: ['#FF6B6B', '#4ECDC4', '#FFE66D', '#95E1A3', '#A29BFE', '#FFA502'],
-  // Blue/orange-led ramp that stays separable for deuteranopia and protanopia
-  colorblind: ['#CC3311', '#0077BB', '#EECC66', '#009988', '#AA4499', '#EE7733'],
-  highContrast: ['#FF0000', '#0000FF', '#FFFF00', '#00AA00', '#FF00FF', '#FF8800'],
+/**
+ * Circle colors per color mode. In this game the colors ARE the content: a
+ * circle has to look like its Korean name, in every mode. That is why this
+ * one table may hold values outside the spec §2.2 block palette (the color
+ * game's exception); block tokens are used wherever they clearly are the
+ * named color, and each hex below is there because its mode needs it to stay
+ * both truthful and distinguishable (ΔE76 under the Machado 2009 simulation):
+ *
+ * - 파랑 is block-cobalt in every mode. block-sky reads as 하늘색, and for a
+ *   deuteranope sky and lavender are the same color (ΔE 0.6).
+ * - colorblind: a deep red (#B81D24) and a browner orange (#EE7733). With the
+ *   block red, red and green are only ΔE 7.9 apart for a deuteranope; this
+ *   set's closest pair is ΔE 22.4 (deutan) / 23.5 (protan).
+ * - highContrast: the deep red, a lighter yellow (#FFD93D) and a deeper green
+ *   (#00A86B) — closest pair ΔE 41.3 for normal vision, 20.8 / 25.4 for
+ *   deutan / protan. The deep red and cobalt are only ~2.4:1 against the ink
+ *   board, so this mode also rings every circle in cream (`ringed` below).
+ */
+const SWATCHES: Record<ColorMode, Record<ColorName, string>> = {
+  default: {
+    RED: 'var(--block-red)',
+    BLUE: 'var(--block-cobalt)',
+    YELLOW: 'var(--block-yellow)',
+    GREEN: 'var(--block-green)',
+    PURPLE: 'var(--block-lavender)',
+    ORANGE: 'var(--block-orange)',
+  },
+  colorblind: {
+    RED: '#B81D24',
+    BLUE: 'var(--block-cobalt)',
+    YELLOW: 'var(--block-yellow)',
+    GREEN: 'var(--block-green)',
+    PURPLE: 'var(--block-lavender)',
+    ORANGE: '#EE7733',
+  },
+  highContrast: {
+    RED: '#B81D24',
+    BLUE: 'var(--block-cobalt)',
+    YELLOW: '#FFD93D',
+    GREEN: '#00A86B',
+    PURPLE: 'var(--block-lavender)',
+    ORANGE: 'var(--block-orange)',
+  },
 };
 
+/** Confetti for a tapped circle: the block color closest to its name */
+const BURST_BLOCK: Record<ColorName, string> = {
+  RED: 'red',
+  BLUE: 'cobalt',
+  YELLOW: 'yellow',
+  GREEN: 'green',
+  PURPLE: 'lavender',
+  ORANGE: 'orange',
+};
+
+/** A block color as the hex canvas-confetti needs, read from the stylesheet
+ *  so the palette is not repeated here (and high contrast's cobalt applies). */
+const blockHex = (block: string): string =>
+  getComputedStyle(document.body).getPropertyValue(`--block-${block}`).trim();
+
 const buildPalette = (mode: ColorMode): ColorData[] =>
-  COLOR_NAMES.map((color, index) => ({ ...color, hex: PALETTES[mode][index] }));
+  COLOR_NAMES.map((color) => ({ ...color, swatch: SWATCHES[mode][color.name] }));
 
 interface ColorCircle {
   id: number;
@@ -122,10 +177,22 @@ const generateCircles = (
   });
 };
 
-const PLAY_STYLES: { key: PlayStyle; icon: string; label: string; hint: string }[] = [
-  { key: 'normal', icon: '🎯', label: '기본', hint: '지시한 색깔을 터치하세요' },
-  { key: 'reverse', icon: '🔄', label: '반대', hint: '지시한 색깔 외 다른 색을 터치하세요' },
-  { key: 'english', icon: '🔤', label: '영어', hint: '영어로 지시한 색깔을 터치하세요' },
+/** "Not this one" — a circle with a slash, for the reverse style */
+const NotIcon = createIcon(
+  'NotIcon',
+  <>
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="M6 18L18 6" />
+  </>
+);
+
+/** A capital A, for the english style */
+const LetterAIcon = createIcon('LetterAIcon', <path d="M5 20L12 4l7 16M8.2 14h7.6" />);
+
+const PLAY_STYLES: { key: PlayStyle; Icon: IconComponent; label: string; hint: string }[] = [
+  { key: 'normal', Icon: CheckIcon, label: '기본', hint: '지시한 색깔을 터치하세요' },
+  { key: 'reverse', Icon: NotIcon, label: '반대', hint: '지시한 색깔 외 다른 색을 터치하세요' },
+  { key: 'english', Icon: LetterAIcon, label: '영어', hint: '영어로 지시한 색깔을 터치하세요' },
 ];
 
 export default function ColorTouchGame() {
@@ -144,7 +211,6 @@ export default function ColorTouchGame() {
   const sessionRef = useRef(session);
   sessionRef.current = session;
 
-  const palette = buildPalette(a11y.colorMode);
   const sizeBoost = a11y.enlargedTouchArea ? 14 : 0;
 
   /** Stage mode rotates the phrasing every other stage; more circles appear as
@@ -232,7 +298,11 @@ export default function ColorTouchGame() {
 
       if (element) {
         const rect = element.getBoundingClientRect();
-        effects.burst(rect.left + rect.width / 2, rect.top + rect.height / 2, circle.color.hex);
+        effects.burst(
+          rect.left + rect.width / 2,
+          rect.top + rect.height / 2,
+          blockHex(BURST_BLOCK[circle.color.name])
+        );
         effects.addFloatingScore(earned, rect.left + rect.width / 2 - 12, rect.top);
       }
 
@@ -269,169 +339,178 @@ export default function ColorTouchGame() {
 
   if (session.state === 'ready') {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center p-6 gap-4 overflow-auto">
-        <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }}>
-          <Image src="/images/games/color-touch.svg" alt={GAME_NAME} width={80} height={80} />
-        </motion.div>
-        <h1 className="text-2xl text-ink">{GAME_NAME}</h1>
-        <p className="text-ink-soft text-center text-sm">지시하는 색깔을 빠르게 터치해요!</p>
-
-        <div className="w-full max-w-xs sticker p-6 space-y-4">
-          <div>
-            <h3 className="text-sm text-ink-soft mb-2 px-1">게임 모드</h3>
-            <ModeSelector
-              selected={session.mode}
-              onSelect={session.setMode}
-              modes={session.supportedModes}
-            />
-          </div>
-
-          {/* Stage mode rotates the phrasing itself as stages climb */}
-          {!session.isStageMode && (
-            <div className="space-y-2">
-              <h3 className="text-sm text-ink-soft px-1">진행 방식</h3>
-              <div className="flex gap-2">
-                {PLAY_STYLES.map((item) => (
-                  <button
-                    key={item.key}
-                    onClick={() => setStyle(item.key)}
-                    style={{ '--g': 'var(--game-color-touch)' } as React.CSSProperties}
-                    className={`press-tile touch-target flex-1 py-2 px-3 text-sm font-medium flex flex-col items-center gap-1
-                      ${style === item.key ? 'press-tile-selected text-ink' : 'text-ink-soft'}`}
-                  >
-                    <span aria-hidden="true">{item.icon}</span>
-                    <span className="text-xs">{item.label}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          <motion.div
-            key={`${session.mode}-${style}`}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="rounded-[var(--radius-btn)] border-2 border-line p-3 text-sm"
-            style={{ background: 'color-mix(in srgb, var(--game-color-touch) 12%, white)' }}
-          >
-            <div className="flex items-center gap-2 mb-1">
-              <span className="text-lg" aria-hidden="true">{GAME_MODES[session.mode].icon}</span>
-              <span className="font-display text-ink">{GAME_MODES[session.mode].label}</span>
-            </div>
-            <p className="text-ink-soft text-xs">{describeMode(GAME_ID, session.mode)}</p>
-            <p className="text-ink-soft text-xs mt-1">
-              {session.isStageMode
-                ? '스테이지마다 기본 → 반대 → 영어로 바뀌어요'
-                : PLAY_STYLES.find((s) => s.key === style)?.hint}
-            </p>
-          </motion.div>
-
-          <Button onClick={startGame} fullWidth size="lg">
-            게임 시작
-          </Button>
-        </div>
-      </div>
+      <GameReadyScreen
+        gameId={GAME_ID}
+        description="지시하는 색깔을 빠르게 터치해요!"
+        modes={session.supportedModes}
+        mode={session.mode}
+        onModeChange={session.setMode}
+        modeNote={session.isStageMode ? '스테이지마다 기본 → 반대 → 영어로 바뀌어요' : undefined}
+        onStart={startGame}
+      >
+        {/* Stage mode rotates the phrasing itself as stages climb */}
+        {!session.isStageMode && (
+          <ReadyOptionGroup
+            title="진행 방식"
+            options={PLAY_STYLES.map((item) => ({
+              value: item.key,
+              label: item.label,
+              caption: item.hint,
+              icon: <item.Icon size={22} strokeWidth={2.6} />,
+            }))}
+            value={style}
+            onChange={setStyle}
+          />
+        )}
+      </GameReadyScreen>
     );
   }
 
+  // Cream ring around every circle: the high-contrast color mode needs it for
+  // its dark swatches, and the app's high contrast mode would otherwise draw
+  // its black outline on the ink board, where it cannot be seen.
+  const ringed = a11y.colorMode === 'highContrast' || a11y.highContrast;
+  // Only the beginner style shows the target color — in english or reverse it
+  // would give the answer away without the child reading the word.
+  const showSwatch = activeStyle === 'normal' && targetColor !== null;
+
   return (
-    <div className="flex-1 flex flex-col">
+    <div className="flex flex-1 flex-col">
       <GameHeader {...session.headerProps} />
 
-      {/* Instruction */}
-      <motion.div
-        key={`${targetColor?.name}-${activeStyle}`}
-        initial={{ scale: 0.8, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        className="bg-paper-raised border-b-2 border-line py-4 px-6 text-center relative"
+      <QuestionBlock
+        size="md"
+        contentKey={`${targetColor?.name}-${activeStyle}`}
+        combo={session.combo}
+        footer={
+          showSwatch ? (
+            <div aria-hidden="true" className="flex h-10 w-10 items-center justify-center bg-ink">
+              <div className="h-7 w-7 rounded-round" style={{ backgroundColor: targetColor.swatch }} />
+            </div>
+          ) : session.isStageMode ? (
+            // Stage mode switches styles; keep the block (and the board) the same height
+            <div aria-hidden="true" className="h-10" />
+          ) : undefined
+        }
       >
-        {/* Only the beginner style tints the prompt — in english the tint would
-            give the answer away without the child reading the word. */}
-        <div
-          className="text-2xl font-display"
-          style={{ color: activeStyle === 'normal' ? targetColor?.hex : 'var(--ink)' }}
-        >
-          {instruction}
-        </div>
-        <div className="mt-1 h-7">
-          <ComboBadge combo={session.combo} />
-        </div>
+        {instruction}
+      </QuestionBlock>
 
-        {session.mode === 'endless' && (
-          <motion.button
-            whileTap={{ scale: 0.9 }}
-            onClick={session.finish}
-            className="absolute right-4 top-1/2 -translate-y-1/2 chip-sticker px-3 py-1 text-sm text-error"
-          >
-            종료
-          </motion.button>
-        )}
-      </motion.div>
-
-      <PowerUpTray held={powerUps.held} active={powerUps.active} onActivate={powerUps.activate} />
-
-      {/* Play area */}
-      <motion.div
-        animate={effects.shakeControls}
-        className="flex-1 relative overflow-hidden"
-        style={{ background: 'color-mix(in srgb, var(--game-color-touch) 12%, white)' }}
+      <GamePlayArea
+        gameId={GAME_ID}
+        flash={feedback?.type ?? null}
         role="application"
         aria-label="색깔 터치 게임 영역"
       >
-        {session.isFrozen && (
-          <div className="absolute inset-0 z-30 pointer-events-none bg-cyan-200/30" />
-        )}
-
-        <AnimatePresence>
-          {circles.map((circle, index) => (
-            <motion.button
-              key={circle.id}
-              id={`circle-${circle.id}`}
-              initial={effects.reducedMotion ? false : { scale: 0 }}
-              animate={{ scale: 1 }}
-              exit={{ scale: 0, opacity: 0 }}
-              whileTap={{ scale: 0.9 }}
-              onClick={(event) => handleCircleClick(circle, event.currentTarget)}
-              className="absolute rounded-full touch-target-lg"
-              aria-label={`${circle.color.nameKo} 색깔`}
-              style={{
-                left: `${circle.x}%`,
-                top: `${circle.y}%`,
-                width: Math.max(circle.size, 64),
-                height: Math.max(circle.size, 64),
-                backgroundColor: circle.color.hex,
-                border: '2px solid var(--ink)',
-                boxShadow: `0 3px 0 color-mix(in srgb, ${circle.color.hex} 55%, var(--ink))`,
-                transform: 'translate(-50%, -50%)',
-              }}
-            >
-              {a11y.keyboardEnabled && (
-                <span className="absolute -top-1 -right-1 w-5 h-5 bg-black/60 text-white text-xs font-bold rounded-full flex items-center justify-center">
-                  {index + 1}
-                </span>
-              )}
-            </motion.button>
-          ))}
-        </AnimatePresence>
-
-        <AnimatePresence>
-          {feedback && (
-            <motion.div
-              key={feedback.key}
-              initial={{ scale: 0, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0, opacity: 0 }}
-              className="absolute inset-0 flex items-center justify-center pointer-events-none z-40"
-            >
-              <div className={`text-6xl ${feedback.type === 'correct' ? 'text-success' : 'text-error'}`}>
-                {feedback.type === 'correct' ? '⭕' : '❌'}
-              </div>
-            </motion.div>
+        <motion.div animate={effects.shakeControls} className="flex flex-1 flex-col gap-3 p-4">
+          {/* Left-aligned: the combo badge hangs into the top-right corner */}
+          {session.mode === 'endless' && (
+            <div className="flex justify-start">
+              <Button
+                variant="primary"
+                size="sm"
+                icon={<FlagIcon size={20} strokeWidth={2.6} />}
+                onClick={session.finish}
+              >
+                종료
+              </Button>
+            </div>
           )}
-        </AnimatePresence>
-      </motion.div>
 
-      <FloatingScores scores={effects.floatingScores} />
+          {/* Ink board: a sky play area would swallow sky/blue targets, and
+              every swatch keeps its color distance from ink in every mode */}
+          <div className="on-dark relative flex-1 bg-ink">
+            <AnimatePresence>
+              {circles.map((circle, index) => {
+                const size = Math.max(circle.size, 64);
+
+                return (
+                  <motion.button
+                    key={circle.id}
+                    id={`circle-${circle.id}`}
+                    type="button"
+                    initial={effects.reducedMotion ? false : { scale: 0 }}
+                    animate={{ scale: 1 }}
+                    exit={{ scale: 0, opacity: 0 }}
+                    whileTap={{ scale: 0.9 }}
+                    onClick={(event) => handleCircleClick(circle, event.currentTarget)}
+                    className="touch-target-lg absolute rounded-round"
+                    aria-label={`${circle.color.nameKo} 색깔`}
+                    style={{
+                      left: `${circle.x}%`,
+                      top: `${circle.y}%`,
+                      width: size,
+                      height: size,
+                      x: '-50%',
+                      y: '-50%',
+                      backgroundColor: circle.color.swatch,
+                      // Push high contrast's black outline off the circle so
+                      // the cream ring below shows whole
+                      outlineOffset: ringed ? 2 : undefined,
+                    }}
+                  >
+                    {ringed && (
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 rounded-round border-[3px] border-ground"
+                      />
+                    )}
+                    {a11y.keyboardEnabled && (
+                      <div
+                        aria-hidden="true"
+                        className="absolute -top-1 -right-1 flex h-6 w-6 items-center justify-center rounded-round bg-ground font-display text-sm leading-none text-ink"
+                      >
+                        {index + 1}
+                      </div>
+                    )}
+                  </motion.button>
+                );
+              })}
+            </AnimatePresence>
+
+            {/* Frozen clock. A tint (the old cue) would change the target colors. */}
+            {session.isFrozen && (
+              <div className="pointer-events-none absolute bottom-2 left-2 z-10 flex items-center gap-1.5 bg-block-sky px-3 py-1.5 text-ink">
+                <SnowflakeIcon size={18} strokeWidth={2.6} />
+                <div className="text-sm font-extrabold">{POWER_UPS.freeze.label}</div>
+              </div>
+            )}
+          </div>
+        </motion.div>
+
+        {/* Correct / wrong mark: cream, because it lands on the ink board */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center"
+        >
+          <AnimatePresence>
+            {feedback && (
+              <motion.div
+                key={feedback.key}
+                initial={{ scale: 0.5, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                exit={{ scale: 0.5, opacity: 0 }}
+                className="flex h-16 w-16 items-center justify-center rounded-round bg-ground text-ink"
+              >
+                {feedback.type === 'correct' ? (
+                  <CheckIcon size={36} strokeWidth={3} />
+                ) : (
+                  <CloseIcon size={36} strokeWidth={3} />
+                )}
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+      </GamePlayArea>
+
+      <p role="status" className="sr-only">
+        {feedback ? (feedback.type === 'correct' ? '잘했어요!' : '다시 도전!') : ''}
+      </p>
+
+      <PowerUpTray held={powerUps.held} active={powerUps.active} onActivate={powerUps.activate} />
+
+      {/* Scores rise from circles on the ink board */}
+      <FloatingScores scores={effects.floatingScores} tone="cream" />
     </div>
   );
 }
