@@ -1,75 +1,75 @@
 import { ImageResponse } from 'next/og';
+import { GAMES } from '@/types/game';
+import {
+  loadOgFonts,
+  OG_BODY_FONT,
+  OG_COLORS,
+  OG_CONTENT_TYPE,
+  OG_DISPLAY_FONT,
+  OG_SIZE,
+} from '@/lib/ogImage';
 
 // No `runtime = 'edge'` on purpose: it opted this route out of static
-// generation, so every crawler hit re-rendered the card and re-fetched the
-// twemoji sprite. Rendered once at build instead.
+// generation, so every crawler hit re-rendered the card and re-fetched its
+// fonts. Rendered once at build instead.
 export const alt = 'Kiply - 놀면서 자라는 우리 아이';
-export const size = {
-  width: 1200,
-  height: 630,
-};
-export const contentType = 'image/png';
+export const size = OG_SIZE;
+export const contentType = OG_CONTENT_TYPE;
 
+const WORDMARK = 'Kiply';
+const HEADLINE = ['오늘은', '뭐하고 놀까?'];
+
+/**
+ * The home hero as a share card (spec §8, mockup C-Block): cobalt ground,
+ * cream wordmark and headline (6.19:1), the hero's yellow circle, sky square
+ * and pink triangle at 2.6×, and the seven game colors along the bottom edge
+ * where the game bands start in the app.
+ */
 export default async function Image() {
+  const fonts = await loadOgFonts(WORDMARK + HEADLINE.join(''));
+  const display = { fontFamily: OG_DISPLAY_FONT, fontWeight: 400 } as const;
+
   return new ImageResponse(
     (
       <div
         style={{
-          background: 'linear-gradient(160deg, #2DD4BF 0%, #38BDF8 100%)',
           width: '100%',
           height: '100%',
           display: 'flex',
           flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          fontFamily: 'sans-serif',
+          position: 'relative',
+          background: OG_COLORS.cobalt,
+          color: OG_COLORS.cream,
+          fontFamily: OG_BODY_FONT,
         }}
       >
-        {/* Fox mascot (emoji, rendered via twemoji at build) */}
-        <div style={{ fontSize: 170, marginBottom: 30, display: 'flex' }}>🦊</div>
+        {/* Hero shapes: app/page.tsx HeroShapes, 2.6× from the right edge */}
+        <svg width="520" height="416" viewBox="0 0 200 160" style={{ position: 'absolute', top: 0, right: 0 }}>
+          <circle cx="170" cy="80" r="70" fill={OG_COLORS.yellow} />
+          <rect x="30" y="20" width="22" height="22" fill={OG_COLORS.sky} />
+        </svg>
+        <svg width="208" height="182" viewBox="120 190 80 70" style={{ position: 'absolute', right: 0, bottom: 56 }}>
+          <path d="M120 260l40-70 40 70z" fill={OG_COLORS.pink} />
+        </svg>
 
-        {/* Title */}
-        <div
-          style={{
-            fontSize: 80,
-            fontWeight: 'bold',
-            color: 'white',
-            marginBottom: 20,
-            textShadow: '2px 2px 10px rgba(0,0,0,0.2)',
-          }}
-        >
-          Kiply
+        <div style={{ display: 'flex', flexDirection: 'column', flex: 1, padding: '60px 72px 0' }}>
+          <div style={{ ...display, fontSize: 64, lineHeight: 1 }}>{WORDMARK}</div>
+          <div style={{ ...display, display: 'flex', flexDirection: 'column', marginTop: 44, fontSize: 116, lineHeight: 1.12 }}>
+            {HEADLINE.map((line) => (
+              <div key={line}>{line}</div>
+            ))}
+          </div>
+          <div style={{ marginTop: 28, fontSize: 34 }}>{`6~12세 어린이를 위한 교육용 미니게임 ${GAMES.length}개`}</div>
         </div>
 
-        {/* Subtitle */}
-        <div
-          style={{
-            fontSize: 36,
-            color: 'rgba(255,255,255,0.9)',
-            marginBottom: 40,
-          }}
-        >
-          놀면서 자라는 우리 아이
-        </div>
-
-        {/* Description */}
-        <div
-          style={{
-            fontSize: 24,
-            color: 'rgba(255,255,255,0.8)',
-            display: 'flex',
-            gap: 20,
-          }}
-        >
-          <span>🎮 교육용 미니게임</span>
-          <span>📚 수학 · 언어 · 기억력</span>
-          <span>👶 6~12세</span>
+        {/* The game bands, one block per game color */}
+        <div style={{ display: 'flex', height: 56 }}>
+          {GAMES.map((game) => (
+            <div key={game.id} style={{ flex: 1, background: game.color }} />
+          ))}
         </div>
       </div>
     ),
-    {
-      ...size,
-      emoji: 'twemoji',
-    }
+    { ...OG_SIZE, fonts }
   );
 }

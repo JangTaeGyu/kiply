@@ -14,7 +14,6 @@ export interface GameConfig {
   name: string;
   nameKo: string;
   description: string;
-  icon: string;
   /** Block color hex — same value as the --game-<id> token (spec §2.3).
    *  Components should paint with var(--game-<id>); this literal is for
    *  places without CSS variables (OG images, canvas). */
@@ -77,7 +76,6 @@ export const GAMES: GameConfig[] = [
     name: 'Math Pop',
     nameKo: '숫자 팡팡',
     description: '풍선을 터뜨려 정답을 맞춰봐요!',
-    icon: '🧮',
     color: '#12B5A5',
     category: '덧셈 뺄셈',
     path: '/games/math-pop',
@@ -87,7 +85,6 @@ export const GAMES: GameConfig[] = [
     name: 'Memory Match',
     nameKo: '짝꿍 찾기',
     description: '같은 그림을 찾아봐요!',
-    icon: '🃏',
     color: '#B9A4FF',
     category: '기억력',
     path: '/games/memory-match',
@@ -97,7 +94,6 @@ export const GAMES: GameConfig[] = [
     name: 'Word Hunt',
     nameKo: '단어 퍼즐',
     description: '글자를 모아 단어를 완성해요!',
-    icon: '🔤',
     color: '#3DD47A',
     category: '어휘력',
     path: '/games/word-hunt',
@@ -107,7 +103,6 @@ export const GAMES: GameConfig[] = [
     name: 'Color Touch',
     nameKo: '색깔 터치',
     description: '지시한 색깔을 빠르게 터치해요!',
-    icon: '🎨',
     color: '#4CC3FF',
     category: '집중력',
     path: '/games/color-touch',
@@ -117,7 +112,6 @@ export const GAMES: GameConfig[] = [
     name: 'Mole Math',
     nameKo: '두더지 암산',
     description: '정답 두더지를 잡아요!',
-    icon: '🐹',
     color: '#FF8A3D',
     category: '암산',
     path: '/games/mole-math',
@@ -127,7 +121,6 @@ export const GAMES: GameConfig[] = [
     name: 'Sequence',
     nameKo: '순서 맞추기',
     description: '패턴을 기억하고 따라해요!',
-    icon: '🧩',
     color: '#FFC83D',
     category: '패턴 기억',
     path: '/games/sequence',
@@ -137,7 +130,6 @@ export const GAMES: GameConfig[] = [
     name: 'Shape Match',
     nameKo: '도형 맞추기',
     description: '같은 도형을 찾아봐요!',
-    icon: '🔷',
     color: '#7FB2FF',
     category: '공간 지각력',
     path: '/games/shape-match',
