@@ -44,26 +44,6 @@ export const BALLOON_SPEED_CONFIG: Record<BalloonSpeed, number> = {
   fast: 1.4,
 };
 
-// WCAG 2.1 AA compliant color palette
-// All colors tested for 4.5:1 contrast ratio against white/light backgrounds
-export const ACCESSIBLE_COLORS = {
-  // Primary colors with good contrast
-  primary: '#5B4AD1',      // Darker purple - 4.64:1 on white
-  secondary: '#007A7A',    // Darker cyan - 4.58:1 on white
-  accent: '#C77A00',       // Darker orange - 4.51:1 on white
-  success: '#0D8A6A',      // Darker green - 4.51:1 on white
-  error: '#C93C3C',        // Darker red - 4.53:1 on white
-
-  // Text colors
-  textPrimary: '#2D3436',  // Main text - 12.63:1 on white
-  textSecondary: '#5A6368', // Secondary text - 5.74:1 on white
-  textMuted: '#6B7680',    // Muted text - 4.51:1 on white
-
-  // Background
-  background: '#F8F9FA',
-  surface: '#FFFFFF',
-};
-
 // Balloon colors for each color mode (math-pop only). Spec §2.2 block colors
 // as hex because the balloons are colored from JS (spec §2.7). Left out of
 // every set: teal (the play area itself), green / red (the correct / wrong
