@@ -1,42 +1,40 @@
-'use client';
-
-import { motion } from 'framer-motion';
-
 interface RankBadgeProps {
   rank: number;
-  size?: 'sm' | 'md' | 'lg';
+  size?: 'md' | 'lg';
+  /**
+   * The badge sits on a yellow row (the current profile's). The yellow
+   * first-place circle would vanish there, so it inverts to an ink circle
+   * with a yellow numeral.
+   */
+  onYellow?: boolean;
 }
 
-const RANK_STYLES: Record<number, { bg: string; emoji: string; color: string }> = {
-  1: { bg: 'bg-gradient-to-br from-yellow-300 to-yellow-500', emoji: '🥇', color: 'text-yellow-700' },
-  2: { bg: 'bg-gradient-to-br from-gray-300 to-gray-400', emoji: '🥈', color: 'text-gray-600' },
-  3: { bg: 'bg-gradient-to-br from-amber-400 to-amber-600', emoji: '🥉', color: 'text-amber-700' },
+// Podium circles (spec §7.5): 1 yellow, 2 blue, 3 orange, ink numerals
+const PODIUM_BG: Record<number, string> = {
+  1: 'bg-block-yellow text-ink',
+  2: 'bg-block-blue text-ink',
+  3: 'bg-block-orange text-ink',
 };
 
 const SIZES = {
-  sm: 'w-6 h-6 text-xs',
-  md: 'w-8 h-8 text-sm',
-  lg: 'w-10 h-10 text-base',
+  md: 'h-10 w-10 text-lg',
+  lg: 'h-12 w-12 text-[22px]',
 };
 
-export function RankBadge({ rank, size = 'md' }: RankBadgeProps) {
-  const style = RANK_STYLES[rank];
-
-  if (rank <= 3 && style) {
-    return (
-      <motion.div
-        initial={{ scale: 0 }}
-        animate={{ scale: 1 }}
-        className={`${SIZES[size]} flex items-center justify-center text-lg`}
-      >
-        {style.emoji}
-      </motion.div>
-    );
-  }
+export function RankBadge({ rank, size = 'md', onYellow = false }: RankBadgeProps) {
+  const podium = PODIUM_BG[rank];
+  const fill = podium
+    ? rank === 1 && onYellow
+      ? 'bg-ink text-block-yellow'
+      : podium
+    : 'text-ink';
 
   return (
-    <div className={`${SIZES[size]} rounded-full bg-paper-raised border-2 border-line flex items-center justify-center font-display text-ink-soft`}>
+    <div
+      className={`${SIZES[size]} ${podium ? 'rounded-round' : ''} ${fill} flex shrink-0 items-center justify-center font-display leading-none tabular-nums`}
+    >
       {rank}
+      <span className="sr-only">위</span>
     </div>
   );
 }
