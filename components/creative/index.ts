@@ -7,3 +7,14 @@ export type { IdeaTrayProps, IdeaTrayItem } from './IdeaTray';
 export { CreativeComingSoon } from './CreativeComingSoon';
 export { CREATIVE_RECORD_BLOCKS } from './recordBlocks';
 export { josa, particle } from './korean';
+export {
+  RhythmView,
+  useRhythmPlayer,
+  describeRhythm,
+  RHYTHM_MAX_STEPS,
+  RHYTHM_STEP_MS,
+  RHYTHM_PAD_PATHS,
+  RHYTHM_PAD_BLOCKS,
+  RHYTHM_PAD_NAMES,
+} from './RhythmView';
+export type { RhythmViewProps, RhythmPlayer } from './RhythmView';
