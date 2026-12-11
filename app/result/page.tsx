@@ -422,17 +422,28 @@ export default function ResultPage() {
       {/* Game-color header band: name, count-up score, grade + message, art.
           It takes the screen's spare height (flex-1), so on a tall phone the
           band grows and the score sits on its bottom edge, right above the
-          records and the buttons, instead of a gap opening between them. */}
+          records and the buttons, instead of a gap opening between them.
+          On tall screens that spare height holds the game's art drawn large
+          (as on the ready screen); on short ones the art stays small in the
+          top-right corner. */}
       <header
         className="relative flex flex-1 flex-col overflow-hidden px-5 pt-6 pb-7 text-ink"
         style={{ backgroundColor: bandColor }}
       >
-        {gameId && <GameArt gameId={gameId} size={140} className="absolute top-0 right-0" />}
+        {gameId && (
+          <GameArt gameId={gameId} size={140} className="absolute top-0 right-0 [@media(min-height:780px)]:hidden" />
+        )}
 
         <span className="relative text-xs font-extrabold">{playInfo}</span>
         <h1 ref={headingRef} tabIndex={-1} className="relative mt-1 text-[28px] leading-[1.15]">
           {baseGameName}
         </h1>
+
+        {gameId && (
+          <div className="relative hidden flex-1 items-center justify-end pt-4 [@media(min-height:780px)]:flex">
+            <GameArt gameId={gameId} size={220} />
+          </div>
+        )}
 
         {/* The count-up is visual only; screen readers get the final score once */}
         <div aria-hidden="true" className="relative mt-auto flex items-baseline gap-1 pt-3 font-display tabular-nums">
