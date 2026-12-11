@@ -24,16 +24,20 @@ const DIFFICULTIES: { value: Difficulty | 'all'; label: string }[] = [
   { value: 'hard', label: '어려움' },
 ];
 
-/** Flat filter chip: white block, selected = ink block + cream text */
+/** Flat filter chip: white block, selected = ink block + cream text.
+ *  `compact` for the 4-column grids: 4px sides, so a large-text label like
+ *  "어려움" still fits a 64px cell; break-keep wraps only between words. */
 function FilterChip({
   selected,
   onClick,
   children,
+  compact = false,
   className = '',
 }: {
   selected: boolean;
   onClick: () => void;
   children: ReactNode;
+  compact?: boolean;
   className?: string;
 }) {
   return (
@@ -41,7 +45,9 @@ function FilterChip({
       type="button"
       aria-pressed={selected}
       onClick={onClick}
-      className={`press touch-target inline-flex min-h-12 items-center justify-center gap-2 px-4 font-display text-[17px] leading-none ${
+      className={`press touch-target inline-flex min-h-12 items-center justify-center gap-2 font-display text-lg leading-none break-keep ${
+        compact ? 'px-1' : 'px-4'
+      } ${
         selected ? 'bg-ink text-on-dark' : 'bg-surface text-ink'
       } ${className}`}
     >
@@ -126,7 +132,7 @@ export default function LeaderboardPage() {
                 key={range.value}
                 selected={timeRange === range.value}
                 onClick={() => setTimeRange(range.value)}
-                className="px-1"
+                compact
               >
                 {range.label}
               </FilterChip>
@@ -141,7 +147,7 @@ export default function LeaderboardPage() {
                 key={diff.value}
                 selected={selectedDifficulty === diff.value}
                 onClick={() => setSelectedDifficulty(diff.value)}
-                className="px-1"
+                compact
               >
                 {diff.label}
               </FilterChip>

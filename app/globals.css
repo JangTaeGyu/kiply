@@ -66,17 +66,37 @@
   --game-shape-match: var(--block-blue);
 }
 
-/* Large text mode */
-.large-text {
-  font-size: 110%;
+/* Two label sizes under text-xs (10px item labels, 11px tab bar labels and
+   small chips). In a plain @theme, not inline, like Tailwind's own sizes:
+   the text-* utilities then read var(--text-*) on the element, so the
+   large-text mode below can re-declare them. */
+@theme {
+  --text-3xs: 0.625rem;
+  --text-3xs--line-height: 1.4;
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1.4;
 }
-.large-text h1 { font-size: 2rem !important; }
-.large-text h2 { font-size: 1.5rem !important; }
-.large-text h3 { font-size: 1.25rem !important; }
-.large-text p, .large-text span { font-size: 1.1rem !important; }
 
-/* Reduced motion (CSS side; Framer Motion is covered by MotionConfig in
-   AccessibilityProvider) */
+/* Large text (.large-text on <body>): only ever enlarges. Body and label
+   sizes (18px and under — text-3xs … text-lg, and unsized text) grow by
+   about 17–20%; display sizes (20px and up, mostly px values and clamp()) keep
+   theirs, so titles, scores and game boards keep their layout. Only font
+   sizes change, never spacing. Line heights are ratios and follow along. */
+.large-text {
+  font-size: 1.1875rem;   /* unsized text 16 → 19 */
+  --text-3xs: 0.75rem;    /* 10 → 12 */
+  --text-2xs: 0.8125rem;  /* 11 → 13 */
+  --text-xs: 0.875rem;    /* 12 → 14 */
+  --text-sm: 1.03125rem;  /* 14 → 16.5 */
+  --text-base: 1.1875rem; /* 16 → 19 */
+  --text-lg: 1.3125rem;   /* 18 → 21 */
+}
+
+/* Reduced motion — the app setting (.reduced-motion) or the OS. CSS side
+   here. Framer Motion: AccessibilityProvider's MotionConfig makes movement
+   (transforms, size, position) instant but still fades opacity, so
+   decorative entrances also pass initial={false} when
+   useReducedMotionConfig() is true. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

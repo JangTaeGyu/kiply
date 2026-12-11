@@ -34,7 +34,7 @@ export function PowerUpBar({ running, className = '' }: { running: RunningPowerU
       <div className="min-w-0 flex-1">
         <div className="font-display text-xl leading-tight">아이템</div>
         {running.length === 0 && (
-          <p className="mt-0.5 break-keep text-[11px] font-extrabold leading-snug text-ink-soft">
+          <p className="mt-0.5 break-keep text-2xs font-extrabold leading-snug text-ink-soft">
             풍선 속 아이템을 터뜨려 보세요
           </p>
         )}

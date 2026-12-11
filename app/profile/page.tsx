@@ -281,7 +281,7 @@ export default function ProfilePage() {
               <h2 id={deleteTitleId} className="mt-4 text-[28px] leading-tight">
                 프로필을 삭제할까요?
               </h2>
-              <p className="mt-2 text-[15px] leading-relaxed text-ink-soft">
+              <p className="mt-2 text-base leading-relaxed text-ink-soft">
                 &apos;{profileToDelete.name}&apos;의 모든 게임 기록이 삭제됩니다.
                 <br />
                 이 작업은 되돌릴 수 없어요.

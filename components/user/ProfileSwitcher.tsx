@@ -54,8 +54,7 @@ export function ProfileSwitcher({
         aria-label={currentProfile ? `프로필 바꾸기, 지금은 ${currentProfile.name}` : '프로필 선택'}
         className="press touch-target flex h-12 w-12 items-center justify-center rounded-round bg-ground text-[26px] leading-none text-ink"
       >
-        {/* Bare text, not a span: .large-text pins every span to 1.1rem. The
-            button's aria-label names it, so the emoji itself is not read. */}
+        {/* The button's aria-label names it, so the emoji itself is not read */}
         {currentProfile ? currentProfile.avatar : <UserIcon size={24} strokeWidth={2.6} />}
       </button>
 

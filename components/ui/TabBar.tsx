@@ -49,7 +49,7 @@ export function TabBar() {
               <Link
                 href={href}
                 aria-current={isPage ? 'page' : inSection ? 'true' : undefined}
-                className={`flex flex-1 flex-col items-center justify-center gap-1 text-[11px] font-extrabold leading-none touch-target ${
+                className={`flex flex-1 flex-col items-center justify-center gap-1 text-2xs font-extrabold leading-none touch-target ${
                   current ? 'text-block-yellow' : 'text-on-dark'
                 }`}
               >

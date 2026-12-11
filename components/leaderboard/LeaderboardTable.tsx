@@ -53,7 +53,7 @@ function EmptyState({ gameId }: { gameId?: string }) {
         <EmptyShapes />
       )}
       <div className="mt-6 font-display text-[28px] leading-tight text-ink">아직 기록이 없어요</div>
-      <p className="mt-2 text-[15px] text-ink-soft">게임을 플레이해서 첫 기록을 세워보세요!</p>
+      <p className="mt-2 text-base text-ink-soft">게임을 플레이해서 첫 기록을 세워보세요!</p>
     </div>
   );
 }
@@ -92,12 +92,12 @@ export function LeaderboardTable({
                   {entry.playerName}
                 </div>
                 {isMine && (
-                  <div className="shrink-0 bg-ink px-1.5 py-1 text-[11px] leading-none font-extrabold text-on-dark">
+                  <div className="shrink-0 bg-ink px-1.5 py-1 text-2xs leading-none font-extrabold text-on-dark">
                     나
                   </div>
                 )}
                 {entry.maxCombo >= 5 && (
-                  <div className="shrink-0 bg-block-pink px-1.5 py-1 text-[11px] leading-none font-extrabold text-ink">
+                  <div className="shrink-0 bg-block-pink px-1.5 py-1 text-2xs leading-none font-extrabold text-ink">
                     {entry.maxCombo}콤보
                   </div>
                 )}
@@ -121,10 +121,9 @@ export function LeaderboardTable({
               </div>
             </div>
 
-            {/* divs, not spans: .large-text pins every span to 1.1rem */}
             <div className="flex shrink-0 items-baseline font-display leading-none text-ink tabular-nums">
-              <div className={isTopThree ? 'text-[30px]' : 'text-[22px]'}>{entry.score}</div>
-              <div className="ml-0.5 text-sm">점</div>
+              <span className={isTopThree ? 'text-[30px]' : 'text-[22px]'}>{entry.score}</span>
+              <span className="ml-0.5 text-sm">점</span>
             </div>
           </li>
         );

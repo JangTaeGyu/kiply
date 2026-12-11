@@ -142,7 +142,6 @@ function StatBlock({ label, parts, className }: { label: string; parts: Array<[n
     <div className={`px-4 py-3.5 text-ink ${className}`}>
       <dt className="text-xs font-extrabold">{label}</dt>
       <dd className="mt-0.5 font-display text-[32px] leading-[38px] tabular-nums">
-        {/* Numbers stay bare text: .large-text pins every span to 1.1rem */}
         {parts.map(([value, unit]) => (
           <Fragment key={unit}>
             {value}

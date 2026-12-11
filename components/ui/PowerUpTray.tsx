@@ -47,7 +47,7 @@ export function PowerUpTray({ held, active, onActivate, slots = 3 }: PowerUpTray
       <div className="min-w-0 flex-1">
         <div className="font-display text-xl leading-tight">아이템</div>
         {held.length === 0 && !active && (
-          <p className="mt-0.5 break-keep text-[11px] font-extrabold leading-snug text-ink-soft">
+          <p className="mt-0.5 break-keep text-2xs font-extrabold leading-snug text-ink-soft">
             3콤보마다 아이템을 받아요
           </p>
         )}
@@ -67,7 +67,7 @@ export function PowerUpTray({ held, active, onActivate, slots = 3 }: PowerUpTray
             className={`${SLOT} relative overflow-hidden bg-ink text-on-dark`}
           >
             <PowerUpIcon powerUp={active.id} size={24} strokeWidth={2.6} />
-            <div className="text-[10px] font-extrabold leading-tight">{activeConfig.label}</div>
+            <div className="text-3xs font-extrabold leading-tight">{activeConfig.label}</div>
             {/* Remaining time. Width, not scaleX: reduced motion still shows it run down. */}
             <motion.div
               aria-hidden="true"
@@ -96,7 +96,7 @@ export function PowerUpTray({ held, active, onActivate, slots = 3 }: PowerUpTray
               aria-label={`${config.label} 사용 — ${config.description}`}
             >
               <PowerUpIcon powerUp={item.id} size={24} strokeWidth={2.6} />
-              <div className="text-[10px] font-extrabold leading-tight">{config.label}</div>
+              <div className="text-3xs font-extrabold leading-tight">{config.label}</div>
             </motion.button>
           );
         })}

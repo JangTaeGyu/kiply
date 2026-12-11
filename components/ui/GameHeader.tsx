@@ -88,7 +88,7 @@ export function GameHeader({
           >
             {score}
           </motion.div>
-          <div className="text-[13px] font-extrabold">점</div>
+          <div className="text-sm font-extrabold">점</div>
 
           <AnimatePresence>
             {pop && pop.delta !== 0 && (

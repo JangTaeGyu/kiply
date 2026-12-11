@@ -45,8 +45,7 @@ export function GameCard({ game, index }: GameCardProps) {
       <span className="relative text-xs font-extrabold">
         {number} · {game.category}
       </span>
-      {/* div, not span: .large-text pins every span to 1.1rem */}
-      <div className="relative mt-0.5 font-display text-[30px] leading-9">{game.nameKo}</div>
+      <span className="relative mt-0.5 font-display text-[30px] leading-9">{game.nameKo}</span>
     </Link>
   );
 }

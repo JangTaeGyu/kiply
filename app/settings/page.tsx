@@ -82,7 +82,7 @@ function OptionRow<T extends string>({
               }`}
             >
               {option.marker && <OptionMarker marker={option.marker} selected={selected} />}
-              <div className="font-display text-[17px] leading-none">{option.label}</div>
+              <div className="font-display text-lg leading-none">{option.label}</div>
             </button>
           );
         })}

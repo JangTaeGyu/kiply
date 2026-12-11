@@ -176,9 +176,7 @@ export function GameReadyScreen({
             {String(index + 1).padStart(2, '0')} · {game.category}
           </p>
         )}
-        {/* Size marked important: the large-text mode forces every h1 to 2rem,
-            which would shrink this 64px title instead of enlarging it */}
-        <h1 className="relative mt-1 text-[clamp(48px,16vw,64px)]! leading-[1.03] break-keep">
+        <h1 className="relative mt-1 text-[clamp(48px,16vw,64px)] leading-[1.03] break-keep">
           {firstWord}
           {restWords.length > 0 && (
             <>

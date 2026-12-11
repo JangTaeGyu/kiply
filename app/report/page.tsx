@@ -100,7 +100,7 @@ export default function ReportPage() {
             <div className="mt-6 font-display text-[28px] leading-tight text-ink">
               아직 게임 기록이 없어요
             </div>
-            <p className="mt-2 text-[15px] text-ink-soft">게임을 플레이하면 여기에 기록이 나타나요!</p>
+            <p className="mt-2 text-base text-ink-soft">게임을 플레이하면 여기에 기록이 나타나요!</p>
           </div>
         )}
 

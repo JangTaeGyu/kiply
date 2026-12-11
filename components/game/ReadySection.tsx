@@ -82,7 +82,7 @@ export function ReadyOptionGroup<T extends string>({
               {option.icon && <div aria-hidden="true">{option.icon}</div>}
               <div className="font-display text-lg leading-none">{option.label}</div>
               {option.caption && (
-                <span className="text-xs font-extrabold leading-tight">{option.caption}</span>
+                <span className="break-keep text-xs font-extrabold leading-tight">{option.caption}</span>
               )}
             </button>
           );

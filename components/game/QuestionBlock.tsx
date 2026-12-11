@@ -5,8 +5,7 @@ import { motion } from 'framer-motion';
 import { ComboBadge } from '@/components/ui';
 
 export interface QuestionBlockProps {
-  /** The question or instruction, Black Han Sans. Plain text or divs — a
-   *  <span> inside would be forced to 1.1rem by the large-text mode. */
+  /** The question or instruction, Black Han Sans */
   children: ReactNode;
   /** Small 12px line above (e.g. "패턴 길이: 3") */
   label?: ReactNode;
