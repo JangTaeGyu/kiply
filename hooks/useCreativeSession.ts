@@ -21,7 +21,8 @@ import { useSound } from './useSound';
  * it before ("새"), and passes the round to the result screen on `finish`.
  *
  * Judged games (식 만들기, 나만의 짝꿍, 단어 만들기, 10 만들기 두더지) run a
- * 90-second round or, if the child picks "시간 없이", until they press 끝내기.
+ * 90-second round or, if the child picks "시간 없이", until they press 끝내기
+ * (끝내기 before the first idea goes back to the ready screen, unsaved).
  * Making games (색칠 놀이, 나만의 리듬, 도형 그림 만들기) are untimed and call
  * `finish({ savedId, detail })` when the work is saved.
  */
@@ -146,6 +147,15 @@ export function useCreativeSession({
   const finish = useCallback(
     (options: CreativeFinishOptions = {}) => {
       if (stateRef.current !== 'playing') return;
+      // An untimed judged round ended (끝내기) with nothing found is not a
+      // play: no result, so no play count, play day or report entry — back to
+      // the ready screen. A timed round that runs out empty still counts: the
+      // child played the whole round.
+      if (isJudged && !timed && ideasRef.current.length === 0) {
+        playSound('click');
+        reset();
+        return;
+      }
       setPhase('ended');
       playSound('complete');
 
@@ -189,7 +199,7 @@ export function useCreativeSession({
 
       router.push('/result');
     },
-    [gameId, game.nameKo, isJudged, difficulty, playSound, setResult, router]
+    [gameId, game.nameKo, isJudged, timed, difficulty, playSound, reset, setResult, router]
   );
 
   // One clock for both counters; it only restarts when the round does.
