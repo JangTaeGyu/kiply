@@ -366,7 +366,7 @@ export default function WordHuntGame() {
                 {feedback && (
                   <motion.div
                     key={feedback.key}
-                    initial={{ scale: 0.5, opacity: 0 }}
+                    initial={effects.reducedMotion ? false : { scale: 0.5, opacity: 0 }}
                     animate={{ scale: 1, opacity: 1 }}
                     exit={{ scale: 0.5, opacity: 0 }}
                     className="flex h-16 w-16 items-center justify-center rounded-round bg-ink text-on-dark [@media(max-height:700px)]:h-12 [@media(max-height:700px)]:w-12"

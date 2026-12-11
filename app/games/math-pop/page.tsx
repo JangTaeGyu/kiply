@@ -1001,7 +1001,7 @@ export default function MathPopGame() {
           <AnimatePresence>
             {isFrozen && (
               <motion.div
-                initial={{ opacity: 0 }}
+                initial={reduceMotion ? false : { opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 className="absolute inset-0 bg-block-sky/40"
@@ -1050,7 +1050,7 @@ export default function MathPopGame() {
               <motion.div
                 key={feedback.key}
                 aria-hidden="true"
-                initial={{ scale: 0.6, opacity: 0 }}
+                initial={reduceMotion ? false : { scale: 0.6, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
                 exit={{ scale: 0.6, opacity: 0 }}
                 className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center"

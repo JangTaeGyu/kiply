@@ -406,7 +406,7 @@ export default function ShapeMatchGame() {
               {feedback && (
                 <motion.div
                   key={feedback.key}
-                  initial={{ scale: 0.5, opacity: 0 }}
+                  initial={effects.reducedMotion ? false : { scale: 0.5, opacity: 0 }}
                   animate={{ scale: 1, opacity: 1 }}
                   exit={{ scale: 0.5, opacity: 0 }}
                   className="flex h-[var(--mark)] w-[var(--mark)] items-center justify-center rounded-round bg-ink text-on-dark"
