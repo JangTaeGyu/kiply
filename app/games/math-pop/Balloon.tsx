@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import { motion, useReducedMotionConfig } from 'framer-motion';
 import { PowerUpIcon } from '@/components/icons';
 import type { MathPopPowerUp } from './PowerUpBar';
@@ -7,6 +8,8 @@ import type { MathPopPowerUp } from './PowerUpBar';
 export interface BalloonButtonProps {
   /** Answer on the balloon (ignored for power-ups) */
   value: number;
+  /** Drawn in the circle instead of the number, e.g. an operator glyph in creative 식 만들기 */
+  content?: ReactNode;
   /** Top-left of the hit box inside the play area, in px */
   x: number;
   y: number;
@@ -41,6 +44,7 @@ export interface BalloonButtonProps {
  */
 export function BalloonButton({
   value,
+  content,
   x,
   y,
   color,
@@ -99,7 +103,7 @@ export function BalloonButton({
           <PowerUpIcon powerUp={powerUp} size={Math.round(diameter * 0.46)} strokeWidth={2.8} />
         ) : (
           <div className="font-display leading-none tabular-nums" style={{ fontSize }}>
-            {value}
+            {content ?? value}
           </div>
         )}
 
