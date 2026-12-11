@@ -6,13 +6,13 @@ export { IdeaTray } from './IdeaTray';
 export { IdeaLabel } from './IdeaLabel';
 export { OpGlyph } from './OpGlyph';
 export type { IdeaTrayProps, IdeaTrayItem } from './IdeaTray';
-export { CreativeComingSoon } from './CreativeComingSoon';
 export { CREATIVE_RECORD_BLOCKS } from './recordBlocks';
 export { josa, particle } from './korean';
 export {
   RhythmView,
   useRhythmPlayer,
   describeRhythm,
+  rhythmNames,
   RHYTHM_MAX_STEPS,
   RHYTHM_STEP_MS,
   RHYTHM_PAD_PATHS,

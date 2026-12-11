@@ -10,6 +10,7 @@ import {
   RHYTHM_PAD_BLOCKS,
   RHYTHM_PAD_NAMES,
   RHYTHM_PAD_PATHS,
+  rhythmNames,
   useRhythmPlayer,
   type CreativeRecord,
 } from '@/components/creative';
@@ -80,6 +81,8 @@ function SavedRhythms({ rhythms }: { rhythms: Rhythm[] | null }) {
   const [showAll, setShowAll] = useState(false);
   const list = rhythms ?? [];
   const shown = showAll ? list : list.slice(0, LIST_PREVIEW);
+  // The same names as in 내 작품
+  const names = useMemo(() => rhythmNames(list), [list]);
 
   return (
     <ReadySection title="저장한 리듬">
@@ -90,12 +93,12 @@ function SavedRhythms({ rhythms }: { rhythms: Rhythm[] | null }) {
       ) : (
         <>
           <ul className="flex flex-col gap-2">
-            {shown.map((rhythm, i) => (
+            {shown.map((rhythm) => (
               <li key={rhythm.id} className="flex items-center gap-3 bg-surface py-2 pr-4 pl-2">
                 <RhythmView
                   rhythm={rhythm}
                   size="sm"
-                  label={`리듬 ${i + 1}`}
+                  label={names.get(rhythm.id) ?? '리듬'}
                   hideLabel
                   playable
                   className="flex-1"

@@ -124,6 +124,25 @@ export function useRhythmPlayer(stepMs: number = RHYTHM_STEP_MS): RhythmPlayer {
   return { playing, activeStep, play, stop };
 }
 
+/**
+ * The name of each saved rhythm, the same on the ready screen and in 내 작품:
+ * the day it was made, "12월 11일 리듬", and "12월 11일 리듬 · 2", "· 3" for
+ * later ones of the same day (in the order they were made). A rhythm keeps its
+ * name when others are made or a rhythm of another day is deleted.
+ */
+export function rhythmNames(rhythms: Pick<Rhythm, 'id' | 'createdAt'>[]): Map<string, string> {
+  const names = new Map<string, string>();
+  const perDay = new Map<string, number>();
+  for (const rhythm of [...rhythms].sort((a, b) => a.createdAt - b.createdAt)) {
+    const date = new Date(rhythm.createdAt);
+    const day = `${date.getMonth() + 1}월 ${date.getDate()}일`;
+    const nth = (perDay.get(day) ?? 0) + 1;
+    perDay.set(day, nth);
+    names.set(rhythm.id, nth === 1 ? `${day} 리듬` : `${day} 리듬 · ${nth}`);
+  }
+  return names;
+}
+
 /** Spoken form of a rhythm: "빨강, 파랑, 파랑" */
 export function describeRhythm(steps: number[], colorMode: ColorMode = 'default'): string {
   const names = RHYTHM_PAD_NAMES[colorMode];

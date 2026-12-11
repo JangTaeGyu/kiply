@@ -9,7 +9,7 @@ import { useUserStore } from '@/stores/userStore';
 import { useActiveProfileId } from '@/lib/profileScope';
 import type { Artwork, Rhythm } from '@/types/creative';
 import { ArtworkView, describeArtwork } from './ArtworkView';
-import { RhythmView } from './RhythmView';
+import { RhythmView, rhythmNames } from './RhythmView';
 import { josa } from './korean';
 
 /*
@@ -219,8 +219,9 @@ export function WorksGallery({ className = '' }: { className?: string }) {
 
   const artworks = works ? [...works.artworks].reverse() : NO_ARTWORKS;
   const rhythms = works?.rhythms ?? NO_RHYTHMS;
-  // Rhythms are numbered in the order they were made; the list shows the newest first
-  const rhythmRows = rhythms.map((rhythm, index) => ({ rhythm, name: `리듬 ${index + 1}` })).reverse();
+  // Named by the day they were made (rhythmNames, as on the ready screen); the list shows the newest first
+  const names = rhythmNames(rhythms);
+  const rhythmRows = rhythms.map((rhythm) => ({ rhythm, name: names.get(rhythm.id) ?? '리듬' })).reverse();
 
   const openArtwork = artworks.find((a) => a.id === openArtworkId) ?? null;
   const deletingRhythm = rhythmRows.find((row) => row.rhythm.id === deletingRhythmId) ?? null;
@@ -294,7 +295,7 @@ export function WorksGallery({ className = '' }: { className?: string }) {
                 <li key={rhythm.id} className="flex items-center gap-3 bg-surface p-3">
                   <RhythmView
                     rhythm={rhythm}
-                    label={`${name} · ${dayLabel(rhythm.createdAt)}`}
+                    label={name}
                     size="sm"
                     playable
                     className="min-w-0 flex-1"
