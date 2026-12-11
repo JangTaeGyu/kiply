@@ -19,6 +19,7 @@ export default function ProfilePage() {
     updateProfile,
     switchProfile,
     canCreateProfile,
+    _hasHydrated,
   } = useUserStore();
 
   const [modalState, setModalState] = useState<ModalState>('none');
@@ -89,8 +90,13 @@ export default function ProfilePage() {
 
       {/* Content */}
       <div className="flex-1 px-5 py-6 space-y-4 overflow-y-auto">
+        {/* Persisted profiles only exist on the client. Until the store
+            reports hydration, render exactly what the server rendered
+            (CLAUDE.md, Hydration). */}
+        {!_hasHydrated && <div aria-busy="true" className="min-h-40" />}
+
         {/* Profile List */}
-        {profiles.map((profile, index) => (
+        {_hasHydrated && profiles.map((profile, index) => (
           <motion.div
             key={profile.id}
             initial={{ opacity: 0, y: 20 }}
@@ -109,7 +115,7 @@ export default function ProfilePage() {
         ))}
 
         {/* Add Profile Button */}
-        {canCreateProfile() && (
+        {_hasHydrated && canCreateProfile() && (
           <motion.button
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}

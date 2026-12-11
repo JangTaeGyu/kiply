@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui';
@@ -38,7 +38,15 @@ export default function LeaderboardPage() {
     difficulty: selectedDifficulty,
   };
 
-  const entries = getFilteredEntries(filter);
+  // The store getter reads the persisted entries straight from localStorage,
+  // which the server render never sees. Hold the list back until after the
+  // first client render so both renders match (CLAUDE.md, Hydration).
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const entries = mounted ? getFilteredEntries(filter) : [];
 
   return (
     <div className="flex-1 flex flex-col">
@@ -134,7 +142,11 @@ export default function LeaderboardPage() {
 
       {/* Leaderboard */}
       <div className="flex-1 px-5 py-4 overflow-y-auto">
-        <LeaderboardTable entries={entries.slice(0, 50)} showGame={selectedGame === 'all'} />
+        {mounted ? (
+          <LeaderboardTable entries={entries.slice(0, 50)} showGame={selectedGame === 'all'} />
+        ) : (
+          <div aria-busy="true" className="min-h-64" />
+        )}
 
         {/* Back Button */}
         <div className="mt-6 pb-8">
