@@ -1,3 +1,5 @@
+import { CREATIVE_MODE_RELEASED } from '@/lib/creativeFlag';
+
 export interface Badge {
   id: string;
   name: string;
@@ -17,7 +19,7 @@ export interface PlayerStats {
   badges: string[];
 }
 
-export const BADGES: Badge[] = [
+const CLASSIC_BADGES: Badge[] = [
   {
     id: 'first-step',
     name: '첫 걸음',
@@ -110,6 +112,57 @@ export const BADGES: Badge[] = [
     condition: 'gamesPlayed.sequence >= 5',
   },
 ];
+
+/**
+ * Creativity mode (docs/planning/creative-mode.html §6), counted from the
+ * creative store by playerStore.checkBadges(). Part of BADGES only in builds
+ * with the release flag, so badge lists and counts stay as before without it.
+ */
+const CREATIVE_BADGES: Badge[] = [
+  {
+    id: 'idea-bank',
+    name: '아이디어 뱅크',
+    description: '아이디어를 50개 모았어요!',
+    icon: '💡',
+    condition: 'creative ideas >= 50',
+  },
+  {
+    id: 'new-thinker',
+    name: '새로운 생각',
+    description: '한 판에서 새 아이디어를 5개 찾았어요!',
+    icon: '🌱',
+    condition: 'new ideas in one round >= 5',
+  },
+  {
+    id: 'little-painter',
+    name: '꼬마 화가',
+    description: '그림 작품을 5개 만들었어요!',
+    icon: '🖌️',
+    condition: 'artworks >= 5',
+  },
+  {
+    id: 'little-composer',
+    name: '꼬마 작곡가',
+    description: '나만의 리듬을 5개 만들었어요!',
+    icon: '🎵',
+    condition: 'rhythms >= 5',
+  },
+];
+
+/** Every badge this build can award: 13, or 17 with creativity mode */
+export const BADGES: Badge[] = CREATIVE_MODE_RELEASED ? [...CLASSIC_BADGES, ...CREATIVE_BADGES] : CLASSIC_BADGES;
+
+/**
+ * Goals of the creative badges. Ideas are the unique accepted ideas of every
+ * creative game together; works are the saved artworks / rhythms a profile
+ * has now (the store keeps the newest 30 / 20).
+ */
+export const CREATIVE_BADGE_GOALS = {
+  ideas: 50,
+  newIdeasInRound: 5,
+  artworks: 5,
+  rhythms: 5,
+} as const;
 
 export const ALL_GAME_IDS = [
   'math-pop',

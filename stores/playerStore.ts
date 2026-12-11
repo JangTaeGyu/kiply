@@ -1,8 +1,11 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { PlayerStats, BADGES, ALL_GAME_IDS, Badge } from '@/types/badge';
+import { PlayerStats, BADGES, ALL_GAME_IDS, Badge, CREATIVE_BADGE_GOALS } from '@/types/badge';
 import { GameResult } from '@/types/game';
+import type { CreativeResultDetail } from '@/types/creative';
+import { CREATIVE_MODE_RELEASED } from '@/lib/creativeFlag';
 import { getActiveProfileId, readPersistedProfileId } from '@/lib/profileScope';
+import { useCreativeStore } from '@/stores/creativeStore';
 
 /**
  * gamesPlayed key of a creativity-mode game: 'create:mole-math'. Kept apart
@@ -10,6 +13,26 @@ import { getActiveProfileId, readPersistedProfileId } from '@/lib/profileScope';
  * master badge (ALL_GAME_IDS) — creative play never counts toward those.
  */
 export const creativePlayKey = (gameId: string) => `create:${gameId}`;
+
+/** The creative round being saved, for the badges judged on a single round ("새로운 생각") */
+export type CreativeRound = Pick<CreativeResultDetail, 'newIdeas'>;
+
+/**
+ * What the creative badges count, read from the creative store: the round's
+ * ideas and works are recorded there by the game's finish(), before /result
+ * saves the play, so a check from the result screen already sees them.
+ * null without the release flag — there is no creative data then, and the
+ * creative badges stay locked.
+ */
+function creativeTotals(profileId: string) {
+  if (!CREATIVE_MODE_RELEASED) return null;
+  const profile = useCreativeStore.getState().getProfile(profileId);
+  return {
+    ideas: Object.values(profile.ideas).reduce((sum, keys) => sum + (keys?.length ?? 0), 0),
+    artworks: profile.artworks.length,
+    rhythms: profile.rhythms.length,
+  };
+}
 
 interface PlayerState {
   /** Stats keyed by profile id. Never mutate — replace the bucket. */
@@ -19,10 +42,15 @@ interface PlayerState {
   /**
    * A creativity-mode round (docs/planning/creative-mode.html §6, decision 5):
    * +1 total play and +1 under creativePlayKey(gameId); score, combo and the
-   * classic per-game count stay as they were. Returns newly earned badges.
+   * classic per-game count stay as they were. Returns newly earned badges,
+   * the creative ones included (`round` is the result's creative detail).
    */
-  addCreativePlay: (gameId: string) => string[];
-  checkBadges: () => string[];
+  addCreativePlay: (gameId: string, round?: CreativeRound) => string[];
+  /**
+   * Unlock every badge whose condition now holds; returns the new ones.
+   * `round` is only passed for a creative round (addCreativePlay).
+   */
+  checkBadges: (round?: CreativeRound) => string[];
   getUnlockedBadges: () => Badge[];
   getLockedBadges: () => Badge[];
   resetStats: () => void;
@@ -80,7 +108,7 @@ export const usePlayerStore = create<PlayerState>()(
         return get().checkBadges();
       },
 
-      addCreativePlay: (gameId: string) => {
+      addCreativePlay: (gameId: string, round?: CreativeRound) => {
         const profileId = getActiveProfileId();
         const key = creativePlayKey(gameId);
 
@@ -94,12 +122,13 @@ export const usePlayerStore = create<PlayerState>()(
           return { byProfile: { ...state.byProfile, [profileId]: updated } };
         });
 
-        return get().checkBadges();
+        return get().checkBadges(round);
       },
 
-      checkBadges: () => {
+      checkBadges: (round?: CreativeRound) => {
         const profileId = getActiveProfileId();
         const stats = get().getStats(profileId);
+        const creative = creativeTotals(profileId);
         const newBadges: string[] = [];
 
         BADGES.forEach((badge) => {
@@ -146,6 +175,18 @@ export const usePlayerStore = create<PlayerState>()(
               break;
             case 'sequence-master':
               unlocked = (stats.gamesPlayed['sequence'] || 0) >= 5;
+              break;
+            case 'idea-bank':
+              unlocked = !!creative && creative.ideas >= CREATIVE_BADGE_GOALS.ideas;
+              break;
+            case 'new-thinker':
+              unlocked = !!creative && (round?.newIdeas ?? 0) >= CREATIVE_BADGE_GOALS.newIdeasInRound;
+              break;
+            case 'little-painter':
+              unlocked = !!creative && creative.artworks >= CREATIVE_BADGE_GOALS.artworks;
+              break;
+            case 'little-composer':
+              unlocked = !!creative && creative.rhythms >= CREATIVE_BADGE_GOALS.rhythms;
               break;
           }
 

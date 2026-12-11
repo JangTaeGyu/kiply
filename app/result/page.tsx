@@ -539,7 +539,7 @@ export default function ResultPage() {
 
       // Total play count only, plus the game's 'create:<id>' count: score
       // stats and the classic per-game counts (badges) stay as they were
-      const earnedBadges = addCreativePlay(gameId);
+      const earnedBadges = addCreativePlay(gameId, currentResult.creative);
       if (earnedBadges.length > 0) {
         setNewBadges(earnedBadges);
         setTimeout(() => setShowBadgeModal(true), 2500);
