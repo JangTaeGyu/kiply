@@ -112,6 +112,7 @@ export default function WordHuntGame() {
   const wordQueueRef = useRef<WordData[]>([]);
   const isResolvingRef = useRef(false);
   const advanceTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const answerSlotsRef = useRef<HTMLDivElement>(null);
 
   const session = useGameSession({ gameId: GAME_ID, gameName: GAME_NAME });
   const sessionRef = useRef(session);
@@ -143,56 +144,18 @@ export default function WordHuntGame() {
     isResolvingRef.current = false;
   }, [takeNextWord]);
 
-  /** Fill in the next letter of the word for the child. */
-  const solveOneLetter = useCallback(() => {
-    if (!currentWord || isResolvingRef.current) return false;
-
-    const nextIndex = selectedLetters.length;
-    if (nextIndex >= currentWord.word.length) return false;
-
-    const target = currentWord.word[nextIndex];
-    const tile = letters.find((l) => l.letter === target && !l.used);
-    if (!tile) return false;
-
-    playSound('pop');
-    setSelectedLetters((prev) => [...prev, { letter: tile.letter, id: tile.id }]);
-    setLetters((prev) => prev.map((l) => (l.id === tile.id ? { ...l, used: true } : l)));
-    return true;
-  }, [currentWord, selectedLetters.length, letters, playSound]);
-
-  const powerUps = usePowerUps({
-    gameId: GAME_ID,
-    combo: session.combo,
-    onActivate: (id: PowerUpId) => {
-      if (id === 'hint') solveOneLetter();
-      // A word the child cannot read should not end the run
-      if (id === 'skip') nextRound();
-    },
-  });
-
-  const startGame = () => {
-    powerUps.reset();
-    wordQueueRef.current = [];
-    session.start();
-  };
-
-  useEffect(() => {
-    if (session.state === 'playing' && !currentWord) nextRound();
-  }, [session.state, currentWord, nextRound]);
-
-  useEffect(() => {
-    if (session.state === 'ready') setCurrentWord(null);
-  }, [session.state]);
-
-  useEffect(() => () => {
-    if (advanceTimerRef.current) clearTimeout(advanceTimerRef.current);
-  }, []);
-
-  const handleLetterClick = (
-    letter: { letter: string; id: number },
-    element?: Element | null
-  ) => {
-    if (session.state !== 'playing' || !currentWord || isResolvingRef.current) return;
+  /**
+   * Place one letter and judge the answer. Taps and hints both come through
+   * here, so a hint that fills the last slot resolves the round like a tap
+   * would instead of leaving a full answer row nothing ever checks.
+   *
+   * A hint-completed word earns the same points as a tapped one: a hint only
+   * ever fills one letter, the tap path already paid full points when a hint
+   * filled an earlier slot, and hints are scarce (one free per word, the rest
+   * earned with a combo), so docking points would just punish asking for help.
+   */
+  const placeLetter = (letter: { letter: string; id: number }, element?: Element | null) => {
+    if (!currentWord) return;
 
     const newSelected = [...selectedLetters, letter];
     setSelectedLetters(newSelected);
@@ -224,7 +187,8 @@ export default function WordHuntGame() {
       // Wrong letter — the prefix can never grow into the word, so reset. This is
       // the only failure path (a full-length input that still matches every
       // prefix is by definition the word itself), which is why the wrong-answer
-      // counter has to live here.
+      // counter has to live here. A hint always adds the right letter, so only
+      // a tap can land here.
       isResolvingRef.current = true;
       session.registerWrong();
       setFeedback({ type: 'wrong', key: Date.now() });
@@ -238,6 +202,64 @@ export default function WordHuntGame() {
         isResolvingRef.current = false;
       }, 500);
     }
+  };
+
+  /** Fill in the next letter of the word for the child. */
+  const solveOneLetter = () => {
+    if (session.state !== 'playing' || !currentWord || isResolvingRef.current) return false;
+
+    const nextIndex = selectedLetters.length;
+    if (nextIndex >= currentWord.word.length) return false;
+
+    const target = currentWord.word[nextIndex];
+    const tile = letters.find((l) => l.letter === target && !l.used);
+    if (!tile) return false;
+
+    // No tile was tapped, so a finishing burst comes out of the answer row
+    placeLetter({ letter: tile.letter, id: tile.id }, answerSlotsRef.current);
+    return true;
+  };
+
+  const powerUps = usePowerUps({
+    gameId: GAME_ID,
+    combo: session.combo,
+    onActivate: (id: PowerUpId) => {
+      if (id === 'hint') solveOneLetter();
+      // A word the child cannot read should not end the run
+      if (id === 'skip') {
+        // Cancel the pending advance/reset of the round being left, or it
+        // fires into the new word (skipping it, or wiping its first letters)
+        if (advanceTimerRef.current) clearTimeout(advanceTimerRef.current);
+        setFeedback(null);
+        nextRound();
+      }
+    },
+  });
+
+  const startGame = () => {
+    powerUps.reset();
+    wordQueueRef.current = [];
+    session.start();
+  };
+
+  useEffect(() => {
+    if (session.state === 'playing' && !currentWord) nextRound();
+  }, [session.state, currentWord, nextRound]);
+
+  useEffect(() => {
+    if (session.state === 'ready') setCurrentWord(null);
+  }, [session.state]);
+
+  useEffect(() => () => {
+    if (advanceTimerRef.current) clearTimeout(advanceTimerRef.current);
+  }, []);
+
+  const handleLetterClick = (
+    letter: { letter: string; id: number },
+    element?: Element | null
+  ) => {
+    if (session.state !== 'playing' || !currentWord || isResolvingRef.current) return;
+    placeLetter(letter, element);
   };
 
   const handleUndo = () => {
@@ -342,7 +364,10 @@ export default function WordHuntGame() {
         <p className="text-ink-soft text-sm">힌트: {currentWord?.hint}</p>
 
         {/* Answer slots */}
-        <div className="flex flex-wrap justify-center gap-2 min-h-[56px] items-center">
+        <div
+          ref={answerSlotsRef}
+          className="flex flex-wrap justify-center gap-2 min-h-[56px] items-center"
+        >
           {currentWord?.word.split('').map((_, index) => (
             <motion.div
               key={index}
