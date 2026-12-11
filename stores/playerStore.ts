@@ -18,6 +18,19 @@ export const creativePlayKey = (gameId: string) => `create:${gameId}`;
 export type CreativeRound = Pick<CreativeResultDetail, 'newIdeas'>;
 
 /**
+ * "새로운 생각" counts a round only when this profile already had an idea
+ * recorded for the game before it, so a first-ever round (where every idea
+ * is new) does not unlock it. finish() records the round's ideas before
+ * /result checks, so the ones from before are the recorded ones minus the
+ * round's new ones (the 300-per-game cap drops only old ones, which leaves
+ * that count above 0 anyway).
+ */
+function hadIdeasBefore(profileId: string, gameId: string, newIdeas: number): boolean {
+  const ideas = useCreativeStore.getState().getProfile(profileId).ideas as Record<string, string[] | undefined>;
+  return (ideas[gameId]?.length ?? 0) - newIdeas > 0;
+}
+
+/**
  * What the creative badges count, read from the creative store: the round's
  * ideas and works are recorded there by the game's finish(), before /result
  * saves the play, so a check from the result screen already sees them.
@@ -48,9 +61,9 @@ interface PlayerState {
   addCreativePlay: (gameId: string, round?: CreativeRound) => string[];
   /**
    * Unlock every badge whose condition now holds; returns the new ones.
-   * `round` is only passed for a creative round (addCreativePlay).
+   * `round` and its game id are only passed for a creative round (addCreativePlay).
    */
-  checkBadges: (round?: CreativeRound) => string[];
+  checkBadges: (round?: CreativeRound, creativeGameId?: string) => string[];
   getUnlockedBadges: () => Badge[];
   getLockedBadges: () => Badge[];
   resetStats: () => void;
@@ -122,10 +135,10 @@ export const usePlayerStore = create<PlayerState>()(
           return { byProfile: { ...state.byProfile, [profileId]: updated } };
         });
 
-        return get().checkBadges(round);
+        return get().checkBadges(round, gameId);
       },
 
-      checkBadges: (round?: CreativeRound) => {
+      checkBadges: (round?: CreativeRound, creativeGameId?: string) => {
         const profileId = getActiveProfileId();
         const stats = get().getStats(profileId);
         const creative = creativeTotals(profileId);
@@ -180,7 +193,12 @@ export const usePlayerStore = create<PlayerState>()(
               unlocked = !!creative && creative.ideas >= CREATIVE_BADGE_GOALS.ideas;
               break;
             case 'new-thinker':
-              unlocked = !!creative && (round?.newIdeas ?? 0) >= CREATIVE_BADGE_GOALS.newIdeasInRound;
+              unlocked =
+                !!creative &&
+                !!round &&
+                !!creativeGameId &&
+                round.newIdeas >= CREATIVE_BADGE_GOALS.newIdeasInRound &&
+                hadIdeasBefore(profileId, creativeGameId, round.newIdeas);
               break;
             case 'little-painter':
               unlocked = !!creative && creative.artworks >= CREATIVE_BADGE_GOALS.artworks;

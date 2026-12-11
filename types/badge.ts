@@ -131,7 +131,7 @@ const CREATIVE_BADGES: Badge[] = [
     name: '새로운 생각',
     description: '한 판에서 새 아이디어를 5개 찾았어요!',
     icon: '🌱',
-    condition: 'new ideas in one round >= 5',
+    condition: 'new ideas in one round >= 5, the profile having had ideas in that game before the round',
   },
   {
     id: 'little-painter',
