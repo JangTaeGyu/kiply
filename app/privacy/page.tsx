@@ -152,7 +152,7 @@ export default function PrivacyPage() {
               href="https://vercel.com/docs/analytics/privacy-policy"
               target="_blank"
               rel="noopener noreferrer"
-              className="font-extrabold text-ink underline decoration-2 underline-offset-4"
+              className="inline-flex min-h-12 items-center font-extrabold text-ink underline decoration-2 underline-offset-4"
             >
               Vercel Web Analytics 개인정보 안내
               <LinkIcon size={16} strokeWidth={2.6} className="ml-1 inline-block align-[-2px]" />
