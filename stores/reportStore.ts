@@ -13,6 +13,10 @@ interface ReportState {
   getGameProgress: (gameId: string, profileId?: string) => GameProgress | null;
   getAllGameProgress: (profileId?: string) => GameProgress[];
   getInsights: (profileId?: string) => LearningInsight[];
+  /** Creative rounds (kind: 'creative') of a profile, oldest first. Read-only. */
+  getCreativeHistory: (profileId?: string) => GameHistoryEntry[];
+  /** Creative rounds of the last 7 days — the same days as the weekly chart. */
+  getWeeklyCreativeHistory: (profileId?: string) => GameHistoryEntry[];
   clearHistory: () => void;
   clearProfile: (profileId: string) => void;
   transferProfile: (from: string, to: string) => void;
@@ -222,6 +226,18 @@ export const useReportStore = create<ReportState>()(
         }
 
         return insights.slice(0, 4); // Return max 4 insights
+      },
+
+      getCreativeHistory: (profileId) =>
+        get()
+          .getProfileHistory(profileId)
+          .filter((e) => !isScored(e)),
+
+      getWeeklyCreativeHistory: (profileId) => {
+        const days = new Set(getRecentDays(7));
+        return get()
+          .getCreativeHistory(profileId)
+          .filter((e) => days.has(formatDate(e.date)));
       },
 
       clearHistory: () => {

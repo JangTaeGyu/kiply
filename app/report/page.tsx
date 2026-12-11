@@ -2,10 +2,17 @@
 
 import { useState } from 'react';
 import { PageHeader } from '@/components/ui';
-import { ParentLock, WeeklyChart, GameProgressCard, InsightCard } from '@/components/report';
+import {
+  CreativeReportSection,
+  GameProgressCard,
+  InsightCard,
+  ParentLock,
+  WeeklyChart,
+} from '@/components/report';
 import { useReportStore } from '@/stores/reportStore';
 import { useUserStore } from '@/stores/userStore';
 import { useActiveProfileId } from '@/lib/profileScope';
+import { CREATIVE_MODE_RELEASED } from '@/lib/creativeFlag';
 
 /** Yellow circle, pink triangle, sky square — the home hero's shapes */
 function EmptyShapes() {
@@ -20,7 +27,7 @@ function EmptyShapes() {
 
 export default function ReportPage() {
   const [isUnlocked, setIsUnlocked] = useState(false);
-  const { getWeeklyActivity, getAllGameProgress, getInsights } = useReportStore();
+  const { getWeeklyActivity, getAllGameProgress, getInsights, getCreativeHistory } = useReportStore();
   // Subscribing here is what re-runs the getters when the profile changes —
   // the report store itself doesn't change on a profile switch.
   const profileId = useActiveProfileId();
@@ -55,6 +62,8 @@ export default function ReportPage() {
   const weeklyActivity = getWeeklyActivity(profileId);
   const gameProgress = getAllGameProgress(profileId);
   const insights = getInsights(profileId);
+  // Creativity mode rounds: their own section, and they make the report non-empty
+  const hasCreative = CREATIVE_MODE_RELEASED && getCreativeHistory(profileId).length > 0;
 
   return (
     <div className="flex flex-1 flex-col">
@@ -79,6 +88,8 @@ export default function ReportPage() {
           </section>
         )}
 
+        {hasCreative && <CreativeReportSection profileId={profileId} />}
+
         {/* Game Progress */}
         {gameProgress.length > 0 && (
           <section aria-labelledby="report-progress">
@@ -94,7 +105,7 @@ export default function ReportPage() {
         )}
 
         {/* Empty State */}
-        {gameProgress.length === 0 && (
+        {gameProgress.length === 0 && !hasCreative && (
           <div className="flex flex-col items-center bg-surface px-6 pt-10 pb-12 text-center">
             <EmptyShapes />
             <div className="mt-6 font-display text-[28px] leading-tight text-ink">
