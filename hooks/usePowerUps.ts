@@ -13,10 +13,18 @@ import { useSound } from './useSound';
 
 const COMBO_PER_DROP = 3;
 const MAX_HELD = 3;
+/** How long an instant power-up stays in the tray's "active" chip. */
+const INSTANT_DISPLAY_SECONDS = 1;
 
 export interface HeldPowerUp {
   uid: number;
   id: PowerUpId;
+}
+
+interface RunningPowerUp {
+  /** Activation order, also the React key of the "active" chip */
+  key: number;
+  timer: ReturnType<typeof setTimeout>;
 }
 
 interface UsePowerUpsOptions {
@@ -42,11 +50,39 @@ export function usePowerUps({
   const [held, setHeld] = useState<HeldPowerUp[]>([]);
   const [active, setActive] = useState<{ id: PowerUpId; key: number } | null>(null);
 
+  // Mirrors `held` so taps and drops can read the tray synchronously and keep
+  // their side effects out of state updaters (StrictMode runs those twice).
+  const heldRef = useRef<HeldPowerUp[]>([]);
   const uidRef = useRef(0);
+  const activationRef = useRef(0);
   const lastDropComboRef = useRef(0);
-  const expiryRef = useRef<NodeJS.Timeout | null>(null);
+  // One expiry timer per power-up id. Activating an id that is still running
+  // restarts its timer instead of stacking a second one: the effects are
+  // on/off switches (frozen, ×2), so a second timer would switch the effect
+  // off while the newer activation still had time left. `onExpire` fires once,
+  // when the latest activation of that id runs out.
+  const runningRef = useRef(new Map<PowerUpId, RunningPowerUp>());
   const callbacks = useRef({ onActivate, onExpire });
   callbacks.current = { onActivate, onExpire };
+
+  const commitHeld = useCallback((next: HeldPowerUp[]) => {
+    heldRef.current = next;
+    setHeld(next);
+  }, []);
+
+  /** Show the most recently activated power-up that is still running, if any. */
+  const showLatestRunning = useCallback(() => {
+    let latest: { id: PowerUpId; key: number } | null = null;
+    for (const [id, running] of runningRef.current) {
+      if (!latest || running.key > latest.key) latest = { id, key: running.key };
+    }
+    setActive(latest);
+  }, []);
+
+  const clearAllTimers = useCallback(() => {
+    runningRef.current.forEach((running) => clearTimeout(running.timer));
+    runningRef.current.clear();
+  }, []);
 
   // Grant a drop each time the combo passes another multiple of COMBO_PER_DROP.
   useEffect(() => {
@@ -64,45 +100,51 @@ export function usePowerUps({
     }
     lastDropComboRef.current = combo;
 
-    setHeld((prev) => {
-      if (prev.length >= MAX_HELD) return prev;
+    if (heldRef.current.length < MAX_HELD) {
       uidRef.current += 1;
       const id = available[Math.floor(Math.random() * available.length)];
-      return [...prev, { uid: uidRef.current, id }];
-    });
+      commitHeld([...heldRef.current, { uid: uidRef.current, id }]);
+    }
     playSound('levelUp');
-  }, [combo, enabled, available, playSound]);
+  }, [combo, enabled, available, playSound, commitHeld]);
 
   const activate = useCallback((uid: number) => {
-    setHeld((prev) => {
-      const target = prev.find((p) => p.uid === uid);
-      if (!target) return prev;
+    const target = heldRef.current.find((p) => p.uid === uid);
+    if (!target) return;
+    commitHeld(heldRef.current.filter((p) => p.uid !== uid));
 
-      const config = POWER_UPS[target.id];
-      playSound('pop');
-      setActive({ id: target.id, key: uid });
-      callbacks.current.onActivate(target.id);
+    const { id } = target;
+    activationRef.current += 1;
+    const key = activationRef.current;
 
-      if (expiryRef.current) clearTimeout(expiryRef.current);
-      expiryRef.current = setTimeout(() => {
-        callbacks.current.onExpire?.(target.id);
-        setActive(null);
-      }, (config.duration ?? 1) * 1000);
+    const previous = runningRef.current.get(id);
+    if (previous) clearTimeout(previous.timer);
 
-      return prev.filter((p) => p.uid !== uid);
-    });
-  }, [playSound]);
+    const seconds = POWER_UPS[id].duration ?? INSTANT_DISPLAY_SECONDS;
+    const timer = setTimeout(() => {
+      runningRef.current.delete(id);
+      callbacks.current.onExpire?.(id);
+      // Another power-up may still be running; keep showing it rather than
+      // clearing the chip
+      showLatestRunning();
+    }, seconds * 1000);
+    runningRef.current.set(id, { key, timer });
 
+    playSound('pop');
+    setActive({ id, key });
+    callbacks.current.onActivate(id);
+  }, [commitHeld, playSound, showLatestRunning]);
+
+  /** Drops every held and running power-up without calling `onExpire`: callers
+   *  reset right before `session.start()`, which clears freeze and ×2 itself. */
   const reset = useCallback(() => {
-    if (expiryRef.current) clearTimeout(expiryRef.current);
+    clearAllTimers();
     lastDropComboRef.current = 0;
-    setHeld([]);
+    commitHeld([]);
     setActive(null);
-  }, []);
+  }, [clearAllTimers, commitHeld]);
 
-  useEffect(() => () => {
-    if (expiryRef.current) clearTimeout(expiryRef.current);
-  }, []);
+  useEffect(() => clearAllTimers, [clearAllTimers]);
 
   return { held, active, activate, reset, hasPowerUps: available.length > 0 };
 }
