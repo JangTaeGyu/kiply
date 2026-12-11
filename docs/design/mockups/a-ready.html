@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A · 말랑 토이 — 게임 준비</title>
+<link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Gothic+A1:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#4B2FD6}a:hover{color:#2E1A8F}
+button{font:inherit;cursor:pointer}
+.clay{box-shadow:0 12px 24px rgba(74,52,168,0.14),inset 0 -6px 0 rgba(42,35,80,0.08),inset 0 3px 0 rgba(255,255,255,0.7)}
+.pop{font-family:'Bagel Fat One',sans-serif;font-weight:400}
+</style>
+<style>
+/* docs frame: centre the 390px phone board on a neutral page */
+html{background:#E9E6DF}
+body{margin:0;padding:12px 0 24px;display:flex;flex-direction:column;align-items:center}
+.docs-frame-note{margin:0 0 12px;font:12px/1.4 -apple-system,system-ui,sans-serif;color:#555}
+.docs-frame-note a{color:#333}
+</style>
+</head>
+<body>
+<p class="docs-frame-note"><a href="../proposals.html">← 시안 비교</a> · A · 말랑 토이 — 게임 준비 · 정적 시안(앱 코드 아님)</p>
+<div style="width: 390px; height: 844px; position: relative; box-sizing: border-box; background: #EFEAFF; font-family: 'Gothic A1', sans-serif; color: #2A2350; overflow: hidden">
+<div style="padding: 20px; display: flex; flex-direction: column; gap: 16px">
+
+<div style="display: flex; align-items: center; justify-content: space-between">
+<a href="Main.dc.html" aria-label="홈으로" class="clay" style="width: 48px; height: 48px; border-radius: 18px; background: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2A2350" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></a>
+<span style="font-size: 13px; font-weight: 800; color: #5B5480">게임 준비</span>
+<a href="#" aria-label="게임 방법" class="clay" style="width: 48px; height: 48px; border-radius: 18px; background: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2A2350" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.5M12 17h.01"></path></svg></a>
+</div>
+
+<div class="clay" style="border-radius: 32px; background: #0F766E; color: #FFFFFF; padding: 20px; display: flex; align-items: center; gap: 12px">
+<div style="flex: 1; display: flex; flex-direction: column; gap: 8px">
+<span style="align-self: flex-start; font-size: 12px; font-weight: 800; background: rgba(255,255,255,0.2); padding: 5px 10px; border-radius: 999px">덧셈 · 뺄셈</span>
+<h1 class="pop" style="margin: 0; font-size: 32px; line-height: 38px">숫자 팡팡</h1>
+<p style="margin: 0; font-size: 14px; font-weight: 700; line-height: 20px">풍선을 터뜨려<br>정답을 맞춰봐요!</p>
+</div>
+<svg width="96" height="112" viewBox="0 0 96 112" aria-hidden="true"><ellipse cx="40" cy="42" rx="30" ry="34" fill="#5EEAD4"></ellipse><ellipse cx="30" cy="28" rx="7" ry="10" fill="#CCFBF1"></ellipse><path d="M40 76l-4 6h8z" fill="#5EEAD4"></path><path d="M40 82c0 8-7 10-3 20" stroke="#FFFFFF" stroke-width="2" fill="none"></path><text x="40" y="52" text-anchor="middle" font-size="30" font-family="Bagel Fat One, sans-serif" fill="#0F3B37">12</text><ellipse cx="80" cy="24" rx="12" ry="14" fill="#FFD23F"></ellipse></svg>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<div class="clay" style="background: #FFFFFF; border-radius: 22px; padding: 12px 16px">
+<div style="font-size: 12px; font-weight: 700; color: #5B5480">최고 기록</div>
+<div class="pop" style="font-size: 24px; line-height: 30px">240<span style="font-size: 14px"> 점</span></div>
+</div>
+<div class="clay" style="background: #FFFFFF; border-radius: 22px; padding: 12px 16px">
+<div style="font-size: 12px; font-weight: 700; color: #5B5480">최고 콤보</div>
+<div class="pop" style="font-size: 24px; line-height: 30px">8<span style="font-size: 14px"> 연속</span></div>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 10px">
+<h2 class="pop" style="margin: 0; font-size: 18px; line-height: 22px">모드 고르기</h2>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<button aria-pressed="true" class="clay" style="border: 0; background: #6C4CF5; color: #FFFFFF; border-radius: 22px; padding: 12px 14px; min-height: 68px; display: flex; align-items: center; gap: 10px; text-align: left">
+<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z" fill="#FFFFFF"></path></svg>
+<span><span class="pop" style="display: block; font-size: 16px; line-height: 20px">클래식</span><span style="display: block; font-size: 12px; font-weight: 700">라이프 3개</span></span>
+</button>
+<button aria-pressed="false" class="clay" style="border: 0; background: #FFFFFF; color: #2A2350; border-radius: 22px; padding: 12px 14px; min-height: 68px; display: flex; align-items: center; gap: 10px; text-align: left">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F43F5E" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8"></circle><path d="M12 9v4l2 2M10 2h4"></path></svg>
+<span><span class="pop" style="display: block; font-size: 16px; line-height: 20px">타임어택</span><span style="display: block; font-size: 12px; font-weight: 700; color: #5B5480">60초 도전</span></span>
+</button>
+<button aria-pressed="false" class="clay" style="border: 0; background: #FFFFFF; color: #2A2350; border-radius: 22px; padding: 12px 14px; min-height: 68px; display: flex; align-items: center; gap: 10px; text-align: left">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#8B5CF6" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M7 8a4 4 0 1 0 0 8c3 0 7-8 10-8a4 4 0 1 1 0 8c-3 0-7-8-10-8z"></path></svg>
+<span><span class="pop" style="display: block; font-size: 16px; line-height: 20px">무한 모드</span><span style="display: block; font-size: 12px; font-weight: 700; color: #5B5480">끝없이 도전</span></span>
+</button>
+<button aria-pressed="false" class="clay" style="border: 0; background: #FFFFFF; color: #2A2350; border-radius: 22px; padding: 12px 14px; min-height: 68px; display: flex; align-items: center; gap: 10px; text-align: left">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#EAB308" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"></path></svg>
+<span><span class="pop" style="display: block; font-size: 16px; line-height: 20px">스테이지</span><span style="display: block; font-size: 12px; font-weight: 700; color: #5B5480">10문제씩</span></span>
+</button>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 10px">
+<h2 class="pop" style="margin: 0; font-size: 18px; line-height: 22px">난이도</h2>
+<div class="clay" style="background: #FFFFFF; border-radius: 22px; padding: 6px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px">
+<button aria-pressed="false" style="border: 0; background: transparent; color: #2A2350; border-radius: 16px; min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px"><span class="pop" style="font-size: 15px">쉬움</span><svg width="14" height="12" viewBox="0 0 14 12" aria-hidden="true"><path d="M7 0l2 4 4 .5-3 3 .8 4.5L7 9.8 3.2 12 4 7.5 1 4.5 5 4z" fill="#FFB020"></path></svg></button>
+<button aria-pressed="true" class="clay" style="border: 0; background: #6C4CF5; color: #FFFFFF; border-radius: 16px; min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px"><span class="pop" style="font-size: 15px">보통</span><svg width="30" height="12" viewBox="0 0 30 12" aria-hidden="true"><path d="M7 0l2 4 4 .5-3 3 .8 4.5L7 9.8 3.2 12 4 7.5 1 4.5 5 4z" fill="#FFD23F"></path><path d="M23 0l2 4 4 .5-3 3 .8 4.5L23 9.8 19.2 12l.8-4.5-3-3 4-.5z" fill="#FFD23F"></path></svg></button>
+<button aria-pressed="false" style="border: 0; background: transparent; color: #2A2350; border-radius: 16px; min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px"><span class="pop" style="font-size: 15px">어려움</span><svg width="46" height="12" viewBox="0 0 46 12" aria-hidden="true"><path d="M7 0l2 4 4 .5-3 3 .8 4.5L7 9.8 3.2 12 4 7.5 1 4.5 5 4z" fill="#FFB020"></path><path d="M23 0l2 4 4 .5-3 3 .8 4.5L23 9.8 19.2 12l.8-4.5-3-3 4-.5z" fill="#FFB020"></path><path d="M39 0l2 4 4 .5-3 3 .8 4.5L39 9.8 35.2 12l.8-4.5-3-3 4-.5z" fill="#FFB020"></path></svg></button>
+</div>
+</div>
+
+</div>
+
+<a href="A-Play.dc.html" class="clay" style="position: absolute; left: 20px; right: 20px; bottom: 20px; height: 64px; border-radius: 26px; background: #FFD23F; color: #2A2350; text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 10px">
+<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z" fill="#2A2350"></path></svg>
+<span class="pop" style="font-size: 22px">시작하기</span>
+</a>
+
+</div>
+</body>
+</html>

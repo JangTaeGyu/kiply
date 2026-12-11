@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>B · 밤하늘 아케이드 — 게임 준비</title>
+<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#FFB547}a:hover{color:#FFD08A}
+button{font:inherit;cursor:pointer}
+.dh{font-family:'Do Hyeon',sans-serif;font-weight:400}
+.tile{background:#1E2754;border:1px solid rgba(255,255,255,0.08);border-radius:20px;box-sizing:border-box;color:#F2F4FF}
+</style>
+<style>
+/* docs frame: centre the 390px phone board on a neutral page */
+html{background:#E9E6DF}
+body{margin:0;padding:12px 0 24px;display:flex;flex-direction:column;align-items:center}
+.docs-frame-note{margin:0 0 12px;font:12px/1.4 -apple-system,system-ui,sans-serif;color:#555}
+.docs-frame-note a{color:#333}
+</style>
+</head>
+<body>
+<p class="docs-frame-note"><a href="../proposals.html">← 시안 비교</a> · B · 밤하늘 아케이드 — 게임 준비 · 정적 시안(앱 코드 아님)</p>
+<div style="width: 390px; height: 844px; position: relative; box-sizing: border-box; background: #121A3A; font-family: 'Noto Sans KR', sans-serif; color: #F2F4FF; overflow: hidden">
+
+<svg width="220" height="260" viewBox="0 0 220 260" aria-hidden="true" style="position: absolute; right: -40px; top: 40px"><circle cx="130" cy="120" r="110" fill="#2DD4BF" opacity="0.08"></circle><circle cx="130" cy="120" r="76" fill="#2DD4BF" opacity="0.14"></circle><ellipse cx="124" cy="112" rx="38" ry="44" fill="#2DD4BF"></ellipse><ellipse cx="112" cy="94" rx="8" ry="12" fill="#A7F3E8"></ellipse><path d="M124 156l-5 7h10z" fill="#2DD4BF"></path><path d="M124 163c0 10-8 12-3 24" stroke="#AEB7E0" stroke-width="2" fill="none"></path><text x="124" y="126" text-anchor="middle" font-size="38" font-family="Do Hyeon, sans-serif" fill="#121A3A">12</text><circle cx="40" cy="30" r="2" fill="#FFE29A"></circle><circle cx="200" cy="230" r="1.5" fill="#AEB7E0"></circle></svg>
+
+<div style="position: relative; padding: 20px; display: flex; flex-direction: column; gap: 16px">
+
+<div style="display: flex; align-items: center; justify-content: space-between">
+<a href="B-Night.dc.html" aria-label="홈으로" class="tile" style="width: 44px; height: 44px; border-radius: 999px; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#F2F4FF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></a>
+<a href="#" aria-label="게임 방법" class="tile" style="width: 44px; height: 44px; border-radius: 999px; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#F2F4FF" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.5M12 17h.01"></path></svg></a>
+</div>
+
+<div style="min-height: 150px; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px">
+<span style="font-size: 12px; font-weight: 700; color: #5EEAD4; letter-spacing: 1px">01 · 덧셈 뺄셈</span>
+<h1 class="dh" style="margin: 0; font-size: 46px; line-height: 50px">숫자 팡팡</h1>
+<p style="margin: 0; font-size: 14px; color: #AEB7E0; font-weight: 500">풍선을 터뜨려 정답을 맞춰봐요!</p>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<div class="tile" style="padding: 14px 16px">
+<div style="font-size: 12px; font-weight: 700; color: #AEB7E0">최고 기록</div>
+<div class="dh" style="font-size: 30px; line-height: 34px; margin-top: 2px">240<span style="font-size: 16px; color: #AEB7E0"> 점</span></div>
+</div>
+<div class="tile" style="padding: 14px 16px">
+<div style="font-size: 12px; font-weight: 700; color: #AEB7E0">최고 콤보</div>
+<div class="dh" style="font-size: 30px; line-height: 34px; margin-top: 2px">8<span style="font-size: 16px; color: #AEB7E0"> 연속</span></div>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 10px">
+<h2 class="dh" style="margin: 0; font-size: 22px; line-height: 26px">모드</h2>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<button aria-pressed="true" class="tile" style="border: 2px solid #2DD4BF; background: #163C4C; min-height: 72px; padding: 12px 14px; display: flex; align-items: center; gap: 10px; text-align: left">
+<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z" fill="#FB7185"></path></svg>
+<span><span class="dh" style="display: block; font-size: 18px; line-height: 22px">클래식</span><span style="display: block; font-size: 12px; color: #C9D0F0">라이프 3개</span></span>
+</button>
+<button aria-pressed="false" class="tile" style="min-height: 72px; padding: 12px 14px; display: flex; align-items: center; gap: 10px; text-align: left">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FFB547" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8"></circle><path d="M12 9v4l2 2M10 2h4"></path></svg>
+<span><span class="dh" style="display: block; font-size: 18px; line-height: 22px">타임어택</span><span style="display: block; font-size: 12px; color: #AEB7E0">60초 도전</span></span>
+</button>
+<button aria-pressed="false" class="tile" style="min-height: 72px; padding: 12px 14px; display: flex; align-items: center; gap: 10px; text-align: left">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#A78BFA" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M7 8a4 4 0 1 0 0 8c3 0 7-8 10-8a4 4 0 1 1 0 8c-3 0-7-8-10-8z"></path></svg>
+<span><span class="dh" style="display: block; font-size: 18px; line-height: 22px">무한 모드</span><span style="display: block; font-size: 12px; color: #AEB7E0">끝없이 도전</span></span>
+</button>
+<button aria-pressed="false" class="tile" style="min-height: 72px; padding: 12px 14px; display: flex; align-items: center; gap: 10px; text-align: left">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FBBF24" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"></path></svg>
+<span><span class="dh" style="display: block; font-size: 18px; line-height: 22px">스테이지</span><span style="display: block; font-size: 12px; color: #AEB7E0">10문제씩</span></span>
+</button>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 10px">
+<h2 class="dh" style="margin: 0; font-size: 22px; line-height: 26px">난이도</h2>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
+<button aria-pressed="false" class="tile" style="min-height: 60px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px"><span class="dh" style="font-size: 17px">쉬움</span><svg width="14" height="12" viewBox="0 0 14 12" aria-hidden="true"><path d="M7 0l2 4 4 .5-3 3 .8 4.5L7 9.8 3.2 12 4 7.5 1 4.5 5 4z" fill="#FFE29A"></path></svg></button>
+<button aria-pressed="true" class="tile" style="border: 2px solid #FFB547; background: #3A3550; min-height: 60px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px"><span class="dh" style="font-size: 17px">보통</span><svg width="30" height="12" viewBox="0 0 30 12" aria-hidden="true"><path d="M7 0l2 4 4 .5-3 3 .8 4.5L7 9.8 3.2 12 4 7.5 1 4.5 5 4z" fill="#FFB547"></path><path d="M23 0l2 4 4 .5-3 3 .8 4.5L23 9.8 19.2 12l.8-4.5-3-3 4-.5z" fill="#FFB547"></path></svg></button>
+<button aria-pressed="false" class="tile" style="min-height: 60px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px"><span class="dh" style="font-size: 17px">어려움</span><svg width="46" height="12" viewBox="0 0 46 12" aria-hidden="true"><path d="M7 0l2 4 4 .5-3 3 .8 4.5L7 9.8 3.2 12 4 7.5 1 4.5 5 4z" fill="#FFE29A"></path><path d="M23 0l2 4 4 .5-3 3 .8 4.5L23 9.8 19.2 12l.8-4.5-3-3 4-.5z" fill="#FFE29A"></path><path d="M39 0l2 4 4 .5-3 3 .8 4.5L39 9.8 35.2 12l.8-4.5-3-3 4-.5z" fill="#FFE29A"></path></svg></button>
+</div>
+</div>
+
+</div>
+
+<a href="B-Play.dc.html" style="position: absolute; left: 20px; right: 20px; bottom: 20px; height: 60px; border-radius: 18px; background: #FFB547; color: #121A3A; text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 10px">
+<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z" fill="#121A3A"></path></svg>
+<span class="dh" style="font-size: 24px">시작하기</span>
+</a>
+
+</div>
+</body>
+</html>

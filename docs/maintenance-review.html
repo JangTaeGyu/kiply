@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2026년 12월 유지보수 점검 · Kiply 문서</title>
+<link rel="stylesheet" href="assets/docs.css">
+</head>
+<body>
+<header class="docs-top"><a href="index.html">Kiply 문서</a> / 유지보수 점검</header>
+<main class="docs-main">
+<h1>2026년 12월 유지보수 점검</h1>
+<p class="lead">한동안 관리되지 않던 프로젝트를 전체 점검하고, 급한 항목(보안 패치 · 린트 복구 · 치명 버그 · 개인정보 고지)을 1차로 반영한 기록입니다.</p>
+<p class="docs-meta">점검일 2026-12-11 · 반영 브랜치 <code>main</code> (커밋 <code>719307c</code> ~ <code>725d6e7</code>, 원격 저장소에는 아직 푸시하지 않음)</p>
+
+<h2>1차 반영 내역</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>커밋</th><th>내용</th><th>이유</th></tr></thead>
+<tbody>
+<tr><td><code>719307c</code></td><td><strong>Next.js 15.5.9 → 15.5.29 보안 패치, ESLint 복구.</strong> <code>npm audit fix</code>로 취약한 하위 패키지 갱신. <code>eslint.config.mjs</code>를 FlatCompat 방식으로 다시 작성하고 <code>@eslint/eslintrc</code>를 명시적으로 추가.</td><td>Next.js 보안 권고 대상 버전이었음. 린트 설정이 Next 16 형식이라 <code>npm run lint</code>가 실행되지 않았고 빌드도 린트를 조용히 건너뛰고 있었음.</td></tr>
+<tr><td><code>c4a322d</code></td><td><strong>결과 화면:</strong> "다시 하기"가 같은 게임으로 돌아가고, 결과는 한 번만 저장됨.</td><td>"다시 하기"가 항상 홈으로 갔음. 결과 화면에 다시 들어오면 통계·랭킹·리포트·업적이 두 번 저장됐음.</td></tr>
+<tr><td><code>303e59f</code></td><td><strong>아이템:</strong> 아이템마다 따로 만료 타이머를 가짐.</td><td>두 번째 아이템을 쓰면 첫 아이템이 끝나지 않았음(타임어택에서 시간 정지가 판 끝까지 유지, 2배 점수가 계속 적용).</td></tr>
+<tr><td><code>e9f0bc6</code></td><td><strong>단어 퍼즐:</strong> 힌트로 마지막 글자가 채워져도 정답 처리.</td><td>힌트로 단어가 완성되면 판정이 없어 다음 탭에서 라이프를 잃었음. 건너뛰기가 다음 단어까지 건너뛰는 문제도 함께 수정.</td></tr>
+<tr><td><code>c1bf753</code></td><td><strong>서비스 워커:</strong> 같은 출처 GET만 처리, 빌드 산출물만 캐시 우선(최대 500개), RSC·프리패치·분석 요청은 네트워크 전용. 캐시 이름 <code>kiply-v4</code>.</td><td>배포 후 옛 RSC 응답이 캐시에서 나와 화면 이동마다 전체 새로고침이 일어났고, 옛 빌드 파일이 계속 쌓였음.</td></tr>
+<tr><td><code>725d6e7</code></td><td><strong>개인정보처리방침:</strong> Vercel Web Analytics 사용을 고지(처리 위탁 및 국외 이전 항목 신설). 최종 수정일 2026-12-11.</td><td>방침에는 "서버로 보내는 정보가 없다"고 되어 있었지만 모든 페이지에서 Vercel 익명 방문 통계가 전송되고 있었음. 분석 도구는 유지하고 고지하는 쪽으로 결정.</td></tr>
+</tbody></table></div>
+
+<h3>검증</h3>
+<ul>
+  <li><code>npm audit</code>: 취약점 13건 → 2건. 남은 2건은 Next 15가 고정한 <code>postcss 8.4.31</code>이며 Next 16으로 올려야 해결됩니다.</li>
+  <li><code>npm run lint</code>: 오류 0건, 경고 14건(실행 자체가 안 되던 상태에서 복구).</li>
+  <li><code>npm run build</code>: 통과(40페이지). 다섯 갈래 수정을 합친 트리에서 다시 빌드해 확인했습니다.</li>
+</ul>
+
+<h2>Next.js 16 시험 결과</h2>
+<p>1월에 Next 16에서 15로 내린 원인이었던 Turbopack 오류는 Next 16.5.1 + React 19에서 더 이상 나지 않았습니다(39페이지 빌드 성공). 다만 새 React Hooks 린트 규칙이 오류 34건을 보고합니다(effect 안 setState 14, ref 9, 순수성 8, 불변성 2, 수동 메모이제이션 1). 업그레이드는 이 오류들을 정리하는 별도 작업으로 남겨 두었습니다.</p>
+
+<h2>남은 과제</h2>
+<p>점검에서 찾았지만 아직 반영하지 않은 항목입니다. 2026년 12월 디자인 리뉴얼(<a href="redesign/progress.html">진행 기록</a>)에서 일부가 함께 해결되고 있으며, 해결된 항목은 표시했습니다.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>영역</th><th>항목</th><th>상태</th></tr></thead>
+<tbody>
+<tr><td>의존성</td><td>Next 16 / React 19 업그레이드(남은 audit 2건 해결)</td><td><span class="tag todo">남음</span></td></tr>
+<tr><td>숫자 팡팡</td><td>공용 게임 코어(<code>useGameSession</code>)로 이전. 버그: 시간 정지가 타임어택 시계를 멈추지 않음, <code>maxLives</code> 미전달, 놓친 풍선이 오답으로 세어지지 않음, 사라지는 풍선을 두 번 누를 수 있음, <code>endGame</code> 중복 호출 방지 없음</td><td><span class="tag todo">남음</span></td></tr>
+<tr><td>게임 공통</td><td>일시정지 / 화면 전환(visibility) 처리 없음</td><td><span class="tag todo">남음</span></td></tr>
+<tr><td>접근성</td><td>"애니메이션 줄이기"가 Framer Motion에 적용되지 않음</td><td><span class="tag done">리뉴얼에서 해결</span> MotionConfig 연결</td></tr>
+<tr><td>접근성</td><td>터치 영역이 44px · 약 32px인 버튼</td><td><span class="tag wip">리뉴얼에서 정리 중</span> 최소 48px 기준</td></tr>
+<tr><td>접근성</td><td>핀치 줌이 막혀 있음</td><td><span class="tag todo">남음</span></td></tr>
+<tr><td>색깔 터치</td><td>키보드 숫자와 원 순서가 어긋남</td><td><span class="tag todo">남음</span></td></tr>
+<tr><td>단어 퍼즐 · 순서 맞추기</td><td>단어 퍼즐 스테이지 진행 어긋남, 순서 맞추기 미리보기 보상 반복</td><td><span class="tag todo">남음</span></td></tr>
+<tr><td>사운드</td><td>훅마다 AudioContext를 새로 만듦, 게임 오버 소리가 잘림</td><td><span class="tag todo">남음</span></td></tr>
+<tr><td>데이터</td><td>리포트 날짜가 UTC 기준, 저장소가 끝없이 커짐, <code>accessibilityStore</code>에 version·merge 없음</td><td><span class="tag todo">남음</span></td></tr>
+<tr><td>화면</td><td>랭킹 · 프로필 새로고침 시 hydration 불일치</td><td><span class="tag done">리뉴얼에서 해결</span></td></tr>
+<tr><td>점수 표시</td><td>헤더 점수 증감이 항상 "+10"으로 표시</td><td><span class="tag done">리뉴얼에서 해결</span></td></tr>
+<tr><td>보안</td><td>리포트 보호(ParentLock)가 약함(간단한 산수)</td><td><span class="tag todo">남음</span></td></tr>
+<tr><td>SEO</td><td>canonical 없음, <code>robots</code>가 <code>/_next/</code>를 막음</td><td><span class="tag todo">남음</span></td></tr>
+<tr><td>정리</td><td>README · CLAUDE.md 오래됨, 쓰지 않는 <code>howler</code> 의존성과 배지 SVG, 패키지 이름 <code>kiply-temp</code></td><td><span class="tag wip">CLAUDE.md는 리뉴얼 마무리에서 갱신 예정</span></td></tr>
+</tbody></table></div>
+</main>
+</body>
+</html>
