@@ -32,3 +32,4 @@ export {
 export type { ArtworkViewProps } from './ArtworkView';
 export { ShapeCanvas, useShapeCanvas, describeShape } from './ShapeCanvas';
 export type { ShapeCanvasProps, ShapeCanvasState, CanvasShape, MoveDirection, UseShapeCanvasOptions } from './ShapeCanvas';
+export { WorksGallery } from './WorksGallery';

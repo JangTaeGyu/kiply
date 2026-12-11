@@ -7,6 +7,8 @@ import { Button, PageHeader } from '@/components/ui';
 import { useModalFocus } from '@/hooks';
 import { ArrowRightIcon, CloseIcon, SettingsIcon } from '@/components/icons';
 import { AvatarPicker, ProfileCard } from '@/components/user';
+import { WorksGallery } from '@/components/creative';
+import { CREATIVE_MODE_RELEASED } from '@/lib/creativeFlag';
 import { useUserStore } from '@/stores/userStore';
 import { createProfileWithGuestData, deleteProfileWithData } from '@/lib/profileData';
 import { AVATAR_OPTIONS, MAX_PROFILES } from '@/types/user';
@@ -167,6 +169,9 @@ export default function ProfilePage() {
       )}
 
       <div className="flex-1 space-y-6 px-5 pt-6 pb-8">
+        {/* The active profile's saved pictures and rhythms (creativity mode) */}
+        {CREATIVE_MODE_RELEASED && <WorksGallery className="pb-2" />}
+
         {_hasHydrated ? (
           <div className="space-y-2">
             {/* Profile List */}
